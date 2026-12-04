@@ -49,22 +49,24 @@ module.exports = function approvedSubmissionMailTemplate({ artistName, submissio
             </div>
             <div class="content">
                 <p>เรียน คุณ <strong>${artistName}</strong>,</p>
-                <p>เรายินดีที่จะแจ้งให้ทราบว่า ผลงานสร้างสรรค์พุทธศิลป์ที่ท่านส่งเข้ามาในระบบ ได้รับการตรวจประเมินและอนุมัติโดยคณะกรรมการเรียบร้อยแล้ว</p>
+                <p>เรายินดีที่จะแจ้งให้ทราบว่า ผลงานสร้างสรรค์ที่ท่านส่งเข้ามาในระบบ ได้รับการตรวจประเมินและอนุมัติโดยคณะกรรมการเรียบร้อยแล้ว</p>
                 
                 <div class="artwork-box">
                     <p style="margin: 0;"><strong>ชื่อผลงาน:</strong> ${submissionTitle}</p>
                     <p style="margin: 5px 0 0 0;"><strong>วันที่อนุมัติ:</strong> ${approvalDate}</p>
                 </div>
 
-                <p>ขณะนี้ผลงานของท่านได้เข้าสู่ระบบคอลเลกชันหลักของโครงการพุทธศิลปกรรม มฟล. เรียบร้อยแล้ว และจะได้รับการเผยแพร่จัดแสดงให้แก่ผู้เยี่ยมชมและผู้สนใจเช่าบูชาต่อไป</p>
+                <p>ขณะนี้ผลงานของท่านได้เข้าสู่ระบบคอลเลกชันหลักของโครงการพุทธศิลปกรรม มฟล. เรียบร้อยแล้ว และจะได้รับการเผยแพร่จัดแสดงให้แก่ผู้เยี่ยมชมและผู้สนใจต่อไป</p>
                 
                 <p>ขอขอบพระคุณสำหรับความคิดสร้างสรรค์และผลงานอันทรงคุณค่าที่ท่านได้ร่วมสืบสานพุทธศิลป์</p>
                 
-                <p>ขอแสดงความนับถือ<br/><strong>ทีมงานพุทธศิลปกรรม มฟล. (Buddhist Art MFU Curator Team)</strong></p>
+                <p>ขอแสดงความนับถือ<br/><strong>หลักสูตรระยะสั้น สาขาวิชาพุทธศิลปกรรม มหาวิทยาลัยแม่ฟ้าหลวง</strong></p>
             </div>
             <div class="footer">
-                <p>&copy; ${new Date().getFullYear()} Buddhist Art MFU. All rights reserved.</p>
-                <p>มหาวิทยาลัยแม่ฟ้าหลวง จังหวัดเชียงราย ประเทศไทย</p>
+                <p style="margin: 0; color: #612721; font-size: 13px; font-weight: bold;">Buddhist Art MFU</p>
+                <p style="margin: 2px 0 0 0;">Short Course Program in Buddhist Art</p>
+                <p style="margin: 2px 0 0 0;">Mae Fah Luang University, Chiang Rai, Thailand</p>
+                <p style="margin: 4px 0 0 0;">Tel 0-5391-7897 to 8036 &nbsp;|&nbsp; <a href="https://www.buddhistartspace.mfu.ac.th" style="color: #777777; text-decoration: none;">www.buddhistartspace.mfu.ac.th</a></p>
             </div>
         </div>
     </body>

@@ -28,7 +28,9 @@
                     <div class="detail-text">
                       <h6 class="detail-label mb-1 font-weight-bold">{{ $i18n.locale === 'en' ? 'Location' : 'ที่อยู่' }}</h6>
                       <p class="detail-value mb-0">
-                        {{ $i18n.locale === 'en' ? 'Center For Academic Success Service, Gen. Sampao Choosri Building (E4), Mae Fah Luang University, 333 Moo 1, Thasud, Muang, Chiang Rai 57100' : 'ศูนย์บริการวิชาการ อาคารพลเอกสำเภา ชูศรี (E4) มหาวิทยาลัยแม่ฟ้าหลวง 333 หมู่ 1 ต.ท่าสุด อ.เมือง จ.เชียงราย 57100' }}
+                        <a href="https://share.google/A5FDn0DyE5OdpFtnu" target="_blank" rel="noopener noreferrer" class="text-reset">
+                          {{ $i18n.locale === 'en' ? 'Center For Academic Services, Pathomakharnusorn 2542 Building (M-Square), Mae Fah Luang University, 333 Moo 1, Thasud, Muang, Chiang Rai 57100' : 'ศูนย์บริการวิชาการ อาคารปฐมาคารนุสรณ์ 2542 (M-Square) มหาวิทยาลัยแม่ฟ้าหลวง 333 หมู่ 1 ต.ท่าสุด อ.เมือง จ.เชียงราย 57100' }}
+                        </a>
                       </p>
                     </div>
                   </div>
@@ -54,7 +56,7 @@
                     <div class="detail-text">
                       <h6 class="detail-label mb-1 font-weight-bold">{{ $i18n.locale === 'en' ? 'Email Address' : 'อีเมล' }}</h6>
                       <p class="detail-value mb-0">
-                        <a href="mailto:buddhist.art@mfu.ac.th">buddhist.art@mfu.ac.th</a>
+                        <a href="mailto:buddhistart@mfu.ac.th">buddhistart@mfu.ac.th</a>
                       </p>
                     </div>
                   </div>
@@ -211,8 +213,8 @@
           <CCard class="contact-card border-0 shadow-sm overflow-hidden p-0 h-auto">
             <div class="map-container">
               <iframe 
-                :title="$i18n.locale === 'en' ? 'Map of Mae Fah Luang University' : 'แผนที่มหาวิทยาลัยแม่ฟ้าหลวง'"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3748.243501750697!2d99.8923363!3d20.0461877!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x30d700346cbbd9ad%3A0x2863920c841c79a8!2sMae%20Fah%20Luang%20University!5e0!3m2!1sen!2sth!4v1717200000000!5m2!1sen!2sth" 
+                :title="$i18n.locale === 'en' ? 'Map of Pathomakharnusorn 2542 Building (M-Square), Mae Fah Luang University' : 'แผนที่อาคารปฐมาคารนุสรณ์ 2542 (M-Square) มหาวิทยาลัยแม่ฟ้าหลวง'"
+                src="https://maps.google.com/maps?q=%E0%B8%9B%E0%B8%90%E0%B8%A1%E0%B8%B2%E0%B8%84%E0%B8%B2%E0%B8%A3%E0%B8%99%E0%B8%B8%E0%B8%AA%E0%B8%A3%E0%B8%93%E0%B9%8C%202542%20(M-Square)%20%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2%E0%B9%81%E0%B8%A1%E0%B9%88%E0%B8%9F%E0%B9%89%E0%B8%B2%E0%B8%AB%E0%B8%A5%E0%B8%A7%E0%B8%87&t=&z=16&ie=UTF8&iwloc=&output=embed" 
                 width="100%" 
                 height="450" 
                 style="border:0;" 

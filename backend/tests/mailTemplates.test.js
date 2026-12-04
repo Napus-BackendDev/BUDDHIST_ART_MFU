@@ -136,3 +136,73 @@ describe('Certificate of Authenticity mail template feedback', () => {
     expect(html3d).not.toContain('>SIZE</td>');
   });
 });
+
+describe('Booking confirmation lists every artwork (2026-12-04)', () => {
+  const items = [
+    { title: 'งานหนึ่ง', artist: 'ศิลปิน ก', size: '60 x 80 ซม.', technique: 'สีอะคริลิก', price: 15000 },
+    { title: 'งานสอง', artist: 'ศิลปิน ข', size: '40 x 50 ซม.', technique: 'สีน้ำ', price: 8000 },
+  ];
+  const base = { buyerName: 'B', orderId: 'ORD-1', artworkTitle: 'งานหนึ่ง, งานสอง', items, price: 23000, orderDate: 'd' };
+
+  it('shows title, artist, size, technique and price for each artwork, and the new badge', () => {
+    const html = confirmationOrderMail(base);
+    for (const item of items) {
+      expect(html).toContain(`<strong>${item.title}</strong>`);
+      expect(html).toContain(`ศิลปิน: ${item.artist}`);
+      expect(html).toContain(`ขนาด: ${item.size} · เทคนิค: ${item.technique}`);
+    }
+    expect(html).toContain('฿15,000');
+    expect(html).toContain('฿8,000');
+    expect(html).toContain('฿23,000');
+    expect(html).toContain('ยืนยันคำสั่งจองสำเร็จ');
+    expect(html).not.toContain('ยืนยันคำสั่งซื้อจองสำเร็จ');
+    expect(html).not.toContain('ค่าจัดส่ง');
+  });
+
+  it('adds a shipping row only when shipping is charged', () => {
+    const html = confirmationOrderMail({ ...base, shipping: 500, price: 23500 });
+    expect(html).toContain('ค่าจัดส่ง:');
+    expect(html).toContain('฿500');
+    expect(html).toContain('฿23,500');
+  });
+
+  it('slip-upload email keeps its own badge but shows the same rows', () => {
+    const html = confirmationOrderMail({ ...base, paymentReceived: true });
+    expect(html).toContain('ศิลปิน: ศิลปิน ข');
+    expect(html).toContain('ได้รับหลักฐานการชำระเงิน');
+    expect(html).not.toContain('ยืนยันคำสั่งจองสำเร็จ');
+  });
+
+  it('escapes database text', () => {
+    const html = confirmationOrderMail({ ...base, items: [{ title: '<b>x</b>', artist: '<i>a</i>', size: '<s>', technique: '"t"', price: 1 }] });
+    expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
+    expect(html).toContain('&lt;i&gt;a&lt;/i&gt;');
+    expect(html).not.toContain('<b>x</b>');
+  });
+
+  it('falls back to artworkTitle when items are missing', () => {
+    const html = confirmationOrderMail({ buyerName: 'B', orderId: 'ORD-1', artworkTitle: 'Only', price: 100, orderDate: 'd' });
+    expect(html).toContain('<strong>Only</strong>');
+    expect(html).toContain('฿100');
+  });
+});
+
+describe('Email footer and sign-off use the course identity (2026-12-04)', () => {
+  const SIGN = 'หลักสูตรระยะสั้น สาขาวิชาพุทธศิลปกรรม มหาวิทยาลัยแม่ฟ้าหลวง';
+  const templates = [
+    ['confirmationOrder', () => confirmationOrderMail({ buyerName: 'B', orderId: 'O', artworkTitle: 'A', price: 1, orderDate: 'd' })],
+    ['adminNewOrder', () => adminNewOrderMail({ buyerName: 'B', orderId: 'O', artworkTitle: 'A', price: 1, orderDate: 'd' })],
+    ['rejectedOrder', () => require('../server/Project/Mail/rejectedOrder')({ buyerName: 'B', orderId: 'O', artworkTitle: 'A', reason: 'r' })],
+    ['approvedSubmission', () => require('../server/Project/Mail/approvedSubmission')({ artistName: 'A', submissionTitle: 'S', approvalDate: 'd' })],
+    ['rejectedSubmission', () => require('../server/Project/Mail/rejectedSubmission')({ artistName: 'A', submissionTitle: 'S', reason: 'r' })],
+  ];
+  it.each(templates)('%s', (name, render) => {
+    const html = render();
+    expect(html).toContain('Short Course Program in Buddhist Art');
+    expect(html).toContain('Mae Fah Luang University, Chiang Rai, Thailand');
+    expect(html).toContain('www.buddhistartspace.mfu.ac.th');
+    expect(html).not.toContain('All rights reserved');
+    expect(html).toContain(`<strong>${SIGN}</strong>`);
+    expect(html).not.toMatch(/ทีมงานพุทธศิลปกรรม มฟล|Buddhist Art MFU (Curator )?Team|ระบบแจ้งเตือนอัตโนมัติ/);
+  });
+});

@@ -183,6 +183,9 @@ describe('Order Lifecycle', () => {
     await orderService.waitForPostCreateTasks();
     const slipMail = sendMail.mock.calls.find(call => call[1].includes('หลักฐานการชำระเงิน'));
     expect(slipMail[4]).toEqual(expect.arrayContaining([expect.objectContaining({ filename: expect.stringMatching(/\.pdf$/) })]));
+    expect(slipMail[3]).toContain('ศิลปิน: Test Artist');
+    expect(slipMail[3]).toContain('ขนาด: 50 x 70 ซม. · เทคนิค: สีอะคริลิกบนผ้าใบ');
+    expect(slipMail[3]).not.toContain('ยืนยันคำสั่งจองสำเร็จ');
   });
 
   it('rejects empty and duplicate artwork carts before any reservation', async () => {
@@ -285,6 +288,14 @@ describe('Order Lifecycle', () => {
     const buyerMail = sendMail.mock.calls.find(call => call[0] === 'multi@example.com');
     expect(buyerMail[3]).toContain('ชิ้นที่สอง');
     expect(buyerMail[3]).toContain('3,000');
+    // One row per artwork: Thai first, English when Thai is missing (artist has only an English name).
+    expect(buyerMail[3]).toContain('งานทดสอบ');
+    expect(buyerMail[3]).not.toContain('Test Art<');
+    expect(buyerMail[3].match(/ศิลปิน: Test Artist/g)).toHaveLength(2);
+    expect(buyerMail[3]).toContain('ขนาด: 50 x 70 ซม. · เทคนิค: สีอะคริลิกบนผ้าใบ');
+    expect(buyerMail[3]).toContain('฿1,000');
+    expect(buyerMail[3]).toContain('฿2,000');
+    expect(buyerMail[3]).toContain('ยืนยันคำสั่งจองสำเร็จ');
   });
 
   it('rejects a malformed contact telephone but accepts a real or empty one', async () => {

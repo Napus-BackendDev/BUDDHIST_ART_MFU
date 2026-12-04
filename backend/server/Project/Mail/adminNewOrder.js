@@ -69,7 +69,7 @@ module.exports = function adminNewOrderMailTemplate({ buyerName, orderId, artwor
             </div>
             <div class="content">
                 <p>เรียน <strong>ผู้ดูแลระบบ (Admin)</strong>,</p>
-                <p>ระบบตรวจพบว่ามีลูกค้าทำการสั่งซื้อผลงานศิลปะชำระเงินในระบบพุทธศิลปกรรม มฟล. รายละเอียดข้อมูลการจองมีดังนี้:</p>
+                <p>ระบบตรวจพบว่ามีลูกค้าทำการสั่งซื้อผลงานศิลปะและชำระเงินในระบบ Buddhist Art Space รายละเอียดข้อมูลการจองมีดังนี้:</p>
                 
                 <table class="order-details">
                     <tr>
@@ -100,11 +100,13 @@ module.exports = function adminNewOrderMailTemplate({ buyerName, orderId, artwor
                     <a href="http://localhost:8080/admin/orders" class="btn-action">เข้าสู่ระบบแอดมินเพื่อตรวจสอบออเดอร์</a>
                 </div>
 
-                <p>ขอแสดงความนับถือ<br/><strong>ระบบแจ้งเตือนอัตโนมัติ - พุทธศิลปกรรม มฟล.</strong></p>
+                <p>ขอแสดงความนับถือ<br/><strong>หลักสูตรระยะสั้น สาขาวิชาพุทธศิลปกรรม มหาวิทยาลัยแม่ฟ้าหลวง</strong></p>
             </div>
             <div class="footer">
-                <p>&copy; ${new Date().getFullYear()} Buddhist Art MFU. All rights reserved.</p>
-                <p>มหาวิทยาลัยแม่ฟ้าหลวง จังหวัดเชียงราย ประเทศไทย</p>
+                <p style="margin: 0; color: #612721; font-size: 13px; font-weight: bold;">Buddhist Art MFU</p>
+                <p style="margin: 2px 0 0 0;">Short Course Program in Buddhist Art</p>
+                <p style="margin: 2px 0 0 0;">Mae Fah Luang University, Chiang Rai, Thailand</p>
+                <p style="margin: 4px 0 0 0;">Tel 0-5391-7897 to 8036 &nbsp;|&nbsp; <a href="https://www.buddhistartspace.mfu.ac.th" style="color: #777777; text-decoration: none;">www.buddhistartspace.mfu.ac.th</a></p>
             </div>
         </div>
     </body>

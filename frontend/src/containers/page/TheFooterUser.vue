@@ -33,7 +33,7 @@
                             <a href="https://buddhistart.mfu.ac.th" target="_blank" rel="noopener noreferrer" class="social-btn" title="Official Website" aria-label="Official Website">
                                 <CIcon name="cil-globe-alt" aria-hidden="true" />
                             </a>
-                            <a href="mailto:buddhist.art@mfu.ac.th" class="social-btn" title="Email Us" aria-label="Email Us">
+                            <a href="mailto:buddhistart@mfu.ac.th" class="social-btn" title="Email Us" aria-label="Email Us">
                                 <CIcon name="cil-envelope-closed" aria-hidden="true" />
                             </a>
                         </div>
@@ -70,7 +70,9 @@
                                         {{ $i18n.locale === 'en' ? 'Center For Academic Success Service, Mae Fah Luang University' : 'ศูนย์บริการวิชาการ (ฝ่ายบริการวิชาการ) มหาวิทยาลัยแม่ฟ้าหลวง' }}
                                     </div>
                                     <div class="small text-white-50">
-                                        {{ $i18n.locale === 'en' ? 'Gen. Sampao Choosri Building (E4), 333 Moo 1, Thasud, Muang, Chiang Rai 57100' : 'อาคารพลเอกสำเภา ชูศรี (E4) เลขที่ 333 หมู่ 1 ต.ท่าสุด อ.เมือง จ.เชียงราย 57100' }}
+                                        <a href="https://share.google/A5FDn0DyE5OdpFtnu" target="_blank" rel="noopener noreferrer" class="text-white-50 text-decoration-none">
+                                            {{ $i18n.locale === 'en' ? 'Pathomakharnusorn 2542 Building (M-Square), 333 Moo 1, Thasud, Muang, Chiang Rai 57100' : 'อาคารปฐมาคารนุสรณ์ 2542 (M-Square) เลขที่ 333 หมู่ 1 ต.ท่าสุด อ.เมือง จ.เชียงราย 57100' }}
+                                        </a>
                                     </div>
                                 </div>
                             </div>
@@ -97,7 +99,7 @@
                                         </div>
                                         <div class="contact-text small">
                                             <span class="d-block text-white-50 font-weight-bold" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px;">{{ $i18n.locale === 'en' ? 'Email' : 'อีเมล' }}</span>
-                                            <a href="mailto:buddhist.art@mfu.ac.th" class="text-white text-decoration-none">buddhist.art@mfu.ac.th</a>
+                                            <a href="mailto:buddhistart@mfu.ac.th" class="text-white text-decoration-none">buddhistart@mfu.ac.th</a>
                                         </div>
                                     </div>
                                 </div>

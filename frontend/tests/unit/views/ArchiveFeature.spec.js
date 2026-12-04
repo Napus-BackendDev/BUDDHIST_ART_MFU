@@ -184,19 +184,19 @@ describe('Submission 1-Year Archive rules', () => {
     })
 
     const archiveEn = mountHero('en', true)
-    expect(archiveEn.find('.hero-title').text().replace(/\s+/g, ' ').trim()).toBe('Art Archive')
-    expect(archiveEn.find('.hero-description').text()).toContain('Cohort 1 to the present')
+    expect(archiveEn.find('.hero-title').text().replace(/\s+/g, ' ').trim()).toBe('Program Art Archive')
+    expect(archiveEn.find('.hero-description').text()).toContain('Cohort 1 onward')
     archiveEn.destroy()
 
     const archiveTh = mountHero('th', true)
-    expect(archiveTh.find('.hero-title').text()).toContain('คลังผลงาน')
+    expect(archiveTh.find('.hero-title').text()).toContain('คลังข้อมูลผลงานของหลักสูตร')
     expect(archiveTh.find('.hero-title').text()).toContain('Art Archive')
-    expect(archiveTh.find('.hero-description').text()).toContain('ตั้งแต่รุ่นที่ 1 ถึงรุ่นปัจจุบัน')
+    expect(archiveTh.find('.hero-description').text()).toContain('ตั้งแต่รุ่นที่ 1 เป็นต้นมา')
     archiveTh.destroy()
 
     const artworksTh = mountHero('th', false)
-    expect(artworksTh.find('.hero-description').text()).toContain('60%')
-    expect(artworksTh.find('.hero-description').text()).toContain('40%')
+    expect(artworksTh.find('.hero-description').text()).toContain('ร้อยละ 60')
+    expect(artworksTh.find('.hero-description').text()).toContain('ร้อยละ 40')
     artworksTh.destroy()
   })
 
@@ -395,8 +395,8 @@ describe('Submission 1-Year Archive rules', () => {
     })
 
     await flushPromises()
-    expect(activeDispatch).not.toHaveBeenCalledWith('artwork/updateView', activeId)
-    expect(activeWrapper.vm.artwork.views).toBe(10)
+    expect(activeDispatch).toHaveBeenCalledWith('artwork/updateView', activeId)
+    expect(activeWrapper.vm.artwork.views).toBe(11)
     activeWrapper.destroy()
   })
 })

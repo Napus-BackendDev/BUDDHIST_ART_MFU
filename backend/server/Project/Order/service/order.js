@@ -387,6 +387,8 @@ exports.onCreate = async function (request, response) {
                 buyerName,
                 orderId: doc.orderNumber || doc._id,
                 artworkTitle,
+                items: invoiceData.items,
+                shipping: invoiceData.shipping,
                 price,
                 orderDate
             });
@@ -545,11 +547,14 @@ exports.onUpload = async function (request, response) {
                 const artworkTitle = orderArtworkTitles(fullDoc.artwork);
                 const price = getOrderAmounts(fullDoc).total;
                 const orderDate = fullDoc.createdAt ? new Date(fullDoc.createdAt).toLocaleString('th-TH') : new Date().toLocaleString('th-TH');
+                const { items, shipping } = buildInvoiceData(fullDoc);
 
                 const html = confirmationOrderMail({
                     buyerName,
                     orderId,
                     artworkTitle,
+                    items,
+                    shipping,
                     price,
                     orderDate,
                     paymentReceived: true

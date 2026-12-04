@@ -1,5 +1,34 @@
+const escapeHtml = (value) => String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const formatBaht = (value) => `฿${Number(value || 0).toLocaleString()}`;
+
+// One row per booked artwork: title, artist, size · technique, and its own price.
+const itemRow = (item) => `
+                        <tr>
+                            <td>
+                                <strong>${escapeHtml(item.title || 'Artwork')}</strong><br>
+                                <span style="font-size: 13px; color: #555555;">ศิลปิน: ${escapeHtml(item.artist || '-')}</span><br>
+                                <span style="font-size: 12px; color: #777777;">ขนาด: ${escapeHtml(item.size || '-')} · เทคนิค: ${escapeHtml(item.technique || '-')}</span>
+                            </td>
+                            <td style="text-align: right; vertical-align: top;">${formatBaht(item.price)}</td>
+                        </tr>`;
+
 // paymentReceived: sent after the buyer uploads a slip, so it must not ask them to pay again.
-module.exports = function confirmationOrderMailTemplate({ buyerName, orderId, artworkTitle, price, orderDate, paymentReceived = false }) {
+// items: [{ title, artist, size, technique, price }] (Thai first); artworkTitle is the fallback when items are missing.
+module.exports = function confirmationOrderMailTemplate({ buyerName, orderId, artworkTitle, items, shipping = 0, price, orderDate, paymentReceived = false }) {
+    const rows = Array.isArray(items) && items.length > 0
+        ? items.map(itemRow).join('')
+        : itemRow({ title: artworkTitle, price: Number(price || 0) - Number(shipping || 0) });
+    const shippingRow = Number(shipping) > 0 ? `
+                        <tr>
+                            <td style="text-align: right;">ค่าจัดส่ง:</td>
+                            <td style="text-align: right;">${formatBaht(shipping)}</td>
+                        </tr>` : '';
     return `
     <!DOCTYPE html>
     <html>
@@ -77,7 +106,8 @@ module.exports = function confirmationOrderMailTemplate({ buyerName, orderId, ar
             <div class="content">
                 <p>เรียน คุณ <strong>${buyerName}</strong>,</p>
                 <p>การจองผลงานสร้างสรรค์ของท่านเสร็จสมบูรณ์แล้ว ขณะนี้ระบบกำลังบันทึกรายการสำหรับผลงานดังต่อไปนี้:</p>
-                
+                <p style="margin: 0; font-size: 13px; color: #777777;">รหัสใบสั่งซื้อ: ${escapeHtml(orderId)}</p>
+
                 <table class="order-details">
                     <thead>
                         <tr>
@@ -85,14 +115,7 @@ module.exports = function confirmationOrderMailTemplate({ buyerName, orderId, ar
                             <th style="text-align: right;">จำนวนเงิน</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td>
-                                <strong>${artworkTitle}</strong><br>
-                                <span style="font-size: 12px; color: #777777;">รหัสใบสั่งซื้อ: ${orderId}</span>
-                            </td>
-                            <td style="text-align: right;">฿${Number(price || 0).toLocaleString()}</td>
-                        </tr>
+                    <tbody>${rows}${shippingRow}
                         <tr class="total-row">
                             <td style="text-align: right;">ยอดรวมทั้งสิ้น:</td>
                             <td style="text-align: right; color: #2c3e50;">฿${Number(price || 0).toLocaleString()}</td>
@@ -101,16 +124,18 @@ module.exports = function confirmationOrderMailTemplate({ buyerName, orderId, ar
                 </table>
 
                 <div style="text-align: center; margin: 30px 0;">
-                    <span class="status-badge">${paymentReceived ? 'ได้รับหลักฐานการชำระเงิน' : 'ยืนยันคำสั่งซื้อจองสำเร็จ'} - ${orderDate}</span>
+                    <span class="status-badge">${paymentReceived ? 'ได้รับหลักฐานการชำระเงิน' : 'ยืนยันคำสั่งจองสำเร็จ'} - ${orderDate}</span>
                 </div>
 
                 <p>${paymentReceived ? 'เจ้าหน้าที่จะตรวจสอบหลักฐานการชำระเงินและแจ้งผลทางอีเมล ใบยืนยันการจองและหลักฐานการชำระเงินแนบมากับอีเมลฉบับนี้' : 'กรุณาดำเนินการชำระเงินและอัปโหลดหลักฐานการโอนเงินภายใน 24 ชั่วโมง เพื่อป้องกันรายการจองหมดอายุ'} หากท่านมีข้อสงสัยหรือต้องการความช่วยเหลือเพิ่มเติม สามารถติดต่อทีมงานได้โดยตรงด้วยการตอบกลับอีเมลฉบับนี้</p>
                 
-                <p>ขอแสดงความนับถือ,<br/><strong>โครงการพุทธศิลปกรรม มฟล.</strong></p>
+                <p>ขอแสดงความนับถือ,<br/><strong>หลักสูตรระยะสั้น สาขาวิชาพุทธศิลปกรรม มหาวิทยาลัยแม่ฟ้าหลวง</strong></p>
             </div>
             <div class="footer">
-                <p>&copy; ${new Date().getFullYear()} Buddhist Art MFU. All rights reserved.</p>
-                <p>มหาวิทยาลัยแม่ฟ้าหลวง จังหวัดเชียงราย ประเทศไทย</p>
+                <p style="margin: 0; color: #612721; font-size: 13px; font-weight: bold;">Buddhist Art MFU</p>
+                <p style="margin: 2px 0 0 0;">Short Course Program in Buddhist Art</p>
+                <p style="margin: 2px 0 0 0;">Mae Fah Luang University, Chiang Rai, Thailand</p>
+                <p style="margin: 4px 0 0 0;">Tel 0-5391-7897 to 8036 &nbsp;|&nbsp; <a href="https://www.buddhistartspace.mfu.ac.th" style="color: #777777; text-decoration: none;">www.buddhistartspace.mfu.ac.th</a></p>
             </div>
         </div>
     </body>

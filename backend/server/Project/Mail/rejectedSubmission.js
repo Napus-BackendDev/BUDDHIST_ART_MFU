@@ -49,9 +49,9 @@ module.exports = function rejectedSubmissionMailTemplate({ artistName, submissio
             </div>
             <div class="content">
                 <p>เรียน คุณ <strong>${artistName}</strong>,</p>
-                <p>ขอขอบพระคุณที่ให้ความสนใจส่งผลงานสร้างสรรค์ <strong>"${submissionTitle}"</strong> เข้าร่วมประเมินในระบบพุทธศิลป์ของเรา</p>
+                <p>ขอขอบพระคุณที่ให้ความสนใจส่งผลงานสร้างสรรค์ <strong>"${submissionTitle}"</strong> เข้าร่วมประเมินในระบบของเรา</p>
                 
-                <p>หลังจากคณะกรรมการภัณฑารักษ์ได้ทำการพิจารณาอย่างละเอียดแล้ว เรามีความเสียดายที่จะแจ้งให้ทราบว่าผลงานของท่านยังไม่ผ่านเกณฑ์การประเมินเพื่อลงขายในระบบในขณะนี้</p>
+                <p>หลังจากคณะกรรมการได้ทำการพิจารณาอย่างละเอียดแล้ว ขอแจ้งให้ทราบว่าผลงานของท่านยังไม่ผ่านเกณฑ์การประเมินเพื่อลงในระบบในขณะนี้</p>
                 
                 ${reason ? `
                 <div class="info-box">
@@ -60,13 +60,15 @@ module.exports = function rejectedSubmissionMailTemplate({ artistName, submissio
                 </div>
                 ` : ''}
 
-                <p>ผลการประเมินนี้ไม่ได้ระบุถึงระดับคุณภาพฝีมือหรือศักยภาพของท่าน แต่เป็นความสอดคล้องตามเกณฑ์คอลเลกชันและแนวทางจัดแสดงของระบบในปัจจุบันเท่านั้น เราขอเป็นกำลังใจให้ท่านมุ่งมั่นสร้างสรรค์ผลงานต่อไป และยินดีต้อนรับการส่งผลงานชิ้นถัดไปของท่านในอนาคต</p>
+                <p>ผลการประเมินนี้ไม่ได้ระบุถึงระดับคุณภาพฝีมือหรือศักยภาพของท่าน แต่เป็นความสอดคล้องตามเกณฑ์คอลเลกชันและแนวทางจัดแสดงของระบบในปัจจุบันเท่านั้น เราขอเป็นกำลังใจให้ท่านมุ่งมั่นสร้างสรรค์ผลงานต่อไป และยินดีต้อนรับการส่งผลงานชิ้นถัดไปของท่าน</p>
                 
-                <p>ขอแสดงความนับถืออย่างสูง,<br/><strong>ทีมงานพุทธศิลปกรรม มฟล. (Buddhist Art MFU Team)</strong></p>
+                <p>ขอแสดงความนับถืออย่างสูง,<br/><strong>หลักสูตรระยะสั้น สาขาวิชาพุทธศิลปกรรม มหาวิทยาลัยแม่ฟ้าหลวง</strong></p>
             </div>
             <div class="footer">
-                <p>&copy; ${new Date().getFullYear()} Buddhist Art MFU. All rights reserved.</p>
-                <p>มหาวิทยาลัยแม่ฟ้าหลวง จังหวัดเชียงราย ประเทศไทย</p>
+                <p style="margin: 0; color: #612721; font-size: 13px; font-weight: bold;">Buddhist Art MFU</p>
+                <p style="margin: 2px 0 0 0;">Short Course Program in Buddhist Art</p>
+                <p style="margin: 2px 0 0 0;">Mae Fah Luang University, Chiang Rai, Thailand</p>
+                <p style="margin: 4px 0 0 0;">Tel 0-5391-7897 to 8036 &nbsp;|&nbsp; <a href="https://www.buddhistartspace.mfu.ac.th" style="color: #777777; text-decoration: none;">www.buddhistartspace.mfu.ac.th</a></p>
             </div>
         </div>
     </body>
