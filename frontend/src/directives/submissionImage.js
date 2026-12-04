@@ -12,13 +12,14 @@ async function update(el, { value, oldValue }) {
   if (!value) return
   const base = String(process.env.VUE_APP_API_URL || '').replace(/\/$/, '')
   const prefix = `${base}/api/v1/submission/image/`
-  const id = value.startsWith(prefix) ? value.slice(prefix.length) : ''
+  const raw = value.startsWith(prefix) ? value.slice(prefix.length) : ''
+  const [id, query] = raw.split('?')
   if (!/^[a-f\d]{24}$/i.test(id)) {
     el.setAttribute('src', value)
     return
   }
   try {
-    const response = await Service.submission('image', id)
+    const response = await Service.submission('image', query ? `${id}?${query}` : id)
     if (pending.get(el) !== entry) return
     entry.url = URL.createObjectURL(response.data)
     el.setAttribute('src', entry.url)

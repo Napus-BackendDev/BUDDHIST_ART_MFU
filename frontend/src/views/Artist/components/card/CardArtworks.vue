@@ -377,15 +377,46 @@ export default {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    opacity: 0;
-    transform: translateX(10px);
+    opacity: 1;
+    transform: none;
     transition: all 0.3s ease;
     z-index: 5;
 }
 
-.artwork-card:hover .action-buttons-group {
+.artwork-card:hover .action-buttons-group,
+.artwork-card:focus-within .action-buttons-group {
     opacity: 1;
     transform: translateX(0);
+}
+
+@media (hover: none), (max-width: 991.98px) {
+    .action-buttons-group {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.mobile-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    border: 1px solid #8c1515;
+    background: #ffffff;
+    color: #8c1515;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mobile-edit-btn:hover {
+    background: #8c1515;
+    color: #ffffff;
 }
 
 .action-btn {

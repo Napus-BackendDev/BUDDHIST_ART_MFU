@@ -23,7 +23,7 @@ function positiveInteger(env, name, fallback) {
 
 function createApiLimiter(env = process.env) {
     // Independent budgets prevent public reads from locking out login or writes.
-    const defaults = { READ: [120, 60000], IMAGE: [60, 60000], WRITE: [30, 60000], UPLOAD: [10, 300000], AUTH: [10, 900000] };
+    const defaults = { READ: [120, 60000], IMAGE: [60, 60000], WRITE: [30, 60000], UPLOAD: [24, 300000], AUTH: [10, 900000] };
     const policies = {};
     for (const [name, [max, windowMs]] of Object.entries(defaults)) {
         policies[name] = rateLimit({

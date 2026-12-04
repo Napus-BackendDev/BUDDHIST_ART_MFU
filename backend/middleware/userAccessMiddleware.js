@@ -12,7 +12,7 @@ const ownProfile = (req, res, next) => {
     if (canEditTab(req, 'users')) return next();
     if (!isSelf(req, req.body._id)) return forbidden(res);
     const body = { _id: req.body._id };
-    for (const field of ['name', 'bio', 'image', 'address']) {
+    for (const field of ['name', 'bio', 'image', 'coverImage', 'address']) {
         if (Object.prototype.hasOwnProperty.call(req.body, field)) body[field] = req.body[field];
     }
     if (req.body.contact && typeof req.body.contact === 'object') {

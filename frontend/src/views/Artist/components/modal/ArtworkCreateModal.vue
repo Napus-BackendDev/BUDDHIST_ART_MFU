@@ -356,41 +356,15 @@
                 <div class="image-column-heading">
                     <span><CIcon name="cil-image1" size="lg" /></span>
                     <div>
-                        <h6>{{ $i18n.locale === 'en' ? 'Artwork Image' : 'รูปภาพผลงาน' }} *</h6>
-                        <p>{{ $i18n.locale === 'en' ? 'Upload the main image shown on the website.' : 'อัปโหลดรูปหลักที่จะแสดงบนเว็บไซต์' }}</p>
+                        <h6>{{ $i18n.locale === 'en' ? 'Artwork Images' : 'รูปภาพผลงาน' }} *</h6>
+                        <p>{{ $i18n.locale === 'en' ? 'Upload up to 5 photos (max 10 MB each); top 3 appear on website.' : 'อัปโหลดได้สูงสุด 5 รูป (รูปละไม่เกิน 10 MB) 3 รูปแรกแสดงหน้าเว็บ' }}</p>
                     </div>
                 </div>
-                <div class="file-upload-container image-upload-panel" :class="{ 'has-image': imagePreview }">
-                    <input
-                        type="file"
-                        :id="uploadInputId"
-                        @change="handleFileUpload"
-                        accept="image/png,image/jpeg"
-                        :disabled="isProcessingImage"
-                        class="file-input-hidden"
-                    />
-                    <label :for="uploadInputId" class="file-upload-label w-100">
-                        <template v-if="!imagePreview">
-                            <div class="upload-placeholder text-center">
-                                <span class="upload-icon"><CIcon name="cil-cloud-upload" size="xl" /></span>
-                                <div class="font-weight-bold">{{ $i18n.locale === 'en' ? 'Choose artwork image' : 'เลือกรูปภาพผลงาน' }}</div>
-                                <div class="text-muted small">PNG, JPG or JPEG</div>
-                                <div class="upload-limit">{{ $i18n.locale === 'en' ? 'Maximum 5 MB' : 'ขนาดไม่เกิน 5 MB' }}</div>
-                            </div>
-                        </template>
-                        <template v-else>
-                            <div class="preview-container position-relative">
-                                <img :src="imagePreview" class="upload-preview" :alt="$i18n.locale === 'en' ? 'Artwork preview' : 'ตัวอย่างรูปภาพผลงาน'" />
-                                <div class="preview-overlay">
-                                    <div class="overlay-content">
-                                        <CIcon name="cil-pencil" class="mr-2" /> {{ $i18n.locale === 'en' ? 'Change image' : 'เปลี่ยนรูปภาพ' }}
-                                    </div>
-                                </div>
-                            </div>
-                        </template>
-                    </label>
-                </div>
-                <p v-if="imageError" role="alert" class="text-danger mt-2">{{ imageError }}</p>
+                <ArtworkMultiImageUploader
+                    ref="multiUploader"
+                    v-model="imageItems"
+                    input-id="artist-artwork-multi-upload"
+                />
                 <div class="sale-settings-under-image">
                     <div class="form-group-custom">
                         <label class="form-label">{{ $i18n.locale === 'en' ? 'Sale Status' : 'สถานะการขาย' }}</label>
@@ -480,17 +454,18 @@
 <script>
 import { CDropdown, CDropdownItem } from '@coreui/vue';
 import { mapGetters } from 'vuex';
-import artistImageInput from '@/mixins/artistImageInput';
+import ArtworkMultiImageUploader from '@/components/ArtworkMultiImageUploader.vue';
+import { toArtworkImageItems, hasSelectedImages } from '@/utils/artworkImage';
 import MissingFieldsHint from '@/components/MissingFieldsHint.vue';
 import { missingLabels, dimensionsOk, priceOk } from '@/utils/missingFields';
 
 export default {
     name: 'ArtworkCreateModal',
-    mixins: [artistImageInput],
     components: {
         CDropdown,
         CDropdownItem,
-        MissingFieldsHint
+        MissingFieldsHint,
+        ArtworkMultiImageUploader
     },
     props: {
         show: {
@@ -521,7 +496,7 @@ export default {
             previousHtmlOverflow: null,
             categories: [],
             statuses: [],
-            imagePreview: null,
+            imageItems: [],
             form: {
                 title: { en: '', th: '' },
                 artist: '',
@@ -571,6 +546,9 @@ export default {
                    this.form.category !== '' &&
                    dimensionsValid;
         },
+        isProcessingImage() {
+            return Boolean(this.$refs && this.$refs.multiUploader && this.$refs.multiUploader.processing);
+        },
         missingFields() {
             const stepOne = [
                 ['titleTh', this.form.title.th.trim() !== ''],
@@ -582,14 +560,14 @@ export default {
             return missingLabels([
                 ['imageBusy', !this.isProcessingImage],
                 ['titleEn', this.form.title.en.trim() !== ''],
-                ['image', this.imagePreview !== null],
+                ['image', hasSelectedImages(this)],
                 ...(this.isPriceVisible ? [['price', priceOk(this.form.price)]] : [])
             ], this.$i18n.locale);
         },
         isFormValid() {
             const basicValid = !this.isProcessingImage && this.isStepOneValid &&
                                this.form.title.en.trim() !== '' &&
-                               this.imagePreview !== null;
+                               hasSelectedImages(this);
             
             if (this.isPriceVisible) {
                 return basicValid && String(this.form.price).trim() !== '' &&
@@ -798,7 +776,7 @@ export default {
                 remark: { en: getVal(artwork.remark, 'en'), th: getVal(artwork.remark, 'th') },
                 image: null
             };
-            this.imagePreview = artwork.image || null;
+            this.imageItems = toArtworkImageItems(artwork);
             this.currentStep = 1;
         },
         handleSave() {
@@ -837,7 +815,9 @@ export default {
                     sale: this.form.status.sale
                 },
                 remark: [{ key: 'en', value: this.form.remark.en }, { key: 'th', value: this.form.remark.th }],
-                _image: this.form.image
+                images: this.imageItems.filter(item => item && !item.file && item.url).map(item => item.url),
+                _imageItems: this.imageItems,
+                _image: (this.imageItems.find(item => item && item.file instanceof File) || {}).file || null
             };
 
             this.$emit('save', payload);
@@ -869,7 +849,7 @@ export default {
                 remark: { en: '', th: '' },
                 image: null
             };
-            this.imagePreview = null;
+            this.imageItems = [];
             this.currentStep = 1;
         },
         formatPrice(value) {

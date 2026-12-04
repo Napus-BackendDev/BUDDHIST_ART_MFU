@@ -144,13 +144,13 @@ module.exports = function uploadImage(folderType, fieldName = "image", isMultipl
       error.status = 403;
       return cb(error);
     }
-    const mimetype = /^image\/(jpeg|jpg|png|gif|webp)$/i.test(file.mimetype);
-    const extname = /^\.(jpeg|jpg|png|gif|webp)$/i.test(path.extname(file.originalname));
+    const mimetype = /^image\/(jpeg|jpg|pjpeg|jfif|png|gif|webp)$/i.test(file.mimetype || '');
+    const extname = /^\.(jpeg|jpg|jfif|png|gif|webp)$/i.test(path.extname(file.originalname || ''));
 
     if (mimetype && extname) {
       return cb(null, true);
     }
-    cb(Object.assign(new Error("Only image files are allowed! (jpeg, jpg, png, gif, webp)"), { status: 400 }));
+    cb(Object.assign(new Error("Only image files are allowed! (jpeg, jpg, jfif, png, gif, webp)"), { status: 400 }));
   };
 
   const fileFilter = (req, file, cb) => {
@@ -176,6 +176,9 @@ module.exports = function uploadImage(folderType, fieldName = "image", isMultipl
   return (req, res, next) => {
     multerHandler(req, res, async (err) => {
       if (err && err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ code: '41300', message: 'Image exceeds the 10 MiB limit.' });
+      if (err && ['LIMIT_FILE_COUNT', 'LIMIT_UNEXPECTED_FILE'].includes(err.code)) {
+        return res.status(400).json({ code: '40000', message: `Maximum ${maxFiles} images allowed per upload.` });
+      }
       if (err && [400, 403, 404, 409].includes(err.status)) return res.status(err.status).json({ code: String(err.status) + '00', message: err.message });
       if (err) return next(err);
       if (!mfuDrive.isEnabled()) return next();
@@ -187,7 +190,10 @@ module.exports = function uploadImage(folderType, fieldName = "image", isMultipl
 
         for (const file of files) {
           const relativePath = mfuDrive.relativePathFromPublicFolder(file.destination, file.filename);
-          const uploaded = await mfuDrive.uploadLocalFile(relativePath, file.path, file.mimetype);
+          const driveMimeType = (/^image\/(jfif|pjpeg)$/i.test(file.mimetype || '') || /^\.jfif$/i.test(path.extname(file.filename || '')))
+            ? 'image/jpeg'
+            : file.mimetype;
+          const uploaded = await mfuDrive.uploadLocalFile(relativePath, file.path, driveMimeType);
           file.mfuDrivePath = uploaded.relativePath;
           file.mfuDriveUrl = uploaded.url;
         }

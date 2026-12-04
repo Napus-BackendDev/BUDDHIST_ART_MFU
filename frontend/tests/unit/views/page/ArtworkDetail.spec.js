@@ -113,7 +113,7 @@ describe('ArtworkDetail.vue related artworks', () => {
   })
 })
 
-describe('ArtworkDetail.vue feedback (price label & view-on-reserve)', () => {
+describe('ArtworkDetail.vue view-on-open (not add-to-cart) & multi-image carousel', () => {
   it('renders Price / ราคา instead of Collector\'s Value', async () => {
     const fs = require('fs')
     const path = require('path')
@@ -123,13 +123,16 @@ describe('ArtworkDetail.vue feedback (price label & view-on-reserve)', () => {
     expect(source).not.toContain('มูลค่าการสะสมผลงาน')
   })
 
-  it('does not increment views on detail page fetch, only when adding to reservation cart', async () => {
+  it('increments views when opening detail page (not on addToCart or card cart click)', async () => {
     const fetchVm = {
       $route: { params: { id: firstId } },
       allArtworks: works,
       getName,
+      isPreview: false,
+      recordedViewId: null,
+      fetchingId: null,
       $store: {
-        dispatch: jest.fn().mockResolvedValue(works[1])
+        dispatch: jest.fn().mockResolvedValue({ ...works[1], views: 1 })
       },
       artwork: null,
       loading: false,
@@ -137,7 +140,7 @@ describe('ArtworkDetail.vue feedback (price label & view-on-reserve)', () => {
       catalogueLoadError: false
     }
     await ArtworkDetail.methods.fetchArtwork.call(fetchVm)
-    expect(fetchVm.$store.dispatch).not.toHaveBeenCalledWith('artwork/updateView', expect.anything())
+    expect(fetchVm.$store.dispatch).toHaveBeenCalledWith('artwork/updateView', firstId)
 
     const purchasableWork = {
       _id: firstId,
@@ -162,6 +165,62 @@ describe('ArtworkDetail.vue feedback (price label & view-on-reserve)', () => {
     }
     await ArtworkDetail.methods.addToCart.call(cartVm)
     expect(cartVm.$store.dispatch).toHaveBeenCalledWith('cart/addToCart', purchasableWork)
-    expect(cartVm.$store.dispatch).toHaveBeenCalledWith('artwork/updateView', firstId)
+    expect(cartVm.$store.dispatch).not.toHaveBeenCalledWith('artwork/updateView', expect.anything())
+
+    const cardVm = {
+      loadingItems: [],
+      showAddedModal: false,
+      isPurchasable: () => true,
+      isApprovalReserved: () => false,
+      isInCart: () => false,
+      $store: { dispatch: jest.fn().mockResolvedValue(purchasableWork) }
+    }
+    await CardArtwork.methods.handleCartAction.call(cardVm, purchasableWork)
+    expect(cardVm.$store.dispatch).not.toHaveBeenCalledWith('artwork/updateView', expect.anything())
+  })
+
+  it('exposes at most 3 curated images in detail gallery', () => {
+    const artwork = {
+      image: 'https://cdn.example/1.jpg',
+      images: [
+        'https://cdn.example/1.jpg',
+        'https://cdn.example/2.jpg',
+        'https://cdn.example/3.jpg',
+        'https://cdn.example/4.jpg'
+      ]
+    }
+    const images = ArtworkDetail.computed.galleryImages.call({
+      artwork,
+      resolveArtworkUrl: u => u
+    })
+    expect(images).toEqual([
+      'https://cdn.example/1.jpg',
+      'https://cdn.example/2.jpg',
+      'https://cdn.example/3.jpg'
+    ])
+  })
+
+  it('advances activeSlideIndex with stepSlide without scroll listener reverting it mid-scroll', () => {
+    global.requestAnimationFrame = cb => cb()
+    const scrollTo = jest.fn()
+    const vm = {
+      galleryImages: ['1.jpg', '2.jpg', '3.jpg'],
+      activeSlideIndex: 0,
+      currentLocale: 'th',
+      carouselAnnouncement: '',
+      _pendingSlideTarget: null,
+      _pendingSlideTimer: null,
+      _scrollRaf: null,
+      _scrollSettleTimer: null,
+      $refs: { carouselTrack: { clientWidth: 600, scrollLeft: 0, scrollTo } },
+      scrollToSlide: ArtworkDetail.methods.scrollToSlide,
+      onCarouselScroll: ArtworkDetail.methods.onCarouselScroll
+    }
+    ArtworkDetail.methods.stepSlide.call(vm, 1)
+    expect(vm.activeSlideIndex).toBe(1)
+    expect(scrollTo).toHaveBeenCalled()
+    // Simulated scroll event at scrollLeft=0 during smooth scroll must NOT revert to 0
+    vm.onCarouselScroll()
+    expect(vm.activeSlideIndex).toBe(1)
   })
 })

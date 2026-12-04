@@ -38,12 +38,13 @@ export function imageLink(value) {
   } catch (_) { return '' }
 }
 
-export function submissionImageUrl(artworkId, source) {
+export function submissionImageUrl(artworkId, source, index = 0) {
   if (!source) return ''
   try {
     const url = new URL(source)
     if (artworkId && ['drive.google.com', 'mfudrive.mfu.ac.th'].includes(url.hostname)) {
-      return `${String(process.env.VUE_APP_API_URL || '').replace(/\/$/, '')}/api/v1/submission/image/${encodeURIComponent(artworkId)}`
+      const idxQuery = Number(index) > 0 ? `?index=${encodeURIComponent(index)}` : ''
+      return `${String(process.env.VUE_APP_API_URL || '').replace(/\/$/, '')}/api/v1/submission/image/${encodeURIComponent(artworkId)}${idxQuery}`
     }
   } catch (_) { /* Local uploads keep their existing URL. */ }
   return source

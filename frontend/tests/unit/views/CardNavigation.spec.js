@@ -33,7 +33,7 @@ test('cart action remains separate from detail navigation', async () => {
   await new Promise(resolve => setImmediate(resolve))
   expect(push).not.toHaveBeenCalled()
   expect(dispatch).toHaveBeenCalledWith('cart/addToCart', art)
-  expect(dispatch).toHaveBeenCalledWith('artwork/updateView', 'qa-art')
+  expect(dispatch).not.toHaveBeenCalledWith('artwork/updateView', 'qa-art')
   wrapper.destroy()
 })
 

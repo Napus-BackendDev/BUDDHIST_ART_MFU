@@ -5,7 +5,17 @@ const Status = require('../../Settings/models/status.model');
 const {STATUS_CODES,queryForCode}=require('../../Settings/statusCodes');
 const ResMessage=require('../../Settings/service/message');
 const access=require('../../../../middleware/submissionAccessMiddleware');
-const fields=new Set(['title','description','technique','size','price','category','storage','storageDetail','remark','image']);
+const fields=new Set(['title','description','technique','size','price','category','storage','storageDetail','remark','image','images']);
+
+const normalizeArtworkImages = (data) => {
+    if (Array.isArray(data.images)) {
+        data.images = [...new Set(data.images.filter(v => typeof v === 'string' && v.trim()).map(v => v.trim()))].slice(0, 5);
+        data.image = data.images[0] || data.image || null;
+    } else if (typeof data.image === 'string' && data.image.trim() && data.images === undefined) {
+        data.images = [data.image.trim()];
+    }
+    return data;
+};
 
 exports.onUpdate = async (req,res,next) => {
     try {
@@ -19,7 +29,7 @@ exports.onUpdate = async (req,res,next) => {
         const pending=await Status.findOne(queryForCode(STATUS_CODES.PENDING)).lean();
         if (!pending) throw access.fail(503,'Pending submission status is not configured.');
         if (input.status && access.idOf(input.status.approval || input.status)!==String(pending._id)) throw access.fail(403,'Only administrators can approve submitted work.');
-        const data=Object.fromEntries(Object.entries(input).filter(([key,value])=>fields.has(key) && value!==undefined));
+        const data=normalizeArtworkImages(Object.fromEntries(Object.entries(input).filter(([key,value])=>fields.has(key) && value!==undefined)));
         const roundMatch={_id:round._id};
         if (round.artist?.length) roundMatch.artist=req.user.userId;
         const query={_id:req.body._id,artist:req.user.userId,assignments:{$elemMatch:roundMatch}};

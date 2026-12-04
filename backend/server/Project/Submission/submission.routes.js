@@ -18,7 +18,7 @@ router.post("/import-excel", admin.requirePermission("submissions", "edit"), (re
         return next();
     });
 }, submissionService.onImportExcel);
-router.post("/upload", auth, uploadImage("submission", "image", false, 1), submissionService.onUpload);
+router.post("/upload", auth, uploadImage("submission", "image", true, 5), submissionService.onUpload);
 router.get("", auth.optional, submissionService.onQuerys);
 router.post("/explore", auth, access.explore, submissionService.onQuery);
 router.post("", admin.requirePermission("submissions", "edit"), submissionService.onCreate);

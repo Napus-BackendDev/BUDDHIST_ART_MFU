@@ -27,6 +27,7 @@ describe('Submission artwork form import', () => {
   })
   test('renders imported Drive links through the image API while preserving uploaded image URLs', () => {
     expect(submissionImageUrl('artwork-1', 'https://drive.google.com/thumbnail?id=file-id')).toMatch(/\/api\/v1\/submission\/image\/artwork-1$/)
+    expect(submissionImageUrl('artwork-1', 'https://drive.google.com/thumbnail?id=file-id-2', 2)).toMatch(/\/api\/v1\/submission\/image\/artwork-1\?index=2$/)
     expect(submissionImageUrl('artwork-2', 'https://mfudrive.mfu.ac.th/s/test/download')).toMatch(/\/api\/v1\/submission\/image\/artwork-2$/)
     expect(submissionImageUrl('artwork-3', 'http://localhost:8081/uploads/test.jpg')).toBe('http://localhost:8081/uploads/test.jpg')
     expect(submissionImageUrl('artwork-4', null)).toBe('')

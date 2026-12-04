@@ -37,12 +37,72 @@
                     <!-- Left Column: Premium Gallery Visual Frame & Specifications -->
                     <CCol lg="6" class="mb-4 mb-lg-0 visual-column">
                         <div class="gallery-frame-container shadow-premium position-relative mb-4">
-                            <div class="artwork-canvas-stage position-relative">
-                                <img :src="artworkImageUrl(artwork)" :alt="getName($i18n.locale, artwork)" class="main-artwork-img">
-                                
+                            <div
+                                class="artwork-canvas-stage position-relative"
+                                role="region"
+                                aria-roledescription="carousel"
+                                :aria-label="$i18n.locale === 'en' ? 'Artwork gallery' : 'แกลเลอรีภาพผลงาน'"
+                            >
+                                <div
+                                    ref="carouselTrack"
+                                    class="carousel-scroll-track"
+                                    @scroll.passive="onCarouselScroll"
+                                >
+                                    <div
+                                        v-for="(imgSrc, idx) in (galleryImages.length ? galleryImages : [artworkImageUrl(artwork)])"
+                                        :key="`slide-${idx}`"
+                                        class="carousel-slide"
+                                        role="group"
+                                        aria-roledescription="slide"
+                                        :aria-label="`${idx + 1} / ${Math.max(1, galleryImages.length)}`"
+                                    >
+                                        <img
+                                            :src="imgSrc"
+                                            :alt="`${getName($i18n.locale, artwork)} (${idx + 1})`"
+                                            class="main-artwork-img"
+                                        >
+                                    </div>
+                                </div>
+
+                                <template v-if="galleryImages.length > 1">
+                                    <button
+                                        type="button"
+                                        class="carousel-nav-btn carousel-nav-prev"
+                                        :aria-label="$i18n.locale === 'en' ? 'Previous image' : 'ภาพก่อนหน้า'"
+                                        @click="stepSlide(-1)"
+                                    >
+                                        <CIcon name="cil-chevron-left" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="carousel-nav-btn carousel-nav-next"
+                                        :aria-label="$i18n.locale === 'en' ? 'Next image' : 'ภาพถัดไป'"
+                                        @click="stepSlide(1)"
+                                    >
+                                        <CIcon name="cil-chevron-right" />
+                                    </button>
+                                </template>
+
+                                <div class="sr-only" aria-live="polite">{{ carouselAnnouncement }}</div>
+
                                 <!-- Zoom Button with premium styling -->
-                                <button v-if="!showZoomModal" ref="zoomTrigger" class="btn-zoom-float shadow-lg" @click="zoomImg" :title="$i18n.locale === 'en' ? 'Zoom image' : 'ขยายภาพ'" :aria-label="$i18n.locale === 'en' ? 'Zoom image' : 'ขยายภาพ'">
+                                <button v-if="!showZoomModal" ref="zoomTrigger" type="button" class="btn-zoom-float shadow-lg" @click.stop="zoomImg" :title="$i18n.locale === 'en' ? 'Zoom image' : 'ขยายภาพ'" :aria-label="$i18n.locale === 'en' ? 'Zoom image' : 'ขยายภาพ'">
                                     <CIcon name="cilMagnifyingGlass" />
+                                </button>
+                            </div>
+
+                            <div v-if="galleryImages.length > 1" class="gallery-thumb-strip mt-3" role="tablist" :aria-label="$i18n.locale === 'en' ? 'Artwork image selector' : 'เลือกภาพผลงาน'">
+                                <button
+                                    v-for="(thumbSrc, idx) in galleryImages"
+                                    :key="`thumb-${idx}`"
+                                    type="button"
+                                    class="gallery-thumb-btn"
+                                    :class="{ active: idx === activeSlideIndex }"
+                                    :aria-current="idx === activeSlideIndex ? 'true' : 'false'"
+                                    :aria-label="($i18n.locale === 'en' ? 'View image ' : 'ดูภาพที่ ') + (idx + 1)"
+                                    @click="scrollToSlide(idx)"
+                                >
+                                    <img :src="thumbSrc" :alt="''" class="gallery-thumb-img" />
                                 </button>
                             </div>
                         </div>
@@ -318,7 +378,16 @@
             <!-- Image Zoom Lightbox (Same style as NewsDetail.vue) -->
             <div v-if="showZoomModal" class="lightbox-overlay" role="dialog" aria-modal="true" :aria-label="$i18n.locale === 'en' ? 'Artwork image' : 'ภาพขยายผลงาน'" @click.self="closeZoom" @keydown.esc.stop.prevent="closeZoom" @keydown.tab.prevent="$refs.zoomClose.focus()">
                 <div class="lightbox-content" @click.stop>
-                    <img :src="artworkImageUrl(artwork)" :alt="getName($i18n.locale, artwork)" class="img-fluid zoom-img-main shadow-lg">
+                    <img :src="galleryImages[activeSlideIndex] || artworkImageUrl(artwork)" :alt="getName($i18n.locale, artwork)" class="img-fluid zoom-img-main shadow-lg">
+                    <div v-if="galleryImages.length > 1" class="d-flex justify-content-center align-items-center mt-3" style="gap: 12px;">
+                        <button type="button" class="btn btn-light btn-sm rounded-pill px-3" @click="stepSlide(-1)">
+                            <CIcon name="cil-chevron-left" />
+                        </button>
+                        <span class="text-white small font-weight-bold">{{ activeSlideIndex + 1 }} / {{ galleryImages.length }}</span>
+                        <button type="button" class="btn btn-light btn-sm rounded-pill px-3" @click="stepSlide(1)">
+                            <CIcon name="cil-chevron-right" />
+                        </button>
+                    </div>
                     <div class="lightbox-caption text-center py-3">
                         <h4 class="mb-1 text-white font-weight-bold">{{ getName($i18n.locale, artwork) }}</h4>
                         <p class="text-white-50 mb-0">{{ artwork.artist ? getName($i18n.locale, artwork.artist) : ($i18n.locale === 'en' ? 'Artist' : 'ศิลปิน') }}</p>
@@ -371,7 +440,8 @@
 <script>
 import moment from 'moment';
 import { isArtworkPurchasable, isArtworkArchived, formatArtworkCohortTag, getArtworkCohortKey } from '@/utils/artworkPurchase';
-import { artworkImageUrl } from '@/utils/submissionArtworkImport';
+import { MAX_ARTWORK_DISPLAY_IMAGES, publicArtworkImages } from '@/utils/artworkImage';
+import { artworkImageUrl, submissionImageUrl } from '@/utils/submissionArtworkImport';
 import ArtworkCard from '@/components/CardArtwork.vue';
 
 export default {
@@ -395,12 +465,25 @@ export default {
             artwork: {},
             polling: null,
             isAddingToCart: false,
-            recordedViewId: null
+            recordedViewId: null,
+            activeSlideIndex: 0,
+            carouselAnnouncement: '',
+            _scrollRaf: null,
+            _scrollSettleTimer: null,
+            _pendingSlideTarget: null,
+            _pendingSlideTimer: null
         }
     },
     computed: {
         currentLocale() {
             return this.$i18n ? this.$i18n.locale : 'th';
+        },
+        galleryImages() {
+            return publicArtworkImages(
+                this.artwork,
+                MAX_ARTWORK_DISPLAY_IMAGES,
+                (url, idx) => this.resolveArtworkUrl(url, idx)
+            );
         },
         cohortLabel() {
             return formatArtworkCohortTag(this.artwork, this.currentLocale);
@@ -512,12 +595,68 @@ export default {
                 this.shareUrl = '';
                 this.shareStatus = '';
                 this.recordedViewId = null;
+                this.activeSlideIndex = 0;
+                this.carouselAnnouncement = '';
                 this.fetchArtwork();
             }
         }
     },
     methods: {
         artworkImageUrl,
+        resolveArtworkUrl(url, index = 0) {
+            return submissionImageUrl(this.artwork && this.artwork.submissionArtworkId, url, index);
+        },
+        scrollToSlide(index) {
+            const total = this.galleryImages.length;
+            if (!total) return;
+            const targetIdx = ((index % total) + total) % total;
+            this.activeSlideIndex = targetIdx;
+            this._pendingSlideTarget = targetIdx;
+            clearTimeout(this._pendingSlideTimer);
+            this._pendingSlideTimer = setTimeout(() => {
+                this._pendingSlideTarget = null;
+            }, 550);
+            this.carouselAnnouncement = this.currentLocale === 'en'
+                ? `Image ${targetIdx + 1} of ${total}`
+                : `ภาพที่ ${targetIdx + 1} จาก ${total}`;
+            const track = this.$refs.carouselTrack;
+            if (track && typeof track.scrollTo === 'function' && track.clientWidth > 0) {
+                const reduced = typeof window !== 'undefined' &&
+                    typeof window.matchMedia === 'function' &&
+                    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                track.scrollTo({
+                    left: targetIdx * track.clientWidth,
+                    behavior: reduced ? 'auto' : 'smooth'
+                });
+            }
+        },
+        stepSlide(delta) {
+            this.scrollToSlide(this.activeSlideIndex + delta);
+        },
+        onCarouselScroll() {
+            const track = this.$refs.carouselTrack;
+            if (!track || !track.clientWidth) return;
+            if (this._pendingSlideTarget !== null) {
+                const targetX = this._pendingSlideTarget * track.clientWidth;
+                if (Math.abs(track.scrollLeft - targetX) > 4) return;
+                this._pendingSlideTarget = null;
+            }
+            if (this._scrollRaf) cancelAnimationFrame(this._scrollRaf);
+            this._scrollRaf = requestAnimationFrame(() => {
+                const idx = Math.round(track.scrollLeft / track.clientWidth);
+                const max = Math.max(0, this.galleryImages.length - 1);
+                this.activeSlideIndex = Math.min(max, Math.max(0, idx));
+            });
+            clearTimeout(this._scrollSettleTimer);
+            this._scrollSettleTimer = setTimeout(() => {
+                const total = this.galleryImages.length;
+                if (total > 1) {
+                    this.carouselAnnouncement = this.currentLocale === 'en'
+                        ? `Image ${this.activeSlideIndex + 1} of ${total}`
+                        : `ภาพที่ ${this.activeSlideIndex + 1} จาก ${total}`;
+                }
+            }, 150);
+        },
         getStatusLabel(art) {
             if (!art || !art.status || !art.status.approval) return 'Pending';
             return this.getName('en', art.status.approval);
@@ -599,7 +738,7 @@ export default {
                     this.catalogueLoadError = false;
                     this.loadError = false;
                 }
-                if (!silent && !this.isPreview && this.artwork && this.artwork._id && this.isArchivedArtwork && this.recordedViewId !== this.artwork._id) {
+                if (!silent && !this.isPreview && this.artwork && this.artwork._id && this.recordedViewId !== this.artwork._id) {
                     const viewingId = this.artwork._id;
                     this.recordedViewId = viewingId;
                     Promise.resolve(this.$store.dispatch('artwork/updateView', viewingId))
@@ -646,7 +785,7 @@ export default {
             return 'background: rgba(255, 71, 87, 0.1); color: #ff4757;';
         },
         zoomImg() {
-            if (this.artwork && this.artwork.image) {
+            if (this.artwork && (this.artwork.image || (this.galleryImages && this.galleryImages.length))) {
                 this.showZoomModal = true;
                 this.$nextTick(() => this.$refs.zoomClose?.focus());
             }
@@ -668,13 +807,6 @@ export default {
                         return;
                     }
                     this.$store.dispatch('cart/addToCart', result);
-                    Promise.resolve(this.$store.dispatch('artwork/updateView', result._id))
-                        .then((updated) => {
-                            if (this.artwork && updated && typeof updated.views === 'number') {
-                                this.artwork = { ...this.artwork, views: updated.views };
-                            }
-                        })
-                        .catch(() => {});
                     this.showAddedModal = true;
                 } else {
                     this.$store.dispatch('cart/removeFromCart', this.artwork._id);
@@ -752,6 +884,15 @@ export default {
         this.fetchSequence++;
         if (this.polling) {
             clearInterval(this.polling);
+        }
+        if (this._scrollRaf) {
+            cancelAnimationFrame(this._scrollRaf);
+        }
+        if (this._scrollSettleTimer) {
+            clearTimeout(this._scrollSettleTimer);
+        }
+        if (this._pendingSlideTimer) {
+            clearTimeout(this._pendingSlideTimer);
         }
     }
 }
@@ -867,7 +1008,158 @@ export default {
     align-items: center;
     overflow: hidden;
     position: relative;
+    padding: 0;
+}
+
+.carousel-scroll-track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.carousel-scroll-track::-webkit-scrollbar {
+    display: none;
+}
+
+.carousel-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding: 16px;
+}
+
+.carousel-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(74, 29, 24, 0.14);
+    background: rgba(255, 255, 255, 0.92);
+    color: #4a1d18;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.artwork-canvas-stage:hover .carousel-nav-btn,
+.artwork-canvas-stage:focus-within .carousel-nav-btn {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (hover: none) {
+    .carousel-nav-btn {
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+.carousel-nav-btn:hover {
+    background: #4a1d18;
+    color: #ffffff;
+    transform: translateY(-50%) scale(1.06);
+}
+
+.carousel-nav-btn:focus-visible,
+.gallery-thumb-btn:focus-visible {
+    outline: 3px solid #8b633b;
+    outline-offset: 2px;
+}
+
+.carousel-nav-prev { left: 14px; }
+.carousel-nav-next { right: 14px; }
+
+.gallery-thumb-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 4px 2px;
+}
+
+.gallery-thumb-btn {
+    position: relative;
+    flex: 0 0 auto;
+    width: 72px;
+    height: 72px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 3px;
+    border-radius: 12px;
+    border: 2px solid #e7e5e4;
+    background: #faf8f5;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.gallery-thumb-btn.active {
+    border-color: #a88b38;
+    box-shadow: 0 0 0 2px rgba(168, 139, 56, 0.24);
+    transform: translateY(-1px);
+}
+
+.gallery-thumb-btn.active::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 3px;
+    height: 3px;
+    border-radius: 99px;
+    background: #4a1d18;
+}
+
+.gallery-thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
+    display: block;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .carousel-scroll-track {
+        scroll-behavior: auto;
+    }
+    .carousel-nav-btn,
+    .gallery-thumb-btn,
+    .main-artwork-img {
+        transition: none;
+    }
 }
 
 @media (max-width: 992px) {
@@ -879,7 +1171,13 @@ export default {
 @media (max-width: 576px) {
     .artwork-canvas-stage {
         height: 340px;
+    }
+    .carousel-slide {
         padding: 10px;
+    }
+    .gallery-thumb-btn {
+        width: 58px;
+        height: 58px;
     }
 }
 
@@ -915,7 +1213,7 @@ export default {
     color: #4a1d18;
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 5;
+    z-index: 20;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
 }
 
@@ -1444,7 +1742,7 @@ export default {
     justify-content: center;
     box-shadow: 0 12px 24px rgba(16, 185, 129, 0.35);
     z-index: 2;
-    animation: alertPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    animation: alertPop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .alert-icon-pulse {

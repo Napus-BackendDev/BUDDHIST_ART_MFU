@@ -14,15 +14,62 @@
                         <div class="article-content mb-5" v-html="safeDescription">
                         </div>
 
-                        <!-- Gallery (All images moved here) -->
+                        <!-- Gallery (6 images per page with Pagination) -->
                         <div v-if="currentNews.images && currentNews.images.length > 0" class="mt-4 mb-5">
                             <CRow>
-                                <CCol md="4" sm="6" v-for="(img, index) in currentNews.images" :key="index" class="mb-4 px-2">
-                                    <button type="button" class="gallery-open gallery-item shadow-sm rounded overflow-hidden h-100 bg-light p-0 border-0 w-100" :aria-label="`${$i18n.locale === 'en' ? 'View image' : 'ดูภาพที่'} ${index + 1}: ${getName($i18n.locale, currentNews.title)}`" @click="zoomImage(index, $event)">
-                                        <img :src="img" :alt="`${getName($i18n.locale, currentNews.title)} ${index + 1}`" class="img-fluid cursor-pointer transition-all w-100" style="height: 250px; object-fit: cover;">
+                                <CCol md="4" sm="6" v-for="(img, idx) in paginatedGalleryImages" :key="galleryStartIndex + idx" class="mb-4 px-2">
+                                    <button type="button" class="gallery-open gallery-item shadow-sm rounded overflow-hidden h-100 bg-light p-0 border-0 w-100" :aria-label="`${$i18n.locale === 'en' ? 'View image' : 'ดูภาพที่'} ${galleryStartIndex + idx + 1}: ${getName($i18n.locale, currentNews.title)}`" @click="zoomImage(galleryStartIndex + idx, $event)">
+                                        <img :src="img" :alt="`${getName($i18n.locale, currentNews.title)} ${galleryStartIndex + idx + 1}`" class="img-fluid cursor-pointer transition-all w-100" style="height: 250px; object-fit: cover;">
                                     </button>
                                 </CCol>
                             </CRow>
+
+                            <div
+                                v-if="galleryTotalPages > 1"
+                                class="pagination-wrapper gallery-pagination mt-3 pt-3 d-flex flex-column flex-sm-row justify-content-between align-items-center"
+                                role="navigation"
+                                :aria-label="$i18n.locale === 'en' ? 'News gallery pagination' : 'ตัวแบ่งหน้าแกลเลอรีภาพข่าว'"
+                            >
+                                <div class="pagination-info text-muted small mb-3 mb-sm-0">
+                                    {{ $i18n.locale === 'en' ? 'Page' : 'หน้า' }}
+                                    <strong class="text-dark">{{ galleryPage }}</strong> / <strong class="text-dark">{{ galleryTotalPages }}</strong>
+                                    ({{ galleryImages.length }} {{ $i18n.locale === 'en' ? 'images in total' : 'ภาพทั้งหมด' }})
+                                </div>
+
+                                <div class="pagination-controls d-flex align-items-center">
+                                    <button
+                                        type="button"
+                                        class="pagination-btn pagination-nav-btn"
+                                        :disabled="galleryPage === 1"
+                                        :aria-label="$i18n.locale === 'en' ? 'Previous gallery page' : 'หน้าภาพก่อนหน้า'"
+                                        @click="goToGalleryPage(galleryPage - 1)"
+                                    >
+                                        <CIcon name="cil-chevron-left" size="sm" />
+                                    </button>
+
+                                    <button
+                                        v-for="p in galleryTotalPages"
+                                        :key="'gallery-page-' + p"
+                                        type="button"
+                                        class="pagination-btn pagination-num-btn"
+                                        :class="{ 'active': galleryPage === p }"
+                                        :aria-current="galleryPage === p ? 'page' : null"
+                                        @click="goToGalleryPage(p)"
+                                    >
+                                        {{ p }}
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="pagination-btn pagination-nav-btn"
+                                        :disabled="galleryPage === galleryTotalPages"
+                                        :aria-label="$i18n.locale === 'en' ? 'Next gallery page' : 'หน้าภาพถัดไป'"
+                                        @click="goToGalleryPage(galleryPage + 1)"
+                                    >
+                                        <CIcon name="cil-chevron-right" size="sm" />
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Date Info (Moved to bottom) with Facebook Share -->
@@ -99,6 +146,7 @@
 <script>
 import DOMPurify from 'dompurify';
 import { trapFocusTab } from '@/utils/modalKeyboard';
+import { NEWS_GALLERY_PAGE_SIZE } from '@/utils/newsImages';
 
 export default {
     name: 'NewsDetail',
@@ -106,6 +154,8 @@ export default {
         return {
             showZoom: false,
             selectedIndex: 0,
+            galleryPage: 1,
+            galleryPerPage: NEWS_GALLERY_PAGE_SIZE,
             touchStartX: 0,
             loading: true,
             loadError: false,
@@ -137,16 +187,32 @@ export default {
         galleryImages() {
             return this.currentNews && Array.isArray(this.currentNews.images) ? this.currentNews.images : [];
         },
+        galleryTotalPages() {
+            return Math.max(1, Math.ceil(this.galleryImages.length / this.galleryPerPage));
+        },
+        galleryStartIndex() {
+            const safePage = Math.min(Math.max(1, this.galleryPage), this.galleryTotalPages);
+            return (safePage - 1) * this.galleryPerPage;
+        },
+        paginatedGalleryImages() {
+            return this.galleryImages.slice(this.galleryStartIndex, this.galleryStartIndex + this.galleryPerPage);
+        },
         selectedImg() {
             return this.galleryImages[this.selectedIndex] || '';
         }
     },
     methods: {
+        goToGalleryPage(page) {
+            if (page >= 1 && page <= this.galleryTotalPages) {
+                this.galleryPage = page;
+            }
+        },
         async fetchNewsDetail() {
             const sequence = ++this.fetchSequence;
             this.loading = true;
             this.loadError = false;
             this.currentNews = null;
+            this.galleryPage = 1;
             this.closeZoom();
             try {
               // Check if we are in preview mode
@@ -413,5 +479,51 @@ export default {
     .lightbox-prev { left: calc(50% - 64px); }
     .lightbox-next { right: calc(50% - 64px); }
     .lightbox-counter { bottom: -2.7rem; }
+}
+
+.gallery-pagination {
+    border-top: 1px solid #e2e8f0;
+}
+
+.pagination-controls {
+    gap: 6px;
+}
+
+.pagination-btn {
+    min-width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #334155;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    outline: none;
+    padding: 0 10px;
+}
+
+.pagination-btn:hover:not(:disabled):not(.active) {
+    border-color: #4a1d18;
+    color: #4a1d18;
+    background-color: #fbf7f1;
+    transform: translateY(-1px);
+}
+
+.pagination-btn.active {
+    background-color: #4a1d18;
+    border-color: #4a1d18;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(74, 29, 24, 0.25);
+}
+
+.pagination-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background-color: #f8fafc;
 }
 </style>

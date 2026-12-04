@@ -124,6 +124,11 @@ const router = new Router({
                     component: ArtistProfile
                 },
                 {
+                    path: 'u/:id',
+                    name: 'ArtistShortProfile',
+                    component: ArtistProfile
+                },
+                {
                     path: 'login',
                     name: 'Login',
                     component: Login

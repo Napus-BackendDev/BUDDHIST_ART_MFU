@@ -66,7 +66,7 @@
                                 type="file" 
                                 id="news-images-edit" 
                                 @change="handleMultipleFileUpload" 
-                                accept="image/*"
+                                accept="image/*,.jfif"
                                 multiple
                                 class="file-input-hidden"
                             />
@@ -74,9 +74,15 @@
                                 <div class="upload-placeholder py-4 text-center">
                                     <CIcon name="cil-cloud-upload" size="xl" class="text-blue mb-2" />
                                     <div class="font-weight-bold">{{ $i18n.locale === 'en' ? 'Click to add more images' : 'คลิกเพื่อเพิ่มรูปภาพ' }}</div>
-                                    <div class="text-muted small">PNG, JPG or JPEG</div>
+                                    <div class="text-muted small">
+                                        {{ $i18n.locale === 'en' ? 'PNG, JPG, JFIF, GIF or WEBP (Max 12 images including cover)' : 'PNG, JPG, JFIF, GIF หรือ WEBP (สูงสุด 12 รูป รวมภาพหน้าปก)' }}
+                                        ({{ totalImagesCount }}/{{ maxImages }})
+                                    </div>
                                 </div>
                             </label>
+                            <div v-if="imageLimitWarning" class="alert alert-warning py-2 px-3 small mb-3" role="status">
+                                {{ imageLimitWarning }}
+                            </div>
 
                             <div class="previews-grid">
                                 <!-- Existing Images from Backend -->
@@ -161,6 +167,7 @@
 import { quillEditor } from 'vue-quill-editor'
 import 'quill/dist/quill.snow.css'
 import NewsPreviewPanel from './NewsPreviewPanel.vue'
+import { MAX_NEWS_IMAGES, takeAllowedNewsFiles } from '@/utils/newsImages'
 
 export default {
     name: 'NewsEditModal',
@@ -176,6 +183,8 @@ export default {
     data() {
         return {
             previewing: false,
+            maxImages: MAX_NEWS_IMAGES,
+            imageLimitWarning: '',
             imagePreviews: [],
             existingImages: [],
             coverIndex: 0,
@@ -214,6 +223,11 @@ export default {
         isFormValid() {
             return this.form.title && this.form.title.trim() !== '' && 
                    this.form.description && this.form.description.trim() !== '';
+        },
+        totalImagesCount() {
+            const existing = Array.isArray(this.existingImages) ? this.existingImages.length : 0;
+            const added = this.form && Array.isArray(this.form.images) ? this.form.images.length : 0;
+            return existing + added;
         }
     },
     methods: {
@@ -227,6 +241,7 @@ export default {
             };
             this.existingImages = [...(news.images || (news.image ? [news.image] : []))];
             this.imagePreviews = [];
+            this.imageLimitWarning = '';
             this.coverIndex = 0;
         },
         getName(lang, field) {
@@ -239,11 +254,20 @@ export default {
             return '';
         },
         handleMultipleFileUpload(event) {
-            const files = Array.from(event.target.files);
+            const rawFiles = Array.from(event.target.files || []);
             event.target.value = '';
-            if (files.length === 0) return;
-            files.forEach(file => {
-                if (!file.type.match('image.*')) return;
+            if (rawFiles.length === 0) return;
+
+            const existingCount = Array.isArray(this.existingImages) ? this.existingImages.length : 0;
+            const { accepted, rejectedCount } = takeAllowedNewsFiles(rawFiles, existingCount, this.form.images.length, MAX_NEWS_IMAGES);
+            if ('imageLimitWarning' in this) {
+                const isEn = this.$i18n && this.$i18n.locale === 'en';
+                this.imageLimitWarning = rejectedCount > 0
+                    ? (isEn ? `Maximum ${MAX_NEWS_IMAGES} images allowed (including cover). Extra files were ignored.` : `อัปโหลดได้สูงสุด ${MAX_NEWS_IMAGES} รูป (รวมภาพหน้าปก) รูปที่เกินถูกข้ามแล้ว`)
+                    : '';
+            }
+
+            accepted.forEach(file => {
                 this.form.images.push(file);
                 const reader = new FileReader();
                 reader.onload = (e) => { this.imagePreviews.push(e.target.result); };
@@ -253,6 +277,7 @@ export default {
         removeImage(index) {
             this.form.images.splice(index, 1);
             this.imagePreviews.splice(index, 1);
+            this.imageLimitWarning = '';
             const actualIndex = index + this.existingImages.length;
             if (this.coverIndex === actualIndex) {
                 this.coverIndex = 0;
@@ -262,6 +287,7 @@ export default {
         },
         removeExistingImage(index) {
             this.existingImages.splice(index, 1);
+            this.imageLimitWarning = '';
             if (this.coverIndex === index) {
                 this.coverIndex = 0;
             } else if (this.coverIndex > index) {

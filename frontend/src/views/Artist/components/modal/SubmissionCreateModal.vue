@@ -38,10 +38,9 @@
         </main>
 
         <aside class="wizard-image-column">
-          <div class="image-heading"><span><CIcon name="cil-image1" size="lg" /></span><div><h6>{{ $i18n.locale === 'en' ? 'Artwork image *' : 'รูปภาพผลงาน *' }}</h6><p>{{ $i18n.locale === 'en' ? 'Upload the main image shown on the website.' : 'อัปโหลดรูปหลักที่จะแสดงบนเว็บไซต์' }}</p></div></div>
-          <div class="image-upload-panel"><input id="submission-image" type="file" :disabled="isProcessingImage" accept="image/png,image/jpeg" @change="handleFileUpload" /><label for="submission-image"><template v-if="imagePreview"><img :src="imagePreview" alt="Artwork preview" /><span>เปลี่ยนรูปภาพ</span></template><template v-else><i><CIcon name="cil-cloud-upload" size="xl" /></i><strong>{{ $i18n.locale === 'en' ? 'Choose artwork image' : 'เลือกรูปภาพผลงาน' }}</strong><small>PNG, JPG or JPEG</small><em>{{ $i18n.locale === 'en' ? 'Maximum 5 MB' : 'ขนาดไม่เกิน 5 MB' }}</em></template></label></div>
-          <p v-if="imageError" role="alert" class="text-danger mt-2">{{ imageError }}</p>
-          <div class="sale-box"><div class="form-group-custom"><label class="form-label">{{ $i18n.locale === 'en' ? 'Storage location' : 'สถานที่จัดเก็บ' }}</label><CDropdown :caret="false" class="w-100"><template #toggler><CButton class="custom-select-btn"><span>{{ $i18n.locale === 'en' ? storageLabelEn : storageLabel }}</span><CIcon name="cil-chevron-bottom" /></CButton></template><div class="w-100"><CDropdownItem v-for="item in storages" :key="item._id" @click="form.storage = item._id">{{ getName($i18n.locale === 'en' ? 'en' : 'th', item) }}</CDropdownItem></div></CDropdown></div><div class="form-group-custom mb-0"><label class="form-label">{{ $i18n.locale === 'en' ? 'Price' : 'ราคา' }}</label><CInput v-model="form.price" :aria-label="$i18n.locale === 'en' ? 'Price' : 'ราคา'" type="number" placeholder="฿ 0.00" class="custom-input mb-0" /></div></div>
+          <div class="image-heading"><span><CIcon name="cil-image1" size="lg" /></span><div><h6>{{ $i18n.locale === 'en' ? 'Artwork images *' : 'รูปภาพผลงาน *' }}</h6><p>{{ $i18n.locale === 'en' ? 'Upload up to 5 photos (max 10 MB each); top 3 appear on gallery.' : 'อัปโหลดได้สูงสุด 5 รูป (รูปละไม่เกิน 10 MB) 3 รูปแรกแสดงหน้าเว็บ' }}</p></div></div>
+          <ArtworkMultiImageUploader ref="multiUploader" v-model="imageItems" input-id="submission-multi-image" />
+          <div class="sale-box"><div class="form-group-custom"><label class="form-label">{{ $i18n.locale === 'en' ? 'Storage location' : 'สถานที่จัดเก็บ' }}</label><CDropdown :caret="false" class="w-100"><template #toggler><CButton class="custom-select-btn"><span>{{ $i18n.locale === 'en' ? storageLabelEn : storageLabel }}</span><CIcon name="cil-chevron-bottom" /></CButton></template><div class="w-100"><CDropdownItem v-for="item in storages" :key="item._id" @click="form.storage = item._id">{{ getName($i18n.locale ? $i18n.locale : 'th', item) }}</CDropdownItem></div></CDropdown></div><div class="form-group-custom mb-0"><label class="form-label">{{ $i18n.locale === 'en' ? 'Price' : 'ราคา' }}</label><CInput v-model="form.price" :aria-label="$i18n.locale === 'en' ? 'Price' : 'ราคา'" type="number" placeholder="฿ 0.00" class="custom-input mb-0" /></div></div>
         </aside>
       </div>
     </div>
@@ -58,17 +57,17 @@
 
 <script>
 import { mapGetters } from 'vuex'
-import artistImageInput from '@/mixins/artistImageInput'
+import ArtworkMultiImageUploader from '@/components/ArtworkMultiImageUploader.vue'
+import { hasSelectedImages } from '@/utils/artworkImage'
 import MissingFieldsHint from '@/components/MissingFieldsHint.vue';
 import { missingLabels, dimensionsOk, priceOk } from '@/utils/missingFields';
 
 export default {
   name: 'SubmissionCreateModal',
-  mixins: [artistImageInput],
-  components: { MissingFieldsHint },
+  components: { MissingFieldsHint, ArtworkMultiImageUploader },
   props: { show: Boolean, loading: Boolean, assignmentTitle: String },
   data: () => ({
-    currentStep: 1, categories: [], storages: [], statuses: [], imagePreview: null,
+    currentStep: 1, categories: [], storages: [], statuses: [], imageItems: [],
     units: [{ en: 'cm', th: 'ซม' }, { en: 'm', th: 'ม.' }, { en: 'inch', th: 'นิ้ว' }, { en: 'mm', th: 'มม.' }],
     form: { title: { th: '', en: '' }, artist: '', category: '', storage: '', technique: { th: '', en: '' }, width: '', height: '', depth: '', unit: 'cm', price: '', description: { th: '', en: '' }, remark: { th: '', en: '' }, status: { approval: '', sale: '' }, image: null }
   }),
@@ -84,6 +83,7 @@ export default {
     storageLabelEn () { return this.selectedStorage ? this.getName('en', this.selectedStorage) : 'Select storage location' },
     getUnitLabel () { const unit = this.units.find(item => item.en === this.form.unit); return unit ? unit.th : this.form.unit },
     is3D () { const name = this.getName('en', this.selectedCategory || {}).toLowerCase(); return name.includes('sculpture') || name.includes('installation') },
+    isProcessingImage () { return Boolean(this.$refs && this.$refs.multiUploader && this.$refs.multiUploader.processing) },
     missingFields () {
       if (this.currentStep === 1) return []
       return missingLabels([
@@ -91,14 +91,14 @@ export default {
         ['titleTh', !!this.form.title.th.trim()],
         ['titleEn', !!this.form.title.en.trim()],
         ['category', !!this.form.category],
-        ['image', !!this.imagePreview],
+        ['image', hasSelectedImages(this)],
         ['size', dimensionsOk(this.form, this.is3D)],
         ['price', priceOk(this.form.price)]
       ], this.$i18n.locale)
     },
     isFormValid () {
       const dimensions = [this.form.width, this.form.height, ...(this.is3D ? [this.form.depth] : [])];
-      return Boolean(!this.isProcessingImage && this.form.title.th.trim() && this.form.title.en.trim() && this.form.category && this.imagePreview &&
+      return Boolean(!this.isProcessingImage && this.form.title.th.trim() && this.form.title.en.trim() && this.form.category && hasSelectedImages(this) &&
         dimensions.every(value => Number.isFinite(Number(value)) && Number(value) > 0) &&
         this.form.price !== '' && Number.isFinite(Number(this.form.price)) && Number(this.form.price) >= 0);
     }
@@ -108,8 +108,8 @@ export default {
   methods: {
     getName (lang, item) { const title = item && (item.title || item.name); if (Array.isArray(title)) return title.find(value => value.key === lang)?.value || title[0]?.value || ''; return typeof title === 'string' ? title : '' },
     async fetchInitialData () { try { this.categories = await this.$store.dispatch('artwork/category', { method: 'get' }) || []; await this.$store.dispatch('setting/status/get'); this.statuses = this.$store.getters['setting/status/item'] || []; await this.$store.dispatch('setting/storage/get'); this.storages = this.$store.getters['setting/storage/item'] || []; this.resetForm() } catch (error) { console.error('Unable to load submission form data:', error) } },
-    resetForm () { const sale = this.saleStatuses[0]; const approval = this.approvalStatuses[0]; this.currentStep = 1; this.imagePreview = null; this.form = { title: { th: '', en: '' }, artist: this.userId || '', category: this.categories[0]?._id || '', storage: '', technique: { th: '', en: '' }, width: '', height: '', depth: '', unit: 'cm', price: '', description: { th: '', en: '' }, remark: { th: '', en: '' }, status: { approval: approval?._id || '', sale: sale?._id || '' }, image: null } },
-    handleSave () { if (!this.isFormValid) return; const sizeEn = this.is3D ? `${this.form.width} x ${this.form.height} x ${this.form.depth} ${this.form.unit}` : `${this.form.width} x ${this.form.height} ${this.form.unit}`; const unitTh = this.getUnitLabel; const sizeTh = this.is3D ? `${this.form.width} x ${this.form.height} x ${this.form.depth} ${unitTh}` : `${this.form.width} x ${this.form.height} ${unitTh}`; this.$emit('submit', { title: [{ key: 'en', value: this.form.title.en }, { key: 'th', value: this.form.title.th }], description: [{ key: 'en', value: this.form.description.en }, { key: 'th', value: this.form.description.th }], artist: this.form.artist, category: this.form.category, storage: this.form.storage || null, technique: [{ key: 'en', value: this.form.technique.en }, { key: 'th', value: this.form.technique.th }], size: [{ key: 'en', value: sizeEn }, { key: 'th', value: sizeTh }], price: Number(this.form.price), status: this.form.status, remark: [{ key: 'en', value: this.form.remark.en }, { key: 'th', value: this.form.remark.th }], _image: this.form.image }) }
+    resetForm () { const sale = this.saleStatuses[0]; const approval = this.approvalStatuses[0]; this.currentStep = 1; this.imageItems = []; this.form = { title: { th: '', en: '' }, artist: this.userId || '', category: this.categories[0]?._id || '', storage: '', technique: { th: '', en: '' }, width: '', height: '', depth: '', unit: 'cm', price: '', description: { th: '', en: '' }, remark: { th: '', en: '' }, status: { approval: approval?._id || '', sale: sale?._id || '' }, image: null } },
+    handleSave () { if (!this.isFormValid) return; const sizeEn = this.is3D ? `${this.form.width} x ${this.form.height} x ${this.form.depth} ${this.form.unit}` : `${this.form.width} x ${this.form.height} ${this.form.unit}`; const unitTh = this.getUnitLabel; const sizeTh = this.is3D ? `${this.form.width} x ${this.form.height} x ${this.form.depth} ${unitTh}` : `${this.form.width} x ${this.form.height} ${unitTh}`; this.$emit('submit', { title: [{ key: 'en', value: this.form.title.en }, { key: 'th', value: this.form.title.th }], description: [{ key: 'en', value: this.form.description.en }, { key: 'th', value: this.form.description.th }], artist: this.form.artist, category: this.form.category, storage: this.form.storage || null, technique: [{ key: 'en', value: this.form.technique.en }, { key: 'th', value: this.form.technique.th }], size: [{ key: 'en', value: sizeEn }, { key: 'th', value: sizeTh }], price: Number(this.form.price), status: this.form.status, remark: [{ key: 'en', value: this.form.remark.en }, { key: 'th', value: this.form.remark.th }], _imageItems: this.imageItems, _image: this.imageItems[0]?.file || null }) }
   }
 }
 </script>

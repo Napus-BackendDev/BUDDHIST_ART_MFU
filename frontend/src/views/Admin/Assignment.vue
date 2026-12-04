@@ -33,7 +33,7 @@
         </div>
         <AssignmentWidget v-model="filters.status" :stats="stats" />
         <AssignmentFilter v-model="filters" />
-        <AssignmentTable :filters="filters" :items="mappedArtworks" :location-options="storageLocationOptions" :update-status="handleStatusUpdate" :read-only="!canEdit" @update-location="handleLocationUpdate" @delete="handleDeleteArtwork" />
+        <AssignmentTable :filters="filters" :items="mappedArtworks" :location-options="storageLocationOptions" :update-status="handleStatusUpdate" :save-review="handleReviewSave" :read-only="!canEdit" @update-location="handleLocationUpdate" @delete="handleDeleteArtwork" />
 
         <!-- Rejection Reason Modal -->
         <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Reject Submission' : 'ปฏิเสธงานส่งของนักศึกษา'" :show.sync="showRejectModal" color="danger" size="lg">
@@ -69,6 +69,7 @@ import moment from 'moment'
 import { reviewCode } from '@/utils/submissionReview'
 import * as XLSX from 'xlsx'
 import { submissionImageUrl } from '@/utils/submissionArtworkImport'
+import { normalizeArtworkImages } from '@/utils/artworkImage'
 import { hasTabPermission } from '@/utils/permissions'
 
 export default {
@@ -173,9 +174,12 @@ export default {
                     statusName = { APPROVED: 'Approved', PENDING: 'Pending', REJECTED: 'Rejected' }[reviewCode(status)] || (typeof status === 'object' ? this.getName('en', status) : status) || 'Pending';
                 }
 
+                const rawImages = normalizeArtworkImages(aw);
                 return {
                     id: aw._id,
                     preview: submissionImageUrl(aw._id, aw.image),
+                    raw_images: rawImages,
+                    images_preview: rawImages.map((src, idx) => submissionImageUrl(aw._id, src, idx)),
                     student_name: studentName,
                     student_id: studentId,
                     submitted_date: aw.create ? moment(aw.create.at).format('DD/MM/YYYY HH:mm') : 'N/A',
@@ -236,6 +240,52 @@ export default {
                 console.error('Error deleting submitted artwork:', error);
                 alert(this.$i18n.locale === 'en' ? 'Unable to delete the artwork.' : 'ไม่สามารถลบผลงานได้');
             }
+        },
+        async handleReviewSave({ artworkId, form, statusName }) {
+            if (!this.submission || !this.assignment || !artworkId || !form) return;
+            const updatedSubmission = JSON.parse(JSON.stringify(this.submission));
+            const assignment = (updatedSubmission.assignments || []).find(a => a._id === this.assignment._id);
+            const aw = assignment && (assignment.artworks || []).find(item => item._id === artworkId);
+            if (!aw) return;
+
+            const toPair = (thVal, enVal) => [
+                thVal ? { key: 'th', value: String(thVal).trim() } : null,
+                enVal ? { key: 'en', value: String(enVal).trim() } : null
+            ].filter(Boolean);
+
+            aw.title = toPair(form.title_th, form.title_en);
+            aw.technique = toPair(form.technique_th, form.technique_en);
+            aw.size = toPair(form.size_th, form.size_en);
+            aw.description = toPair(form.description_th, form.description_en);
+            aw.remark = toPair(form.remark_th, form.remark_en);
+            if (form.price !== '' && Number.isFinite(Number(form.price))) {
+                aw.price = Number(form.price);
+            }
+            aw.storageDetail = String(form.storageDetail || '').trim();
+
+            if (Array.isArray(form.raw_images) && form.raw_images.length > 0) {
+                aw.images = form.raw_images.slice(0, 5);
+                aw.image = aw.images[0];
+            }
+
+            if (statusName) {
+                const targetStatus = this.allStatuses.find(s => this.getName('en', s).toLowerCase() === String(statusName).toLowerCase());
+                if (targetStatus) aw.status = targetStatus._id;
+            }
+
+            if (updatedSubmission.artist) updatedSubmission.artist = updatedSubmission.artist.map(a => a._id || a);
+            updatedSubmission.assignments.forEach(a => {
+                if (a.artist) a.artist = a.artist.map(item => item._id || item);
+                (a.artworks || []).forEach(item => {
+                    if (item.owner && typeof item.owner === 'object') item.owner = item.owner._id;
+                    if (item.status && typeof item.status === 'object') item.status = item.status._id;
+                    if (item.category && typeof item.category === 'object') item.category = item.category._id;
+                    if (item.storage && typeof item.storage === 'object') item.storage = item.storage._id;
+                });
+            });
+
+            await this.$store.dispatch('submission/update', updatedSubmission);
+            await this.fetchSubmission();
         },
         async handleLocationUpdate({ artworkId, storageDetail }) {
             if (!this.submission || !this.assignment) return;

@@ -1,11 +1,36 @@
+const crypto = require("crypto");
 const mongo = require("mongodb");
 const Artwork = require("../controller/artwork");
 const ArtworkModel = require("../models/artwork.model");
+const ArtworkViewLog = require("../models/artworkViewLog.model");
 const User = require("../../User/models/user.model");
 const ResMessage = require("../../Settings/service/message");
 const { generateArtworkCode } = require('./artworkCode');
 const { getEffectiveMode, isAdminUser, requestUserId, constants } = require('./postTermSale');
 const access = require('../../../../middleware/artworkAccessMiddleware');
+
+const normalizeArtworkImages = (obj) => {
+  if (!obj || typeof obj !== 'object') return obj;
+  if (Array.isArray(obj.images)) {
+    const cleaned = [...new Set(obj.images.filter(v => typeof v === 'string' && v.trim()).map(v => v.trim()))].slice(0, 5);
+    obj.images = cleaned;
+    obj.image = cleaned[0] || obj.image || null;
+  } else if (typeof obj.image === 'string' && obj.image.trim() && obj.images === undefined) {
+    obj.images = [obj.image.trim()];
+  }
+  return obj;
+};
+
+let viewLogIndexReady = null;
+const ensureViewLogIndex = () => {
+  if (!viewLogIndexReady) {
+    viewLogIndexReady = ArtworkViewLog.init().catch((err) => {
+      viewLogIndexReady = null;
+      throw err;
+    });
+  }
+  return viewLogIndexReady;
+};
 
 const generateDirectArtworkCode = async (artistId, courseLevel, academicYear) => {
   if (!artistId) return null;
@@ -35,11 +60,30 @@ exports.onQuery = async function (request, response) {
 exports.onUpdateView = async function (request, response) {
   try {
     const artworkId = new mongo.ObjectId(request.params.id);
-    const doc = await ArtworkModel.findOneAndUpdate(
-      { _id: artworkId, ...await access.readQuery(request) },
-      { $inc: { views: 1 } },
-      { new: true }
-    ).lean();
+    const query = { _id: artworkId, ...await access.readQuery(request) };
+    const existing = await ArtworkModel.findOne(query).lean();
+    if (!existing) return ResMessage.sendResponse(response, 0, 40400);
+
+    await ensureViewLogIndex();
+    const forwarded = String(request.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const clientIp = request.ip || request.connection?.remoteAddress || forwarded || 'unknown';
+    const ua = String(request.headers['user-agent'] || '');
+    const visitorHash = crypto.createHash('sha256').update(`${clientIp}|${ua}`).digest('hex');
+    const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date());
+
+    let shouldIncrement = false;
+    try {
+      await ArtworkViewLog.create({ artworkId: existing._id, visitorHash, dayKey });
+      shouldIncrement = true;
+    } catch (dupErr) {
+      if (dupErr && dupErr.code !== 11000) throw dupErr;
+    }
+
+    const doc = shouldIncrement
+      ? await ArtworkModel.findOneAndUpdate(query, { $inc: { views: 1 } }, { new: true })
+          .populate([{ path: 'artist' }, { path: 'status.approval' }, { path: 'status.sale' }, { path: 'category' }, { path: 'storage' }])
+          .lean()
+      : await Artwork.onQuery(query);
 
     if (!doc) return ResMessage.sendResponse(response, 0, 40400);
     return ResMessage.sendResponse(response, 0, 20000, access.visible(request, doc));
@@ -99,7 +143,7 @@ exports.onCreate = async function (request, response) {
         obj.artworkCode = await generateDirectArtworkCode(obj.artist, obj.courseLevel, obj.academicYear);
       }
 
-      return obj;
+      return normalizeArtworkImages(obj);
     };
 
     if (isArray) {
@@ -133,15 +177,71 @@ exports.onCreate = async function (request, response) {
 
 exports.onUpload = async function (request, response) {
   try {
+    await access.authorizeUpload(request);
+    if (!mongo.ObjectId.isValid(request.body && request.body._id)) {
+      return response.status(400).json({ code: '40000', message: 'A valid artwork ID is required.' });
+    }
     let query = { ...request.artworkWriteQuery };
     query._id = new mongo.ObjectId(request.body._id);
 
-    // ใช้ Helper แทนการ Hardcode path
-    const imagePath = Artwork.getImageUrl(request, request.file.destination, request.file.filename);
+    const files = [];
+    if (request.file) files.push(request.file);
+    if (Array.isArray(request.files)) files.push(...request.files);
+    const uploadedUrls = files.map(file => Artwork.getImageUrl(request, file.destination, file.filename));
 
-    const doc = await Artwork.onUpdate(query, { image: imagePath }, [], "image");
+    const hasExistingParam = Object.prototype.hasOwnProperty.call(request.body, 'existingImages');
+    if (files.length === 0 && !hasExistingParam) {
+      return ResMessage.sendResponse(response, 0, 40400);
+    }
+
+    let nextImages;
+    if (hasExistingParam || uploadedUrls.length > 1) {
+      const current = await ArtworkModel.findOne(query).select('image images').lean();
+      if (!current) return ResMessage.sendResponse(response, 0, 40400);
+      const allowedExisting = new Set([
+        ...(Array.isArray(current.images) ? current.images : []),
+        ...(current.image ? [current.image] : [])
+      ].filter(Boolean));
+      let kept = [];
+      if (hasExistingParam) {
+        let parsed = request.body.existingImages;
+        if (typeof parsed === 'string') {
+          try { parsed = JSON.parse(parsed); } catch (_) { parsed = []; }
+        }
+        if (Array.isArray(parsed)) {
+          kept = parsed.map(url => (typeof url === 'string' && allowedExisting.has(url) ? url : null));
+        }
+      }
+      let parsedOrder = request.body.imageOrder;
+      if (typeof parsedOrder === 'string') {
+        try { parsedOrder = JSON.parse(parsedOrder); } catch (_) { parsedOrder = null; }
+      }
+      if (Array.isArray(parsedOrder) && parsedOrder.length > 0) {
+        const ordered = [];
+        parsedOrder.forEach(token => {
+          if (typeof token !== 'string') return;
+          const [kind, rawIdx] = token.split(':');
+          const idx = Number(rawIdx);
+          if (!Number.isInteger(idx) || idx < 0) return;
+          if (kind === 'e' && kept[idx]) ordered.push(kept[idx]);
+          else if (kind === 'f' && uploadedUrls[idx]) ordered.push(uploadedUrls[idx]);
+        });
+        kept.filter(Boolean).forEach(u => ordered.push(u));
+        uploadedUrls.forEach(u => ordered.push(u));
+        nextImages = [...new Set(ordered)].slice(0, 5);
+      } else {
+        nextImages = [...new Set([...kept.filter(Boolean), ...uploadedUrls])].slice(0, 5);
+      }
+    } else {
+      nextImages = [uploadedUrls[0]];
+    }
+
+    const doc = await Artwork.onUpdate(query, { image: nextImages[0] || null, images: nextImages }, [], "image images");
     return ResMessage.sendResponse(response, 0, 20000, doc);
   } catch (err) {
+    if (err && err.status) {
+      return response.status(err.status).json({ code: `${err.status}00`, message: err.message });
+    }
     console.log(err);
     return ResMessage.sendResponse(response, 0, 40400);
   }
@@ -199,6 +299,7 @@ exports.onUpdate = async function (request, response) {
       ];
     }
 
+    normalizeArtworkImages(data);
     const doc = await Artwork.onUpdate(query, data);
 
     if (!doc && request.body.previousApprovalId) {

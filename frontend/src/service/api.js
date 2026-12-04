@@ -109,6 +109,10 @@ export default {
                 return instance.put("/api/v1/user/upload", data, {
                     headers: { 'Content-Type': undefined }
                 });
+            case 'upload-cover':
+                return instance.put("/api/v1/user/upload-cover", data, {
+                    headers: { 'Content-Type': undefined }
+                });
             default:
                 break;
         }
@@ -215,8 +219,11 @@ export default {
 
     submission(method, data, configs) {
         switch (method) {
-            case 'image':
-                return instance.get(`/api/v1/submission/image/${encodeURIComponent(data)}`, { responseType: 'blob' });
+            case 'image': {
+                const [rawId, query] = String(data || '').split('?');
+                const suffix = query ? `?${query}` : '';
+                return instance.get(`/api/v1/submission/image/${encodeURIComponent(rawId)}${suffix}`, { responseType: 'blob' });
+            }
             case 'get':
                 return instance.get("/api/v1/submission", { params: data });
             case 'exp':

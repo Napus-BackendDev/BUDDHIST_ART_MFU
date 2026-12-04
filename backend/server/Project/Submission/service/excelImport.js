@@ -21,7 +21,7 @@ const MAX_IMAGE_COUNT = 500;
 const MAX_WORKSHEET_ROWS = 1000;
 const CLEAR_LONG_EDGE = 1600;
 const CLEAR_SHORT_EDGE = 900;
-const ALLOWED_IMAGE_FORMATS = new Set(['jpeg', 'jpg', 'png', 'webp', 'gif']);
+const ALLOWED_IMAGE_FORMATS = new Set(['jpeg', 'jpg', 'jfif', 'png', 'webp', 'gif']);
 
 class ExcelImportError extends Error {
     constructor(message, details = [], statusCode = 400) {
@@ -63,7 +63,7 @@ const sanitize = value => String(value || '')
     .replace(/[/\\?%*:|"<>]/g, '')
     .replace(/\.+$/g, '')
     .slice(0, 120) || 'Untitled';
-const canonicalExtension = format => format === 'jpeg' ? 'jpg' : format;
+const canonicalExtension = format => (format === 'jpeg' || format === 'jfif') ? 'jpg' : format;
 
 async function normalizeWorkbookBuffer(buffer) {
     const probe = buffer.subarray(0, Math.min(buffer.length, 256 * 1024)).toString('utf8');

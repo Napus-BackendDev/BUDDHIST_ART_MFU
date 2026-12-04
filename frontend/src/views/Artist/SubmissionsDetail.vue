@@ -156,16 +156,18 @@
                         </div>
                         
                         <div class="artwork-item-actions d-flex align-items-center flex-wrap ml-md-3" style="gap: 10px;">
-                          <!-- Resubmit Button for Rejected -->
+                          <!-- Direct Edit / Resubmit Button for Open Pending or Rejected Submission -->
                           <CButton 
-                            v-if="canSubmitAssignment(assign) && isOwnArtwork(artwork) && getApprovalStatusClass(artwork) === 'status-closed' && !isClosed(assign) && !isNotStarted(assign)"
-                            color="info" 
+                            v-if="canEditSubmissionWork(assign, artwork)"
+                            :color="getApprovalStatusClass(artwork) === 'status-closed' ? 'info' : 'warning'" 
                             size="sm"
                             variant="outline"
-                            class="px-3 font-weight-bold rounded-pill"
+                            class="px-3 font-weight-bold rounded-pill btn-edit-submission-work"
                             @click.stop="handleResubmit(assign, artwork)"
                           >
-                            {{ $i18n.locale === 'en' ? 'Resubmit' : 'แก้ไขและส่งใหม่' }}
+                            {{ getApprovalStatusClass(artwork) === 'status-closed'
+                              ? ($i18n.locale === 'en' ? 'Resubmit' : 'แก้ไขและส่งใหม่')
+                              : ($i18n.locale === 'en' ? 'Edit' : 'แก้ไขผลงาน') }}
                           </CButton>
 
                           <div class="approval-tag-mini" :class="getApprovalStatusClass(artwork)">
@@ -207,6 +209,7 @@
     <ArtworkViewModal 
       :show.sync="showViewModal" 
       :artwork="selectedArtwork" 
+      :can-edit="canEditSelectedArtwork"
       @edit="handleEditArtworkFromView" 
     />
     
@@ -273,6 +276,13 @@ export default {
         }
     },
     computed: {
+        canEditSelectedArtwork() {
+            if (!this.selectedArtwork || !this.submission || !Array.isArray(this.submission.assignments)) return false;
+            const owningAssign = this.submission.assignments.find(round =>
+                Array.isArray(round.artworks) && round.artworks.some(item => item._id === this.selectedArtwork._id)
+            );
+            return owningAssign ? this.canEditSubmissionWork(owningAssign, this.selectedArtwork) : false;
+        },
         loadMessage() {
             if (this.loadError === 'rate') return this.$i18n.locale === 'en' ? 'Too many requests. Please wait before retrying.' : 'มีคำขอถี่เกินกำหนด กรุณารอก่อนลองใหม่';
             return this.$i18n.locale === 'en' ? 'Unable to load submissions. Please try again.' : 'โหลดรายการส่งงานไม่สำเร็จ กรุณาลองใหม่';
@@ -393,6 +403,16 @@ export default {
                 .finally(() => {
                     this.submitting = false;
                 });
+        },
+        canEditSubmissionWork(assign, artwork) {
+            if (!assign || !artwork) return false;
+            const statusClass = this.getApprovalStatusClass(artwork);
+            const editableStatus = statusClass === 'status-closed' || statusClass === 'status-upcoming';
+            return this.canSubmitAssignment(assign) &&
+                this.isOwnArtwork(artwork) &&
+                editableStatus &&
+                !this.isClosed(assign) &&
+                !this.isNotStarted(assign);
         },
         handleEditArtworkFromView(artwork) {
             this.selectedArtworkForEdit = artwork;

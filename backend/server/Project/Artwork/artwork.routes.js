@@ -17,7 +17,7 @@ router.post("/post-term/decision", auth, postTermSaleService.onDecision);
 router.get("/view/:id", auth.optional, artworkService.onUpdateView);
 router.post("/explore", auth.optional, artworkService.onQuery);
 router.post("", auth, access.create, artworkService.onCreate);
-router.put("/upload", auth, uploadImage("artwork", "image"), artworkService.onUpload);
+router.put("/upload", auth, uploadImage("artwork", "image", true, 5), artworkService.onUpload);
 router.put("", auth, access.update, artworkService.onUpdate);
 router.delete("", auth, access.remove, artworkService.onDelete);
 

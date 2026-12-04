@@ -12,6 +12,7 @@ router.post("/explore", auth.optional, userService.onQuery);
 router.post("/explorers", auth.optional, userService.onQuery);
 router.post("", admin.requirePermission("users", "edit"), userService.onCreate);
 router.put("/upload", auth, uploadImage("profile", "image"), userService.onUpload);
+router.put("/upload-cover", auth, uploadImage("profile", "image"), userService.onUploadCover);
 router.put("", auth, ownProfile, userService.onUpdate);
 router.delete("", admin.requirePermission("users", "edit"), userService.onDelete);
 

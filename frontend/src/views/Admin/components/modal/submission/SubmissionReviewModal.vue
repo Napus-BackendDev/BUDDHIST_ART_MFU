@@ -14,12 +14,26 @@
                     </div>
                     <div>
                         <h5 class="modal-title font-weight-bold">{{ $i18n.locale === 'en' ? 'Submission Review' : 'ตรวจสอบผลงานที่ส่ง' }}</h5>
-                        <p class="text-muted small mb-0">{{ $i18n.locale === 'en' ? 'Review and provide feedback for this submission.' : 'ตรวจสอบและประเมินผลงานการส่งงานนี้' }}</p>
+                        <p class="text-muted small mb-0">{{ $i18n.locale === 'en' ? 'Review, edit details, and curate up to 3 public images.' : 'ตรวจสอบ แก้ไขข้อมูล และคัดเลือก 3 ภาพแสดงบนเว็บไซต์' }}</p>
                     </div>
                 </div>
-                <button class="close-btn" @click="$emit('update:show', false)">
-                    <CIcon name="cil-x" size="sm" />
-                </button>
+                <div class="d-flex align-items-center" style="gap: 8px;">
+                    <button
+                        v-if="!readOnly"
+                        type="button"
+                        class="btn btn-sm rounded-pill px-3 font-weight-bold"
+                        :class="isEditing ? 'btn-primary' : 'btn-outline-primary'"
+                        @click="isEditing = !isEditing"
+                    >
+                        <CIcon name="cil-pencil" size="sm" class="mr-1" />
+                        {{ isEditing
+                            ? ($i18n.locale === 'en' ? 'Editing Enabled' : 'กำลังแก้ไขข้อมูล')
+                            : ($i18n.locale === 'en' ? 'Edit / Curate Images' : 'แก้ไขข้อมูล / จัดเรียงรูป') }}
+                    </button>
+                    <button class="close-btn" @click="$emit('update:show', false)">
+                        <CIcon name="cil-x" size="sm" />
+                    </button>
+                </div>
             </div>
         </template>
 
@@ -49,7 +63,13 @@
                                             ? ($i18n.locale === 'en' ? 'Title (TH)' : 'ชื่อภาษาไทย (TH)')
                                             : ($i18n.locale === 'en' ? 'Title (EN)' : 'ชื่อภาษาอังกฤษ (EN)') }}
                                     </label>
-                                    <div class="custom-display-box font-weight-500">
+                                    <input
+                                        v-if="isEditing"
+                                        v-model="editForm[activeLanguage === 'th' ? 'title_th' : 'title_en']"
+                                        type="text"
+                                        class="form-control custom-edit-input"
+                                    />
+                                    <div v-else class="custom-display-box font-weight-500">
                                         {{ (activeLanguage === 'th' ? (artwork.title_th || artwork.title_en) : (artwork.title_en || artwork.title_th)) || '-' }}
                                     </div>
                                 </div>
@@ -96,7 +116,13 @@
                                             ? ($i18n.locale === 'en' ? 'Technique (TH)' : 'เทคนิคภาษาไทย (TH)')
                                             : ($i18n.locale === 'en' ? 'Technique (EN)' : 'เทคนิคภาษาอังกฤษ (EN)') }}
                                     </label>
-                                    <div class="custom-display-box">
+                                    <input
+                                        v-if="isEditing"
+                                        v-model="editForm[activeLanguage === 'th' ? 'technique_th' : 'technique_en']"
+                                        type="text"
+                                        class="form-control custom-edit-input"
+                                    />
+                                    <div v-else class="custom-display-box">
                                         <span class="font-weight-500 text-dark">
                                             {{ (activeLanguage === 'th' ? (artwork.technique_th || artwork.technique_en) : (artwork.technique_en || artwork.technique_th)) || '-' }}
                                         </span>
@@ -114,7 +140,13 @@
                                             ? 'Dimensions (' + (dimensions.is3D ? 'Width x Length x Height' : 'Width x Length') + ')'
                                             : 'ขนาด (' + (dimensions.is3D ? 'กว้าง x ยาว x สูง' : 'กว้าง x ยาว') + ')' }}
                                     </label>
-                                    <div v-if="dimensions.width && dimensions.height" class="d-flex align-items-center">
+                                    <input
+                                        v-if="isEditing"
+                                        v-model="editForm[activeLanguage === 'th' ? 'size_th' : 'size_en']"
+                                        type="text"
+                                        class="form-control custom-edit-input"
+                                    />
+                                    <div v-else-if="dimensions.width && dimensions.height" class="d-flex align-items-center">
                                         <div class="flex-grow-1">
                                             <div class="custom-display-box px-3 justify-content-start">
                                                 <span class="dimension-prefix">W</span>
@@ -151,8 +183,8 @@
                             </CCol>
                         </CRow>
 
-                        <!-- Row 6: Remark (if available) -->
-                        <CRow v-if="hasRemark">
+                        <!-- Row 6: Remark (if available or editing) -->
+                        <CRow v-if="hasRemark || isEditing">
                             <CCol md="12">
                                 <div class="form-group-custom">
                                     <label class="form-label">
@@ -160,7 +192,13 @@
                                             ? ($i18n.locale === 'en' ? 'Remark (TH)' : 'หมายเหตุภาษาไทย (TH)')
                                             : ($i18n.locale === 'en' ? 'Remark (EN)' : 'หมายเหตุภาษาอังกฤษ (EN)') }}
                                     </label>
-                                    <div class="custom-display-box">
+                                    <input
+                                        v-if="isEditing"
+                                        v-model="editForm[activeLanguage === 'th' ? 'remark_th' : 'remark_en']"
+                                        type="text"
+                                        class="form-control custom-edit-input"
+                                    />
+                                    <div v-else class="custom-display-box">
                                         <span class="text-dark">{{ (activeLanguage === 'th' ? (artwork.remark_th || artwork.remark_en) : (artwork.remark_en || artwork.remark_th)) || '-' }}</span>
                                     </div>
                                 </div>
@@ -177,7 +215,13 @@
                                                 ? ($i18n.locale === 'en' ? 'Description (TH)' : 'คำอธิบายภาษาไทย (TH)')
                                                 : ($i18n.locale === 'en' ? 'Description (EN)' : 'คำอธิบายภาษาอังกฤษ (EN)') }}
                                         </label>
-                                        <div class="custom-display-box custom-textarea-box">
+                                        <textarea
+                                            v-if="isEditing"
+                                            v-model="editForm[activeLanguage === 'th' ? 'description_th' : 'description_en']"
+                                            rows="4"
+                                            class="form-control"
+                                        ></textarea>
+                                        <div v-else class="custom-display-box custom-textarea-box">
                                             <span :class="hasDescription ? 'text-dark' : 'text-muted font-italic'">
                                                 {{ currentDescription || ($i18n.locale === 'en' ? 'No description provided.' : 'ไม่มีคำอธิบาย') }}
                                             </span>
@@ -199,16 +243,53 @@
                         </div>
                     </div>
 
-                    <!-- Artwork Image Box -->
+                    <!-- Artwork Image Box + Multi-Image Curated Grid (1–5 uploaded, top 3 published) -->
                     <div class="image-upload-block">
                         <div class="file-upload-container">
                             <div class="preview-container">
-                                <img v-if="artwork.preview || artwork.image"
-                                    v-submission-image="artwork.preview || artwork.image"
+                                <img v-if="activePreviewSrc"
+                                    v-submission-image="activePreviewSrc"
                                     class="upload-preview" 
                                     :alt="artwork.title_en || artwork.title_th || 'Artwork'"
                                 />
                                 <p v-else class="text-muted p-3">{{ $i18n.locale === 'en' ? 'No image uploaded' : 'ยังไม่มีรูปภาพผลงาน' }}</p>
+                            </div>
+                        </div>
+
+                        <p v-if="!readOnly && curatedImages.length > 1" class="curation-inline-hint small text-muted mt-2 mb-1">
+                            {{ $i18n.locale === 'en'
+                                ? 'First 3 photos (#1–#3) appear on the website. Click × to remove or pick which photos to display.'
+                                : 'เว็บไซต์แสดง 3 ภาพแรก (#1–#3) • กดสลับลำดับ หรือกด × เพื่อลบภาพที่ไม่ต้องการ' }}
+                        </p>
+
+                        <div v-if="curatedImages.length > 0" class="curated-thumbs-grid mt-2">
+                            <div
+                                v-for="(img, idx) in curatedImages"
+                                :key="`cur-${img.raw || idx}-${idx}`"
+                                class="curated-thumb-card"
+                                :class="{ active: idx === previewIndex, 'is-public-slot': idx < 3 }"
+                                @click="previewIndex = idx"
+                            >
+                                <button
+                                    v-if="!readOnly && curatedImages.length > 1"
+                                    type="button"
+                                    class="curated-remove-x"
+                                    :title="$i18n.locale === 'en' ? 'Remove image' : 'ลบรูปนี้'"
+                                    :aria-label="($i18n.locale === 'en' ? 'Remove image ' : 'ลบรูปที่ ') + (idx + 1)"
+                                    @click.stop="removeCuratedImage(idx)"
+                                >&times;</button>
+                                <img v-submission-image="img.preview" class="curated-thumb-img" :alt="`#${idx + 1}`" />
+                                <span class="curated-slot-badge">
+                                    {{ idx === 0
+                                        ? ($i18n.locale === 'en' ? '#1 Cover' : '#1 หน้าปก')
+                                        : (idx < 3 ? `#${idx + 1}` : `#${idx + 1} (${$i18n.locale === 'en' ? 'Backup' : 'สำรอง'})`) }}
+                                </span>
+                                <div v-if="!readOnly && curatedImages.length > 1" class="curated-controls" @click.stop>
+                                    <button v-if="idx >= 3" type="button" class="btn-cur-ctrl btn-cur-pick" :title="$i18n.locale === 'en' ? 'Show on website (top 3)' : 'เลือกโชว์ 3 ภาพแรก'" @click="selectForDisplay(idx)">{{ $i18n.locale === 'en' ? 'Show' : 'เลือกโชว์' }}</button>
+                                    <button v-else-if="idx > 0" type="button" class="btn-cur-ctrl" :title="$i18n.locale === 'en' ? 'Set Cover' : 'ตั้งเป็นหน้าปก'" @click="promoteImage(idx)">★</button>
+                                    <button v-if="idx > 0" type="button" class="btn-cur-ctrl" @click="moveImage(idx, -1)">←</button>
+                                    <button v-if="idx < curatedImages.length - 1" type="button" class="btn-cur-ctrl" @click="moveImage(idx, 1)">→</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -256,10 +337,17 @@
 
                     <!-- Price, Storage Location & Details -->
                     <div class="storage-location-row">
-                        <!-- Price (if available) -->
-                        <div v-if="artwork.price && Number(artwork.price) > 0" class="form-group-custom">
+                        <!-- Price (if available or editing) -->
+                        <div v-if="isEditing || (artwork.price && Number(artwork.price) > 0)" class="form-group-custom">
                             <label class="form-label">{{ $i18n.locale === 'en' ? 'Price / Value' : 'ราคา / มูลค่า' }}</label>
-                            <div class="custom-display-box bg-white justify-content-start">
+                            <input
+                                v-if="isEditing"
+                                v-model.number="editForm.price"
+                                type="number"
+                                min="0"
+                                class="form-control custom-edit-input bg-white"
+                            />
+                            <div v-else class="custom-display-box bg-white justify-content-start">
                                 <span class="currency-prefix">฿</span>
                                 <span class="font-weight-bold text-dark h6 mb-0">{{ formatPrice(artwork.price) }}</span>
                             </div>
@@ -281,7 +369,14 @@
                                 <span class="text-dark font-weight-500">{{ getStorageDisplayName(artwork.storage) }}</span>
                                 <CIcon name="cil-location-pin" class="dropdown-icon text-danger" />
                             </div>
-                            <p v-if="artwork.storageDetail" class="small text-muted mt-1 mb-0 px-1">
+                            <input
+                                v-if="isEditing"
+                                v-model="editForm.storageDetail"
+                                type="text"
+                                class="form-control mt-2"
+                                :placeholder="$i18n.locale === 'en' ? 'Exact building/room/shelf...' : 'อาคาร ห้อง ชั้นวาง...'"
+                            />
+                            <p v-else-if="artwork.storageDetail" class="small text-muted mt-1 mb-0 px-1">
                                 {{ artwork.storageDetail }}
                             </p>
                         </div>
@@ -324,29 +419,48 @@
                     </button>
                 </div>
                 
-                <div class="wizard-actions d-flex align-items-center">
-                    <div class="d-flex align-items-center mr-3" v-if="!readOnly && artwork && artwork.status === 'Pending'">
-                        <CButton 
-                            class="btn-action-modal btn-passed-modal mr-2" 
+                <div class="wizard-actions d-flex align-items-center flex-wrap" style="gap: 8px;">
+                    <div class="d-flex align-items-center flex-wrap" style="gap: 8px;" v-if="!readOnly && artwork">
+                        <CButton
+                            v-if="isEditing || hasImageChanges"
+                            color="primary"
+                            class="btn-action-modal"
                             :disabled="!!isUpdating"
-                            @click="handleAction('Approved')"
+                            @click="handleSaveEdits(null)"
+                        >
+                            <CSpinner v-if="isUpdating === 'Saving'" size="sm" class="mr-2" />
+                            {{ $i18n.locale === 'en' ? 'Save Edits' : 'บันทึกการแก้ไข' }}
+                        </CButton>
+                        <CButton
+                            v-if="(isEditing || hasImageChanges) && artwork.status !== 'Approved' && artwork.status !== 'Passed'"
+                            class="btn-action-modal btn-passed-modal"
+                            :disabled="!!isUpdating"
+                            @click="handleSaveEdits('Approved')"
                         >
                             <CSpinner v-if="isUpdating === 'Approved'" size="sm" class="mr-2" />
                             <CIcon v-else name="cil-check" size="sm" class="mr-1" />
-                            {{ isUpdating === 'Approved' ? ($i18n.locale === 'en' ? 'Sending...' : 'กำลังส่ง...') : ($i18n.locale === 'en' ? 'Approve' : 'อนุมัติผ่าน') }}
+                            {{ $i18n.locale === 'en' ? 'Save & Approve' : 'บันทึกและอนุมัติผ่าน' }}
                         </CButton>
-                        <CButton 
-                            class="btn-action-modal btn-failed-modal" 
-                            :disabled="!!isUpdating"
-                            @click="handleAction('Rejected')"
-                        >
-                            <CSpinner v-if="isUpdating === 'Rejected'" size="sm" class="mr-2" />
-                            <CIcon v-else name="cil-x" size="sm" class="mr-1" />
-                            {{ isUpdating === 'Rejected' ? ($i18n.locale === 'en' ? 'Sending...' : 'กำลังส่ง...') : ($i18n.locale === 'en' ? 'Reject' : 'ปฏิเสธไม่ผ่าน') }}
-                        </CButton>
-                    </div>
-                    <div v-else-if="artwork" class="text-muted font-italic small mr-3">
-                        {{ $i18n.locale === 'en' ? `Action unavailable: This submission is already ${artwork.status.toLowerCase()}` : `ไม่สามารถดำเนินการได้: การส่งงานได้รับการ${artwork.status === 'Approved' || artwork.status === 'Passed' ? 'อนุมัติแล้ว' : 'ปฏิเสธแล้ว'}` }}
+                        <template v-else-if="!isEditing && !hasImageChanges && artwork.status === 'Pending'">
+                            <CButton 
+                                class="btn-action-modal btn-passed-modal" 
+                                :disabled="!!isUpdating"
+                                @click="handleAction('Approved')"
+                            >
+                                <CSpinner v-if="isUpdating === 'Approved'" size="sm" class="mr-2" />
+                                <CIcon v-else name="cil-check" size="sm" class="mr-1" />
+                                {{ isUpdating === 'Approved' ? ($i18n.locale === 'en' ? 'Sending...' : 'กำลังส่ง...') : ($i18n.locale === 'en' ? 'Approve' : 'อนุมัติผ่าน') }}
+                            </CButton>
+                            <CButton 
+                                class="btn-action-modal btn-failed-modal" 
+                                :disabled="!!isUpdating"
+                                @click="handleAction('Rejected')"
+                            >
+                                <CSpinner v-if="isUpdating === 'Rejected'" size="sm" class="mr-2" />
+                                <CIcon v-else name="cil-x" size="sm" class="mr-1" />
+                                {{ isUpdating === 'Rejected' ? ($i18n.locale === 'en' ? 'Sending...' : 'กำลังส่ง...') : ($i18n.locale === 'en' ? 'Reject' : 'ปฏิเสธไม่ผ่าน') }}
+                            </CButton>
+                        </template>
                     </div>
 
                     <CButton 
@@ -387,18 +501,51 @@ export default {
     },
     data() {
         return {
-            activeLanguage: 'th'
+            activeLanguage: 'th',
+            isEditing: false,
+            hasImageChanges: false,
+            previewIndex: 0,
+            curatedImages: [],
+            editForm: {
+                title_th: '',
+                title_en: '',
+                technique_th: '',
+                technique_en: '',
+                size_th: '',
+                size_en: '',
+                description_th: '',
+                description_en: '',
+                remark_th: '',
+                remark_en: '',
+                price: 0,
+                storageDetail: ''
+            }
         };
     },
     created() {
         this.$store.dispatch('setting/storage/get', {});
     },
     watch: {
+        artwork: {
+            immediate: true,
+            handler(val) {
+                this.syncEditState(val);
+            }
+        },
         show(isVisible) {
-            if (isVisible) this.activeLanguage = 'th';
+            if (isVisible) {
+                this.activeLanguage = 'th';
+                this.isEditing = false;
+                this.syncEditState(this.artwork);
+            }
         }
     },
     computed: {
+        activePreviewSrc() {
+            const current = this.curatedImages[this.previewIndex];
+            if (current && current.preview) return current.preview;
+            return (this.artwork && (this.artwork.preview || this.artwork.image)) || '';
+        },
         hasRemark() {
             if (!this.artwork) return false;
             const remarkTh = this.artwork.remark_th || (typeof this.artwork.remark === 'string' ? this.artwork.remark : '');
@@ -457,6 +604,89 @@ export default {
         }
     },
     methods: {
+        syncEditState(val) {
+            this.previewIndex = 0;
+            this.hasImageChanges = false;
+            if (!val) {
+                this.curatedImages = [];
+                return;
+            }
+            const rawList = Array.isArray(val.raw_images) && val.raw_images.length
+                ? val.raw_images
+                : (val.preview || val.image ? [val.preview || val.image] : []);
+            const previewList = Array.isArray(val.images_preview) && val.images_preview.length
+                ? val.images_preview
+                : rawList;
+            this.curatedImages = rawList.map((raw, idx) => ({
+                raw,
+                preview: previewList[idx] || raw
+            }));
+            this.editForm = {
+                title_th: val.title_th || '',
+                title_en: val.title_en || '',
+                technique_th: val.technique_th || '',
+                technique_en: val.technique_en || '',
+                size_th: val.size_th || '',
+                size_en: val.size_en || '',
+                description_th: val.description_th || '',
+                description_en: val.description_en || '',
+                remark_th: val.remark_th || '',
+                remark_en: val.remark_en || '',
+                price: val.price || 0,
+                storageDetail: val.storageDetail || ''
+            };
+        },
+        promoteImage(idx) {
+            if (idx <= 0 || idx >= this.curatedImages.length) return;
+            const copy = [...this.curatedImages];
+            const [item] = copy.splice(idx, 1);
+            copy.unshift(item);
+            this.curatedImages = copy;
+            this.previewIndex = 0;
+            this.hasImageChanges = true;
+        },
+        selectForDisplay(idx) {
+            if (idx < 3 || idx >= this.curatedImages.length) return;
+            const copy = [...this.curatedImages];
+            const [item] = copy.splice(idx, 1);
+            copy.splice(2, 0, item);
+            this.curatedImages = copy;
+            this.previewIndex = 2;
+            this.hasImageChanges = true;
+        },
+        moveImage(idx, delta) {
+            const target = idx + delta;
+            if (target < 0 || target >= this.curatedImages.length) return;
+            const copy = [...this.curatedImages];
+            const [item] = copy.splice(idx, 1);
+            copy.splice(target, 0, item);
+            this.curatedImages = copy;
+            this.previewIndex = target;
+            this.hasImageChanges = true;
+        },
+        removeCuratedImage(idx) {
+            if (this.curatedImages.length <= 1) return;
+            const copy = [...this.curatedImages];
+            copy.splice(idx, 1);
+            this.curatedImages = copy;
+            this.previewIndex = Math.min(this.previewIndex, Math.max(0, copy.length - 1));
+            this.hasImageChanges = true;
+        },
+        handleSaveEdits(statusName = null) {
+            if (!this.artwork) return;
+            const hasTitle = String(this.editForm.title_th || '').trim() || String(this.editForm.title_en || '').trim();
+            if (!hasTitle) return;
+            this.$emit('save-review', {
+                artworkId: this.artwork.id,
+                form: {
+                    ...this.editForm,
+                    raw_images: this.curatedImages.map(item => item.raw)
+                },
+                statusName
+            });
+            this.isEditing = false;
+            this.hasImageChanges = false;
+        },
         handleAction(statusName) {
             this.$emit('update-status', statusName);
         },
@@ -986,5 +1216,102 @@ export default {
     .wizard-actions {
         justify-content: flex-end;
     }
+}
+
+.custom-edit-input {
+    min-height: 46px;
+    border-radius: 10px;
+}
+
+.curated-thumbs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 8px;
+}
+
+.curated-thumb-card {
+    position: relative;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+    cursor: pointer;
+    padding: 2px;
+}
+
+.curated-thumb-card.is-public-slot {
+    border-color: rgba(168, 139, 56, 0.55);
+}
+
+.curated-thumb-card.active {
+    border-color: #4a1d18;
+    box-shadow: 0 0 0 2px rgba(74, 29, 24, 0.2);
+}
+
+.curated-thumb-img {
+    width: 100%;
+    height: 62px;
+    object-fit: cover;
+    border-radius: 6px;
+    display: block;
+}
+
+.curated-slot-badge {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 2px 4px;
+    color: #475569;
+}
+
+.curated-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 4px;
+    gap: 4px;
+}
+
+.curated-remove-x {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(220, 38, 38, 0.92);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 3;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.curated-remove-x:hover {
+    background: #b91c1c;
+}
+
+.btn-cur-ctrl {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    cursor: pointer;
+}
+
+.btn-cur-pick {
+    flex: 1 1 100%;
+    color: #4a1d18;
+    border-color: rgba(168, 139, 56, 0.7);
+    background: #fef9c3;
 }
 </style>

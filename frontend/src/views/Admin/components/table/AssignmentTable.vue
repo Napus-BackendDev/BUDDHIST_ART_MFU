@@ -155,6 +155,7 @@
             :isUpdating="isUpdating"
             :readOnly="readOnly"
             @update-status="handleAction"
+            @save-review="handleSaveReview"
         />
         <CModal class="admin-modal" :show.sync="locationModalShow" :title="$i18n.locale === 'en' ? 'Exact artwork location' : 'ระบุตำแหน่งจัดเก็บงานศิลปะ'" centered>
             <div class="form-group location-select-group">
@@ -203,6 +204,7 @@ export default {
     props: {
         readOnly: { type: Boolean, default: false },
         updateStatus: { type: Function, default: null },
+        saveReview: { type: Function, default: null },
         items: {
             type: Array,
             default: () => []
@@ -343,6 +345,23 @@ export default {
             setTimeout(() => {
                 if (!this.modalShow) this.selectedItem = null;
             }, 300);
+        },
+        async handleSaveReview(payload) {
+            if (this.isUpdating || !payload || !payload.artworkId) return;
+            this.isUpdating = payload.statusName || 'Saving';
+            try {
+                if (this.saveReview) {
+                    await this.saveReview(payload);
+                    await this.$nextTick();
+                    if (this.selectedItem && this.selectedItem.id === payload.artworkId) {
+                        this.selectedItem = this.items.find(item => item.id === payload.artworkId) || this.selectedItem;
+                    }
+                } else {
+                    this.$emit('save-review', payload);
+                }
+            } finally {
+                this.isUpdating = null;
+            }
         },
         async handleAction(statusName) {
             if (this.isUpdating) return;

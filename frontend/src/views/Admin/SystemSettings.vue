@@ -864,7 +864,9 @@ export default {
 }
 
 .search-input {
-  flex: 1;
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 100%;
   border: none;
   outline: none;
   background: transparent;

@@ -79,13 +79,36 @@ const processApprovals = async (doc, approvedArtworks, statuses) => {
 
         for (const artwork of artworks) {
             const artworkId = artwork._id ? artwork._id.toString() : 'unknown';
+            const curatedImages = (Array.isArray(artwork.images) && artwork.images.length
+                ? artwork.images.filter(v => typeof v === 'string' && v.trim()).map(v => v.trim())
+                : (artwork.image ? [artwork.image] : [])
+            ).slice(0, 3);
+            const primaryImage = curatedImages[0] || artwork.image || null;
 
             // `submissionArtworkId` is the stable identity. Two distinct
             // submission artworks may legitimately reuse the same image URL.
             const existing = await Artwork.findOne({ submissionArtworkId: artwork._id });
 
             if (existing) {
-                console.log(`[Submission] Artwork ${artworkId} already published (found by submission artwork ID). Skipping.`);
+                // Keep already-published artwork synced when Admin edits metadata or curated images without re-approval.
+                await Artwork.updateOne(
+                    { _id: existing._id },
+                    {
+                        $set: {
+                            image: primaryImage,
+                            images: curatedImages,
+                            title: artwork.title,
+                            description: artwork.description,
+                            remark: artwork.remark,
+                            technique: artwork.technique,
+                            size: artwork.size,
+                            price: artwork.price || 0,
+                            category: artwork.category,
+                            storage: artwork.storage || null,
+                            storageDetail: artwork.storageDetail || ''
+                        }
+                    }
+                );
                 continue;
             }
 
@@ -119,7 +142,8 @@ const processApprovals = async (doc, approvedArtworks, statuses) => {
                 artworkCode: generatedCode,
                 academicYear: String(doc.academicYear || (new Date().getFullYear() + 543)),
                 courseLevel: String(doc.courseLevel || '00'),
-                image: artwork.image,
+                image: primaryImage,
+                images: curatedImages,
                 title: artwork.title,
                 description: artwork.description,
                 remark: artwork.remark,
@@ -447,15 +471,15 @@ exports.onImportExcel = async (request, response) => {
 
 exports.onUpload = async (request, response) => {
     try {
-        if (!request.file && !request.files) {
+        const files = [];
+        if (request.file) files.push(request.file);
+        if (Array.isArray(request.files)) files.push(...request.files);
+        if (files.length === 0) {
             return ResMessage.sendResponse(response, 0, 40400, "No file uploaded");
         }
 
-        const filename = request.file ? request.file.filename : request.files[0].filename;
-        const destination = request.file ? request.file.destination : request.files[0].destination;
-        const imagePath = Submission.getImageUrl(request, destination, filename);
-
-        return ResMessage.sendResponse(response, 0, 20000, { url: imagePath });
+        const urls = files.slice(0, 5).map(file => Submission.getImageUrl(request, file.destination, file.filename));
+        return ResMessage.sendResponse(response, 0, 20000, { url: urls[0], urls });
     } catch (err) {
         console.error("Upload Error:", err);
         return ResMessage.sendResponse(response, 0, 40400);

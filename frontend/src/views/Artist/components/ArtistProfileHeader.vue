@@ -7,7 +7,33 @@
       <div class="header-banner">
         <div class="banner-mesh"></div>
         <div class="banner-gradient"></div>
+        <img
+          v-if="user && user.coverImage"
+          :src="user.coverImage"
+          :alt="displayName"
+          class="banner-cover-img"
+        />
         <div class="banner-overlay"></div>
+
+        <div v-if="!isPublic" class="banner-cover-actions">
+          <input
+            ref="coverInput"
+            type="file"
+            accept=".png,.jpg,.jpeg,.jfif,.webp,image/*"
+            class="d-none"
+            @change="onCoverFileChange"
+          />
+          <button
+            type="button"
+            class="btn-edit-cover"
+            :disabled="uploadingCover"
+            @click="$refs.coverInput && $refs.coverInput.click()"
+          >
+            <CIcon name="cil-camera" class="mr-1" size="sm" />
+            <span>{{ uploadingCover ? ($i18n.locale === 'en' ? 'Uploading...' : 'กำลังอัปโหลด...') : ($i18n.locale === 'en' ? 'Change Cover' : 'เปลี่ยนภาพปก') }}</span>
+          </button>
+          <span v-if="coverError" class="cover-error-pill" role="alert">{{ coverError }}</span>
+        </div>
       </div>
       
       <!-- Content Section -->
@@ -75,11 +101,18 @@
                 <span class="pill-text">{{ telephone || ($i18n.locale === 'en' ? 'No phone number' : 'ไม่มีเบอร์โทรศัพท์') }}</span>
               </div>
               
-              <div class="meta-pill mb-2">
+              <div class="meta-pill mb-2 mr-md-4">
                 <div class="pill-icon-box">
                   <CIcon name="cil-calendar" />
                 </div>
                 <span class="pill-text">{{ $i18n.locale === 'en' ? 'Artist since' : 'เข้าร่วมเมื่อ' }} {{ joinedDate }}</span>
+              </div>
+
+              <div v-if="cohortBadgeLabel" class="meta-pill mb-2 cohort-meta-pill">
+                <div class="pill-icon-box">
+                  <CIcon name="cil-school" />
+                </div>
+                <span class="pill-text font-weight-bold">{{ cohortBadgeLabel }}</span>
               </div>
             </div>
 
@@ -105,13 +138,70 @@
                 </CButton>
             </div>
         </div>
+
+        <!-- Owner-only Bio Share Link + QR Generator (Item 6) -->
+        <div v-if="!isPublic && shortBioUrl" class="bio-share-card mt-4 p-3 rounded-lg">
+          <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between" style="gap: 12px;">
+            <div class="bio-share-meta overflow-hidden">
+              <div class="bio-share-title font-weight-bold">
+                {{ $i18n.locale === 'en' ? 'Share Profile Link & QR Code' : 'แชร์ลิงก์โปรไฟล์ส่วนตัว & QR Code' }}
+              </div>
+              <div class="bio-share-url text-truncate">{{ shortBioUrl }}</div>
+            </div>
+            <div class="bio-share-actions d-flex flex-wrap align-items-center" style="gap: 8px;">
+              <button type="button" class="btn-bio-share" @click="copyBioUrl">
+                <CIcon name="cil-copy" size="sm" class="mr-1" />
+                <span>{{ copiedBioUrl ? ($i18n.locale === 'en' ? 'Copied' : 'คัดลอกแล้ว') : ($i18n.locale === 'en' ? 'Copy Link' : 'คัดลอกลิงก์') }}</span>
+              </button>
+              <button type="button" class="btn-bio-share btn-bio-qr" @click="handleQuickDownloadQr">
+                <CIcon name="cil-qr-code" size="sm" class="mr-1" />
+                <span>{{ $i18n.locale === 'en' ? 'Download Profile QR' : 'ดาวน์โหลด QR โปรไฟล์' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+
+    <div v-if="!isPublic && shortBioUrl" ref="bioQrContainer" class="qr-offscreen-renderer" aria-hidden="true">
+      <qr-code :text="shortBioUrl" :size="320" error-level="M" />
+    </div>
+
+    <CModal
+      v-if="!isPublic"
+      :show.sync="showBioQrModal"
+      centered
+      size="sm"
+      class="qr-download-modal"
+    >
+      <template #header-wrapper><span></span></template>
+      <div class="qr-download-feedback text-center position-relative" role="status" aria-live="polite">
+        <button
+          type="button"
+          class="qr-status-close"
+          :aria-label="$i18n.locale === 'en' ? 'Close' : 'ปิด'"
+          @click="showBioQrModal = false"
+        >&times;</button>
+        <div class="qr-download-icon-ring mx-auto mb-3">
+          <CIcon name="cil-cloud-download" size="xl" />
+        </div>
+        <h6 class="font-weight-bold text-dark mb-1">
+          {{ $i18n.locale === 'en' ? 'Downloading QR Code' : 'กำลังดาวน์โหลด QR Code' }}
+        </h6>
+        <p class="small text-muted mb-0">
+          {{ $i18n.locale === 'en'
+            ? 'Downloading the profile QR code to your device...'
+            : 'กำลังดาวน์โหลด QR Code โปรไฟล์เข้าเครื่องของคุณ...' }}
+        </p>
+      </div>
+      <template #footer-wrapper><span></span></template>
+    </CModal>
   </div>
 </template>
 
 <script>
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
+import { readArtworkImage } from '@/utils/artworkImage';
 
 export default {
   name: 'ArtistProfileHeader',
@@ -124,6 +214,23 @@ export default {
     isPublic: {
       type: Boolean,
       default: false
+    },
+    uploadingCover: {
+      type: Boolean,
+      default: false
+    }
+  },
+  data() {
+    return {
+      coverError: '',
+      copiedBioUrl: false,
+      showBioQrModal: false,
+      qrDownloadTimer: null
+    };
+  },
+  beforeDestroy() {
+    if (this.qrDownloadTimer) {
+      clearTimeout(this.qrDownloadTimer);
     }
   },
   computed: {
@@ -191,9 +298,97 @@ export default {
         });
       }
       return '-';
+    },
+    cohortBadgeLabel() {
+      if (!this.user) return '';
+      if (this.user.course && String(this.user.course).trim()) {
+        return String(this.user.course).trim();
+      }
+      const studentId = String(this.user.studentId || '').trim();
+      const match = studentId.match(/^(?:[A-Za-z]+[-_]?)?(6\d)/);
+      if (match) {
+        const cohortNum = Number(match[1]) - 63;
+        if (cohortNum > 0) {
+          return this.$i18n && this.$i18n.locale === 'en'
+            ? `Cohort ${String(cohortNum).padStart(2, '0')}`
+            : `รุ่นที่ ${String(cohortNum).padStart(2, '0')}`;
+        }
+      }
+      return '';
+    },
+    shortBioUrl() {
+      if (!this.user) return '';
+      const slug = this.user.studentId || this.user._id;
+      if (!slug) return '';
+      const origin = typeof window !== 'undefined' && window.location ? window.location.origin : '';
+      return `${origin}/u/${encodeURIComponent(String(slug))}`;
     }
   },
   methods: {
+    async onCoverFileChange(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      this.coverError = '';
+      try {
+        await readArtworkImage(file, this.$i18n ? this.$i18n.locale : 'th');
+        this.$emit('upload-cover', file);
+      } catch (err) {
+        this.coverError = err && err.message ? err.message : 'Unable to read image.';
+      } finally {
+        if (event && event.target) event.target.value = '';
+      }
+    },
+    async copyBioUrl() {
+      if (!this.shortBioUrl) return;
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(this.shortBioUrl);
+        } else if (typeof document !== 'undefined') {
+          const input = document.createElement('textarea');
+          input.value = this.shortBioUrl;
+          input.setAttribute('readonly', '');
+          input.style.position = 'fixed';
+          input.style.opacity = '0';
+          document.body.appendChild(input);
+          input.select();
+          document.execCommand('copy');
+          document.body.removeChild(input);
+        }
+        this.copiedBioUrl = true;
+        setTimeout(() => {
+          this.copiedBioUrl = false;
+        }, 2500);
+      } catch (_) {
+        this.copiedBioUrl = false;
+      }
+    },
+    handleQuickDownloadQr() {
+      this.showBioQrModal = true;
+      this.$nextTick(() => {
+        if (!this.downloadBioQr()) {
+          setTimeout(() => this.downloadBioQr(), 120);
+        }
+      });
+      if (this.qrDownloadTimer) clearTimeout(this.qrDownloadTimer);
+      this.qrDownloadTimer = setTimeout(() => {
+        this.showBioQrModal = false;
+      }, 1800);
+    },
+    downloadBioQr() {
+      const box = this.$refs.bioQrContainer;
+      if (!box) return false;
+      const canvas = box.querySelector('canvas');
+      const img = box.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      if (!dataUrl) return false;
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = `artist-${(this.user && (this.user.studentId || this.user._id)) || 'profile'}-qr.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return true;
+    },
     getAvatarColor(name) {
       const colors = ['#fec260', '#8c1515', '#10b981', '#ef4444', '#321fdb'];
       if (!name) return colors[0];
@@ -374,7 +569,7 @@ export default {
   border: none;
   color: white;
   border-radius: 50px;
-  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-edit-premium:hover {
@@ -515,5 +710,144 @@ export default {
   .btn-edit-premium {
     width: 100%;
   }
+}
+
+.banner-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.banner-cover-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.btn-edit-cover {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(28, 25, 23, 0.72);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background-color 0.2s ease;
+}
+
+.btn-edit-cover:hover {
+  background: rgba(74, 29, 24, 0.92);
+}
+
+.cover-error-pill {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.bio-share-card {
+  background: #faf9f6;
+  border: 1px solid rgba(168, 139, 56, 0.28);
+}
+
+.bio-share-title {
+  color: #4a1d18;
+  font-size: 0.9rem;
+}
+
+.bio-share-url {
+  color: #57534e;
+  font-size: 0.82rem;
+  font-family: monospace;
+}
+
+.btn-bio-share {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #4a1d18;
+  background: #ffffff;
+  color: #4a1d18;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-bio-share.btn-bio-qr {
+  background: #4a1d18;
+  color: #ffffff;
+}
+
+.qr-offscreen-renderer {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 320px;
+  height: 320px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.qr-download-modal ::v-deep .modal-dialog {
+  max-width: 310px !important;
+  width: calc(100% - 2rem) !important;
+  margin: 0.75rem auto !important;
+}
+
+.qr-download-modal ::v-deep .modal-content {
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+}
+
+.qr-download-modal ::v-deep .modal-body {
+  padding: 0;
+}
+
+.qr-download-feedback {
+  padding: 1.35rem 1.25rem;
+}
+
+.qr-download-icon-ring {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(74, 29, 24, 0.08);
+  color: #4a1d18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-status-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
 }
 </style>

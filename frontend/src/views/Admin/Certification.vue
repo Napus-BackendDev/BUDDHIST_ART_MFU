@@ -71,6 +71,11 @@ export default {
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
 }
 
+.search-wrapper:focus-within {
+    border-color: #8c1515;
+    box-shadow: 0 0 0 3px rgba(140, 21, 21, 0.08);
+}
+
 .search-icon {
     color: #7a8aa3;
     width: 18px;
@@ -80,11 +85,14 @@ export default {
 
 /* Custom CInput overrides */
 .custom-search-cinput {
-    flex-grow: 1;
+    flex: 1 1 0%;
+    min-width: 0;
+    width: 100%;
 }
 
 ::v-deep .custom-search-cinput .form-group {
     margin-bottom: 0 !important;
+    width: 100%;
 }
 
 ::v-deep .custom-search-cinput .form-control {

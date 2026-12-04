@@ -35,7 +35,7 @@
                             <button type="button" class="action-btn edit-btn shadow-sm" :aria-label="(currentLocale === 'en' ? 'Edit artwork: ' : 'แก้ไขผลงาน: ') + getName(currentLocale, art)" :title="currentLocale === 'en' ? 'Edit Artwork' : 'แก้ไขผลงาน'" @click.stop="handleEdit(art)">
                                 <CIcon name="cil-pencil" />
                             </button>
-                            <button type="button" class="action-btn delete-btn shadow-sm" :aria-label="(currentLocale === 'en' ? 'Delete artwork: ' : 'ลบผลงาน: ') + getName(currentLocale, art)" :title="currentLocale === 'en' ? 'Delete Artwork' : 'ลบผลงาน'" @click.stop="handleDelete(art)">
+                            <button v-if="!art._isSubmissionWork" type="button" class="action-btn delete-btn shadow-sm" :aria-label="(currentLocale === 'en' ? 'Delete artwork: ' : 'ลบผลงาน: ') + getName(currentLocale, art)" :title="currentLocale === 'en' ? 'Delete Artwork' : 'ลบผลงาน'" @click.stop="handleDelete(art)">
                                 <CIcon name="cil-trash" />
                             </button>
                         </div>
@@ -45,7 +45,8 @@
                     <div class="card-content">
                         <div class="art-details">
                             <h4 class="art-title text-truncate" :title="getName(currentLocale, art)">
-                                <router-link class="artwork-detail-link" :to="`/artwork/${art._id}`" @click.native.stop>{{ getName(currentLocale, art) }}</router-link>
+                                <span v-if="art._isSubmissionWork">{{ getName(currentLocale, art) }}</span>
+                                <router-link v-else class="artwork-detail-link" :to="`/artwork/${art._id}`" @click.native.stop>{{ getName(currentLocale, art) }}</router-link>
                             </h4>
                             <p class="art-artist text-truncate mb-2">
                                 <span>{{ currentLocale === 'en' ? 'By ' : 'โดย ' }}</span> 
@@ -254,6 +255,11 @@ export default {
             this.$router.push({ path, query: { category } }).catch(() => {});
         },
         getDetail(art) {
+            if (art && art._isSubmissionWork) {
+                if (!this.isPublic) this.handleEdit(art);
+                else if (art.artworkId) this.$router.push(`/artwork/${art.artworkId}`);
+                return;
+            }
             this.$router.push(`/artwork/${art._id}`);
         },
         handleEdit(art) {
@@ -305,7 +311,6 @@ export default {
                     if (!this.isPurchasable(latest)) return;
                     this.$store.dispatch('cart/addToCart', latest);
                     this.showAddedModal = true;
-                    Promise.resolve(this.$store.dispatch('artwork/updateView', latest._id)).catch(() => {});
                 } else {
                     this.$store.dispatch('cart/removeFromCart', art._id);
                 }
@@ -703,7 +708,7 @@ export default {
     color: #4a1d18;
     border: 1px solid #e5e7eb;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     outline: none;
     cursor: pointer;
 }
@@ -753,8 +758,8 @@ export default {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    opacity: 0;
-    transform: translateX(10px);
+    opacity: 1;
+    transform: none;
     transition: all 0.3s ease;
     z-index: 5;
 }
@@ -781,9 +786,40 @@ export default {
     transition: all 0.2s ease;
 }
 
-.action-btn:focus-visible { outline: 3px solid #8b633b; outline-offset: 3px; }
-@media (hover: none) {
+.action-btn:focus-visible,
+.mobile-edit-btn:focus-visible { outline: 3px solid #8b633b; outline-offset: 3px; }
+@media (hover: none), (max-width: 991.98px) {
     .action-buttons-group { opacity: 1; transform: none; }
+}
+
+.mobile-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 40px;
+    min-width: 44px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid #4a1d18;
+    background: #ffffff;
+    color: #4a1d18;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mobile-edit-btn:hover {
+    background: #4a1d18;
+    color: #ffffff;
+}
+
+@media (pointer: coarse), (max-width: 767.98px) {
+    .mobile-edit-btn {
+        min-height: 44px;
+        padding: 8px 14px;
+    }
 }
 
 .edit-btn { background-color: #4a1d18; }
@@ -895,7 +931,7 @@ export default {
     justify-content: center;
     box-shadow: 0 12px 24px rgba(16, 185, 129, 0.35);
     z-index: 2;
-    animation: alertPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    animation: alertPop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .alert-icon-pulse {

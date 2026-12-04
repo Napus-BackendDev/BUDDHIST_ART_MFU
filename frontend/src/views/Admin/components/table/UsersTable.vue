@@ -9,7 +9,7 @@
                 hover
                 :border="false"
                 :striped="false"
-                :items-per-page="10"
+                :items-per-page="itemsPerPage"
                 :active-page="activePage"
                 :no-items-view="{ noItems: $i18n.locale === 'en' ? 'No users found' : 'ไม่พบผู้ใช้งาน' }"
                 @page-change="pageChange"
@@ -103,22 +103,7 @@
             </CDataTable>
         </div>
 
-        <CCardFooter
-            class="d-flex justify-content-between align-items-center bg-white border-0 rounded-bottom pagination-footer">
-            <div class="text-muted text-sm" v-if="filteredUsers.length > 0">
-                {{ $i18n.locale === 'en' ? 'Showing' : 'แสดง' }} {{ (activePage - 1) * 10 + 1 }} {{ $i18n.locale === 'en' ? 'to' : 'ถึง' }} {{ Math.min(activePage * 10, filteredUsers.length) }} {{ $i18n.locale === 'en' ? 'of' : 'จาก' }} {{ filteredUsers.length }} {{ $i18n.locale === 'en' ? 'users' : 'ผู้ใช้งาน' }}
-            </div>
-            <div class="text-muted text-sm" v-else>
-                {{ $i18n.locale === 'en' ? 'Showing 0 users' : 'แสดง 0 ผู้ใช้งาน' }}
-            </div>
-            <CPagination
-                :active-page.sync="activePage"
-                :pages="Math.max(1, Math.ceil(filteredUsers.length / 10))"
-                size="sm"
-                align="end"
-                class="mb-0 pill-pagination"
-            />
-        </CCardFooter>
+        <TablePaginationFooter :total="filteredUsers.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="users" noun-th="ผู้ใช้งาน" />
     </CCard>
 </template>
 
@@ -126,6 +111,7 @@
 import { mapGetters } from 'vuex';
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 import { normalizeCourse, courseLabel } from '@/utils/courses';
+import TablePaginationFooter from './TablePaginationFooter.vue';
 import {
     getRoleEnName,
     getSystemRoleKey,
@@ -136,6 +122,7 @@ import {
 
 export default {
     name: 'UsersTable',
+    components: { TablePaginationFooter },
     mixins: [statusBadgeMixin],
     props: {
         readOnly: { type: Boolean, default: false },
@@ -153,6 +140,7 @@ export default {
     data() {
         return {
             activePage: 1,
+            itemsPerPage: 10,
             failedImages: {}
         }
     },

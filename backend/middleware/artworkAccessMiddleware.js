@@ -51,7 +51,7 @@ async function owned(req, id) {
     return doc;
 }
 
-const editable = new Set(['_id', 'title', 'description', 'artist', 'technique', 'size', 'price', 'category', 'status', 'remark', 'image', 'storage', 'storageDetail']);
+const editable = new Set(['_id', 'title', 'description', 'artist', 'technique', 'size', 'price', 'category', 'status', 'remark', 'image', 'images', 'storage', 'storageDetail']);
 async function prepare(req, current = null) {
     if (!isArtist(req)) throw fail(403, 'Artist access required.');
     const body = req.body;

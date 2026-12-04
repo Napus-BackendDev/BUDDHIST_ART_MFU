@@ -34,6 +34,7 @@ const postTermSaleSchema = new Schema({
 
 const objsSchema = new Schema({
     image: { type: String, default: null },
+    images: { type: [String], default: [] },
     title: [{
         key: { type: String, default: null },
         value: { type: String, default: null },

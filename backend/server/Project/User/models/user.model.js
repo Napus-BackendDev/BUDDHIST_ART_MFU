@@ -6,6 +6,7 @@ var Schema = mongoose.Schema;
 var objsSchema = new Schema({
     studentId: { type: String, unique: true },
     image: { type: String, default: null },
+    coverImage: { type: String, default: null },
     name: [{
         key: { type: String, default: null },
         value: { type: String, default: null },

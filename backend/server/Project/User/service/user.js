@@ -3,7 +3,7 @@ const User = require('../controller/user');
 const UserModel = require('../models/user.model');
 const RoleModel = require('../../Settings/models/role.model');
 const StatusModel = require('../../Settings/models/status.model');
-const { isAdmin, isSelf, canReadTab } = require('../../../../middleware/userAccessMiddleware');
+const { isAdmin, isSelf, forbidden, canReadTab } = require('../../../../middleware/userAccessMiddleware');
 const canReadUsersList = req => canReadTab(req, 'users')
     || canReadTab(req, 'submissions')
     || canReadTab(req, 'orders')
@@ -45,7 +45,7 @@ const withoutPassword = (doc) => {
 const visibleProfile = (request, doc) => {
     if (!doc || canReadUsersList(request) || isSelf(request, doc._id)) return withoutPassword(doc);
     const value = withoutPassword(doc);
-    return Object.fromEntries(['_id', 'name', 'image', 'bio', 'createdAt']
+    return Object.fromEntries(['_id', 'name', 'image', 'coverImage', 'bio', 'course', 'createdAt']
         .filter(key => value[key] !== undefined).map(key => [key, value[key]]));
 };
 
@@ -59,7 +59,14 @@ exports.onQuery = async function (request, response) {
             const doc = await User.onQuery(query);
             return ResMessage.sendResponse(response, 0, 20000, visibleProfile(request, doc));
         } else {
-            // It's a slug, let's find all users and find the matching one (slugified)
+            const normalizedKey = String(idOrSlug || '').trim();
+            if (normalizedKey) {
+                const matchedByStudentId = await User.onQuery({ studentId: normalizedKey });
+                if (matchedByStudentId) {
+                    return ResMessage.sendResponse(response, 0, 20000, visibleProfile(request, matchedByStudentId));
+                }
+            }
+            // Fallback: name-based slug lookup
             const allUsers = await User.onQuerys({});
             const matchedUser = allUsers.find(u => {
                 if (u.name && Array.isArray(u.name)) {
@@ -206,12 +213,41 @@ exports.onCreate = async function (request, response) {
 
 exports.onUpload = async function (request, response) {
     try {
+        const targetId = request.body && request.body._id;
+        if (!isAdmin(request) && !isSelf(request, targetId)) {
+            return forbidden(response);
+        }
+        if (!mongo.ObjectId.isValid(targetId)) {
+            return response.status(400).json({ code: '40000', message: 'A valid user ID is required.' });
+        }
+        if (!request.file) return ResMessage.sendResponse(response, 0, 40400);
         let query = {};
-        query._id = new mongo.ObjectId(request.body._id);
+        query._id = new mongo.ObjectId(targetId);
         const imagePath = User.getImageUrl(request, request.file.destination, request.file.filename);
 
         const doc = await User.onUpdate(query, { image: imagePath }, [], "image");
         return ResMessage.sendResponse(response, 0, 20000, doc);
+    } catch (err) {
+        console.log(err);
+        return ResMessage.sendResponse(response, 0, 40400);
+    }
+};
+
+exports.onUploadCover = async function (request, response) {
+    try {
+        const targetId = request.body && request.body._id;
+        if (!isAdmin(request) && !isSelf(request, targetId)) {
+            return forbidden(response);
+        }
+        if (!mongo.ObjectId.isValid(targetId)) {
+            return response.status(400).json({ code: '40000', message: 'A valid user ID is required.' });
+        }
+        if (!request.file) return ResMessage.sendResponse(response, 0, 40400);
+        const query = { _id: new mongo.ObjectId(targetId) };
+        const imagePath = User.getImageUrl(request, request.file.destination, request.file.filename);
+
+        const doc = await User.onUpdate(query, { coverImage: imagePath }, [], "coverImage");
+        return ResMessage.sendResponse(response, 0, 20000, withoutPassword(doc));
     } catch (err) {
         console.log(err);
         return ResMessage.sendResponse(response, 0, 40400);

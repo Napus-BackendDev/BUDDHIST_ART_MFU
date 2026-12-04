@@ -56,12 +56,20 @@ module.exports = function (app) {
         return next();
     });
 
+    const staticOptions = {
+        setHeaders: (res, filePath) => {
+            if (/\.jfif$/i.test(filePath)) {
+                res.setHeader('Content-Type', 'image/jpeg');
+            }
+        }
+    };
+
     app.use(sass({ src: "./sass", dest: "./public/css", debug: true, outputStyle: "compressed" }));
-    app.use(express.static(path.join(__dirname, "../public")));
+    app.use(express.static(path.join(__dirname, "../public"), staticOptions));
     app.use(express.static(path.join(__dirname, "../node_modules/bootstrap/dist")));
 
     // Serve uploads folder by aliasing it to the root public folder
-    app.use('/uploads', express.static(path.join(__dirname, "../public")));
+    app.use('/uploads', express.static(path.join(__dirname, "../public"), staticOptions));
 
     // การใช้งาน logger ใน Express
     // app.use(loggerMiddleware);

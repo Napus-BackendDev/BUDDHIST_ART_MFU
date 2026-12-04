@@ -5,7 +5,7 @@ const uploadImage = require('../../../middleware/uploadMiddleware');
 const admin = require('../../../middleware/adminMiddleware');
 const newService = require("./service/new");
 
-router.post("/upload", admin.requirePermission("news", "edit"), uploadImage("news", "images", true, 10), newService.onUpload);
+router.post("/upload", admin.requirePermission("news", "edit"), uploadImage("news", "images", true, 12), newService.onUpload);
 router.get("", newService.onQuerys);
 router.get("/view/:id", newService.onUpdateView);
 router.post("/explore", newService.onQuery);

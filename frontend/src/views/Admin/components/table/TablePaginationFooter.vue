@@ -22,7 +22,7 @@ export default {
   props: {
     total: { type: Number, default: 0 }, activePage: { type: Number, default: 1 },
     itemsPerPage: { type: Number, default: 10 }, nounEn: { type: String, default: 'items' },
-    nounTh: { type: String, default: 'รายการ' }, options: { type: Array, default: () => [10, 25, 50, 100] },
+    nounTh: { type: String, default: 'รายการ' }, options: { type: Array, default: () => [10, 15, 25, 50, 100] },
     showPageSize: { type: Boolean, default: true }
   },
   computed: {

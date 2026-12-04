@@ -84,7 +84,7 @@ describe('Homepage artwork sections feedback', () => {
     w.destroy()
   })
 
-  it('SectionStudentShowcase keeps showcase heading, prioritizes purchasable works, shuffles deterministically, and expands to 12 items (3 rows)', () => {
+  it('SectionStudentShowcase keeps showcase heading, prioritizes purchasable works, shuffles deterministically across approved works without view bias, and shows up to 12 items', () => {
     const localVue = createLocalVue()
     const subArtIds = Array.from({ length: 14 }, (_, idx) => ({ _id: `sub-6-${idx}` }))
     const artworks = [
@@ -127,11 +127,9 @@ describe('Homepage artwork sections feedback', () => {
     const picked = w1.vm.filteredStudentWorks.map(a => a._id)
     expect(picked).toHaveLength(12)
     expect(picked).toEqual(w1Again.vm.filteredStudentWorks.map(a => a._id))
-    expect(picked).not.toContain('old-c5')
-    // All 11 purchasable cohort-6 artworks come first, leaving 1 slot for non-purchasable (never 2 before 11 avail)
-    const pickedFirst11 = picked.slice(0, 11)
-    expect(pickedFirst11.every(id => id.startsWith('c6-avail-'))).toBe(true)
-    expect(['c6-sold-a', 'c6-reserved-b', 'c6-sold-c']).toContain(picked[11])
+    // Purchasable artworks are prioritized (all 12 available works fill the 12 slots before sold/reserved)
+    const pickedAvailable = picked.filter(id => id === 'old-c5' || id.startsWith('c6-avail-'))
+    expect(pickedAvailable).toHaveLength(12)
     // Different seed changes order
     expect(picked).not.toEqual(w2.vm.filteredStudentWorks.map(a => a._id))
 

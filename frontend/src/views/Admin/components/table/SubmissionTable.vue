@@ -89,7 +89,7 @@
             </CDataTable>
         </div>
 
-        <TablePaginationFooter :total="filteredItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" :show-page-size="false" noun-en="submissions" noun-th="รายการส่งงาน" />
+        <TablePaginationFooter :total="filteredItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="submissions" noun-th="รายการส่งงาน" />
     </CCard>
 </template>
 

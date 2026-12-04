@@ -112,6 +112,107 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+// Composite input/search/date wrappers style focus on the wrapper itself via :focus-within.
+// Suppress inner browser/global focus-visible outlines on their bare <input> and keep the input full-width.
+.search-field-wrapper,
+.search-wrapper,
+.custom-search-wrap,
+.date-input-wrapper,
+.search-box-container,
+.search-input-container,
+.search-box-blue,
+.search-box-orange,
+.search-box-purple,
+.input-group-custom {
+  input:focus-visible,
+  .form-control:focus-visible {
+    outline: none !important;
+    outline-offset: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+.search-field-wrapper .custom-input-plain,
+.search-wrapper .custom-search-cinput {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+.search-field-wrapper .custom-input-plain .form-group,
+.search-wrapper .custom-search-cinput .form-group {
+  margin-bottom: 0 !important;
+  width: 100% !important;
+}
+
+.search-field-wrapper .custom-input-plain .form-control,
+.search-wrapper .custom-search-cinput .form-control,
+.search-field-wrapper .search-input-plain,
+.custom-search-wrap .search-input {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  outline: none !important;
+}
+
+.search-wrapper:focus-within {
+  border-color: #8c1515;
+  box-shadow: 0 0 0 3px rgba(140, 21, 21, 0.08);
+}
+
+.admin-filter-card {
+  position: relative !important;
+  z-index: 20 !important;
+  overflow: visible !important;
+  transform: none !important;
+}
+
+.admin-filter-card:hover,
+.artwork-table-card:hover,
+.order-table-card:hover,
+.users-table-card:hover,
+.news-table-card:hover,
+.submission-table-card:hover,
+.assignment-table-card:hover {
+  transform: none !important;
+}
+
+.artwork-table-card,
+.order-table-card,
+.users-table-card,
+.news-table-card,
+.submission-table-card,
+.assignment-table-card {
+  position: relative;
+  z-index: 1;
+}
+
+.admin-filter-card .custom-add-dropdown > .dropdown-menu,
+.admin-filter-card .filter-dropdown-small > .dropdown-menu {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  top: 100% !important;
+  left: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  inset: auto !important;
+  transform: none !important;
+  margin-top: 6px !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
+  border: 1px solid #eef0f3 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12) !important;
+  padding: 6px !important;
+  z-index: 1050 !important;
+}
+
+.admin-filter-card .filter-select-btn:focus,
+.admin-filter-card .dropdown-trigger-btn-small:focus {
+  box-shadow: none !important;
+}
+
 @media (max-width: 991.98px) {
   .c-main {
     padding-top: 1.25rem;
@@ -442,7 +543,8 @@ textarea:focus-visible {
 }
 
 // Keyboard focus must always be visible. Several admin/artist form components set
-// `outline: none` on inputs and buttons; restore a ring for keyboard users only.
+// `outline: none` on inputs and buttons; restore a ring for keyboard users only,
+// except bare <input> inside composite wrappers whose outer wrapper owns :focus-within.
 .modal,
 .c-main {
   input:focus-visible,
@@ -454,5 +556,22 @@ textarea:focus-visible {
   [tabindex]:focus-visible {
     outline: 2px solid #612721 !important;
     outline-offset: 2px !important;
+  }
+
+  .search-field-wrapper,
+  .search-wrapper,
+  .custom-search-wrap,
+  .date-input-wrapper,
+  .search-box-container,
+  .search-input-container,
+  .search-box-blue,
+  .search-box-orange,
+  .search-box-purple,
+  .input-group-custom {
+    input:focus-visible,
+    .form-control:focus-visible {
+      outline: none !important;
+      outline-offset: 0 !important;
+    }
   }
 }

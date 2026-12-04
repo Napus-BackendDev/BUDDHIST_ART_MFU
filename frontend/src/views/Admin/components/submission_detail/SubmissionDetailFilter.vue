@@ -19,19 +19,17 @@
         <!-- Status Filter -->
         <CCol lg="2" md="4" class="mb-3 mb-lg-0">
           <label class="filter-label">{{ $i18n.locale === 'en' ? 'Status' : 'สถานะ' }}</label>
-          <CDropdown class="filter-dropdown-small" :caret="false">
+          <CDropdown class="w-100 custom-add-dropdown filter-dropdown-small" :caret="false">
             <template #toggler>
-              <CButton class="dropdown-trigger-btn-small">
-                {{ statusLabel }}
+              <CButton type="button" class="dropdown-trigger-btn-small">
+                <span class="text-truncate mr-2">{{ statusLabel }}</span>
                 <CIcon name="cil-filter" class="filter-icon-small" />
               </CButton>
             </template>
-            <div>
-              <CDropdownItem @click="updateFilter('status', 'All Status')">{{ $i18n.locale === 'en' ? 'All Status' : 'สถานะทั้งหมด' }}</CDropdownItem>
-              <CDropdownItem @click="updateFilter('status', 'Not Open Yet')">{{ $i18n.locale === 'en' ? 'Not Open Yet' : 'ระบบยังไม่เปิด' }}</CDropdownItem>
-              <CDropdownItem @click="updateFilter('status', 'In Progress')">{{ $i18n.locale === 'en' ? 'In Progress' : 'กำลังดำเนินการ' }}</CDropdownItem>
-              <CDropdownItem @click="updateFilter('status', 'Closed')">{{ $i18n.locale === 'en' ? 'Closed' : 'ปิดแล้ว' }}</CDropdownItem>
-            </div>
+            <CDropdownItem @click="updateFilter('status', 'All Status')">{{ $i18n.locale === 'en' ? 'All Status' : 'สถานะทั้งหมด' }}</CDropdownItem>
+            <CDropdownItem @click="updateFilter('status', 'Not Open Yet')">{{ $i18n.locale === 'en' ? 'Not Open Yet' : 'ระบบยังไม่เปิด' }}</CDropdownItem>
+            <CDropdownItem @click="updateFilter('status', 'In Progress')">{{ $i18n.locale === 'en' ? 'In Progress' : 'กำลังดำเนินการ' }}</CDropdownItem>
+            <CDropdownItem @click="updateFilter('status', 'Closed')">{{ $i18n.locale === 'en' ? 'Closed' : 'ปิดแล้ว' }}</CDropdownItem>
           </CDropdown>
         </CCol>
 
@@ -233,18 +231,32 @@ export default {
   margin-right: 10px;
 }
 
+.custom-input-plain {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 100%;
+}
+
+.custom-input-plain ::v-deep .form-group {
+  margin-bottom: 0 !important;
+  width: 100%;
+}
+
 .custom-input-plain ::v-deep .form-control {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  padding: 0;
+  outline: none !important;
+  padding: 0 !important;
   font-size: 0.9rem;
-  height: auto;
+  height: auto !important;
+  width: 100% !important;
   color: #4f5d73;
 }
 
 /* Select Buttons (Dropdown Togglers) */
-.filter-select-btn {
+.filter-select-btn,
+.dropdown-trigger-btn-small {
   width: 100%;
   display: flex;
   justify-content: space-between;
@@ -259,12 +271,19 @@ export default {
   color: #3b4d6b;
   transition: all 0.2s ease;
   outline: none;
+  box-shadow: none !important;
 }
 
-.filter-select-btn:hover {
+.filter-select-btn:hover,
+.dropdown-trigger-btn-small:hover {
   background: #ffffff;
   border-color: #321fdb;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.filter-select-btn:focus,
+.dropdown-trigger-btn-small:focus {
+  box-shadow: none !important;
 }
 
 .filter-icon-small {
@@ -368,14 +387,24 @@ export default {
 }
 
 ::v-deep .dropdown-menu {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
   border-radius: 10px !important;
   border: 1px solid #eef0f3 !important;
-  box-shadow: 0 8px 24px rgba(149, 157, 165, 0.2) !important;
-  padding: 8px !important;
-  min-width: 180px !important;
-  z-index: 1000 !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12) !important;
+  padding: 6px !important;
+  margin-top: 6px !important;
+  max-height: 136px !important;
+  overflow-y: auto !important;
+  z-index: 1050 !important;
   transform: none !important;
   top: 100% !important;
   left: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  inset: auto !important;
 }
 </style>

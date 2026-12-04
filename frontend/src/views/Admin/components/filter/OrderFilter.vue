@@ -26,12 +26,10 @@
                                 <CIcon name="cil-filter" class="filter-icon-small" />
                             </CButton>
                         </template>
-                        <div class="w-100 shadow-sm border-0 mt-1">
                         <CDropdownItem @click="updateFilter('status', 'All Status')">{{ $i18n.locale === 'en' ? 'All Status' : 'สถานะทั้งหมด' }}</CDropdownItem>
                         <CDropdownItem @click="updateFilter('status', 'Pending')">{{ $i18n.locale === 'en' ? 'Pending' : 'รอดำเนินการ' }}</CDropdownItem>
                         <CDropdownItem @click="updateFilter('status', 'Completed')">{{ $i18n.locale === 'en' ? 'Approved' : 'อนุมัติ' }}</CDropdownItem>
                         <CDropdownItem @click="updateFilter('status', 'Cancelled')">{{ $i18n.locale === 'en' ? 'Rejected' : 'ปฏิเสธ' }}</CDropdownItem>
-                        </div>
                     </CDropdown>
                 </CCol>
 
@@ -242,17 +240,26 @@ export default {
     margin-right: 10px;
 }
 
+.custom-input-plain {
+    flex: 1 1 0%;
+    min-width: 0;
+    width: 100%;
+}
+
 .custom-input-plain ::v-deep .form-group {
     margin-bottom: 0 !important;
+    width: 100%;
 }
 
 .custom-input-plain ::v-deep .form-control {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
+    outline: none !important;
     padding: 0 !important;
     font-size: 0.9rem;
     height: auto !important;
+    width: 100% !important;
     color: #2c3e50;
 }
 
@@ -378,14 +385,24 @@ export default {
 }
 
 ::v-deep .dropdown-menu {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
   border-radius: 10px !important;
   border: 1px solid #eef0f3 !important;
-  box-shadow: 0 8px 24px rgba(149, 157, 165, 0.2) !important;
-  padding: 8px !important;
-  min-width: 180px !important;
-  z-index: 1000 !important;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12) !important;
+  padding: 6px !important;
+  margin-top: 6px !important;
+  max-height: 136px !important;
+  overflow-y: auto !important;
+  z-index: 1050 !important;
   transform: none !important;
   top: 100% !important;
   left: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  inset: auto !important;
 }
 </style>

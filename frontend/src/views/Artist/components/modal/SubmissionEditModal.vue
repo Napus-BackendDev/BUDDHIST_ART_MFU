@@ -1,6 +1,6 @@
 <template>
     <CModal 
-        title="Edit Artwork" 
+        :title="isEn ? 'Edit Artwork' : 'แก้ไขผลงานศิลปะ'" 
         :show="show" 
         @update:show="$emit('update:show', $event)"
         size="lg"
@@ -14,344 +14,398 @@
                         <CIcon name="cil-pencil" size="lg" />
                     </div>
                     <div>
-                        <h5 class="modal-title font-weight-bold">Edit Artwork</h5>
-                        <p class="text-muted small mb-0">Modify the details of this artwork.</p>
+                        <h5 class="modal-title font-weight-bold">{{ isEn ? 'Edit Artwork' : 'แก้ไขผลงานศิลปะ' }}</h5>
+                        <p class="text-muted small mb-0">{{ isEn ? 'Review and update your submission details in 2 short steps.' : 'ตรวจสอบและแก้ไขรายละเอียดผลงานที่ส่งใน 2 ขั้นตอนสั้น ๆ' }}</p>
                     </div>
                 </div>
-                <button type="button" class="close-btn" :aria-label="$i18n.locale === 'en' ? 'Close' : 'ปิด'" @click="$emit('update:show', false)">
+                <button type="button" class="close-btn" :aria-label="isEn ? 'Close' : 'ปิด'" @click="$emit('update:show', false)">
                     <CIcon name="cil-x" size="sm" />
                 </button>
             </div>
         </template>
 
-        <div class="px-3 py-2">
+        <div class="wizard-body px-3 py-2">
             <!-- Rejection Reason Alert -->
             <div class="alert alert-danger d-flex align-items-center mb-4 rounded-xl border border-danger-subtle bg-danger-faded p-3" v-if="artwork && artwork.rejectionReason">
                 <CIcon name="cil-warning" class="text-danger mr-3" size="lg" />
                 <div>
-                    <h6 class="alert-heading font-weight-bold mb-1 text-danger">{{ $i18n.locale === 'en' ? 'Reason for Rejection / Feedback' : 'เหตุผลที่ไม่ผ่านการประเมิน / ข้อเสนอแนะ' }}</h6>
+                    <h6 class="alert-heading font-weight-bold mb-1 text-danger">{{ isEn ? 'Reason for Rejection / Feedback' : 'เหตุผลที่ไม่ผ่านการประเมิน / ข้อเสนอแนะ' }}</h6>
                     <p class="mb-0 text-danger font-weight-bold">{{ artwork.rejectionReason }}</p>
                 </div>
             </div>
 
-            <!-- Basic Info Row -->
-            <!-- Titles EN/TH -->
-            <CRow>
-                <CCol md="6">
-                    <div class="form-group-custom">
-                        <label class="form-label">Artwork Title (EN)</label>
-                        <CInput 
-                            v-model="form.title.en" 
-                            placeholder="e.g. The Golden Serenity" 
-                            class="custom-input mb-0"
-                        />
-                    </div>
-                </CCol>
-                <CCol md="6">
-                    <div class="form-group-custom">
-                        <label class="form-label">Artwork Title (TH)</label>
-                        <CInput 
-                            v-model="form.title.th" 
-                            placeholder="ชื่อผลงานภาษาไทย" 
-                            class="custom-input mb-0"
-                        />
-                    </div>
-                </CCol>
-            </CRow>
-
-            <!-- Category Row -->
-            <CRow>
-                <CCol md="12">
-                    <div class="form-group-custom">
-                        <label class="form-label">Category</label>
-                        <CDropdown :key="form.category" :caret="false" class="w-100">
-                            <template #toggler>
-                                <CButton class="custom-select-btn">
-                                    <span class="text-dark">{{ selectedCategoryName }}</span>
-                                    <CIcon name="cil-chevron-bottom" class="dropdown-icon" />
-                                </CButton>
-                            </template>
-                            <div class="w-100 border-0 shadow-lg mt-2">
-                                <CDropdownItem 
-                                    v-for="cat in categories" 
-                                    :key="cat._id" 
-                                    @click="handleCategorySelect(cat._id)"
-                                >
-                                    {{ getName('en', cat) }}
-                                </CDropdownItem>
+            <div class="wizard-content-grid">
+                <div class="wizard-form-column">
+                    <!-- Step 1: Thai Info -->
+                    <div v-show="currentStep === 1" class="wizard-panel">
+                        <div class="step-heading">
+                            <span>01</span>
+                            <div>
+                                <h6>{{ isEn ? 'Artwork details in Thai' : 'ข้อมูลเบื้องต้นของผลงาน' }}</h6>
+                                <p>{{ isEn ? 'Update the Thai reference information first.' : 'แก้ไขข้อมูลอ้างอิงภาษาไทยก่อน' }}</p>
                             </div>
-                        </CDropdown>
-                    </div>
-                </CCol>
-            </CRow>
+                        </div>
 
-            <!-- Storage Row -->
-            <CRow>
-                <CCol md="12">
-                    <div class="form-group-custom">
-                        <label class="form-label">{{ $i18n.locale === 'en' ? 'Storage Location' : 'สถานที่จัดเก็บ' }}</label>
-                        <CDropdown :key="form.storage" :caret="false" class="w-100">
-                            <template #toggler>
-                                <CButton class="custom-select-btn">
-                                    <span class="text-dark">{{ selectedStorageName }}</span>
-                                    <CIcon name="cil-chevron-bottom" class="dropdown-icon" />
-                                </CButton>
-                            </template>
-                            <div class="w-100 border-0 shadow-lg mt-2">
-                                <CDropdownItem 
-                                    v-for="store in storages" 
-                                    :key="store._id" 
-                                    @click="handleStorageSelect(store._id)"
-                                >
-                                    {{ getName($i18n.locale, store) }}
-                                </CDropdownItem>
-                            </div>
-                        </CDropdown>
-                    </div>
-                </CCol>
-            </CRow>
+                        <div class="form-group-custom">
+                            <label class="form-label">{{ isEn ? 'Artwork Title (TH)' : 'ชื่อผลงาน (ภาษาไทย)' }} *</label>
+                            <CInput
+                                v-model="form.title.th"
+                                :aria-label="isEn ? 'Artwork Title (TH)' : 'ชื่อผลงาน (ภาษาไทย)'"
+                                :placeholder="isEn ? 'Enter artwork title in Thai' : 'กรอกชื่อผลงานภาษาไทย'"
+                                class="custom-input mb-0"
+                            />
+                        </div>
 
-            <!-- Technique & Status Row -->
-            <!-- Technique Row EN/TH -->
-            <CRow>
-                <CCol md="6">
-                    <div class="form-group-custom">
-                        <label class="form-label">Technique (EN)</label>
-                        <CInput 
-                            v-model="form.technique.en" 
-                            placeholder="e.g. Oil on Canvas" 
-                            class="custom-input mb-0"
-                        />
-                    </div>
-                </CCol>
-                <CCol md="6">
-                    <div class="form-group-custom">
-                        <label class="form-label">Technique (TH)</label>
-                        <CInput 
-                            v-model="form.technique.th" 
-                            placeholder="เช่น สีน้ำมันบนผ้าใบ" 
-                            class="custom-input mb-0"
-                        />
-                    </div>
-                </CCol>
-            </CRow>
-
-            <!-- Size Row -->
-            <CRow>
-                <CCol md="12">
-                    <div class="form-group-custom">
-                        <label class="form-label">Dimensions / ขนาด ({{ is3D ? 'กว้าง x ยาว x สูง' : 'กว้าง x ยาว' }})</label>
-                        <div class="d-flex align-items-center flex-wrap dimensions-inputs-row">
-                            <div class="dimension-field flex-grow-1">
-                                <div class="input-group-custom">
-                                    <span class="dimension-prefix">W</span>
-                                    <CInput 
-                                        type="number"
-                                        v-model="form.width" 
-                                        placeholder="Width" 
-                                        class="custom-input-with-prefix mb-0"
-                                    />
+                        <div class="form-group-custom">
+                            <label class="form-label">{{ isEn ? 'Category' : 'หมวดหมู่' }} *</label>
+                            <CDropdown :key="`th-cat-${form.category}`" :caret="false" class="w-100">
+                                <template #toggler>
+                                    <CButton class="custom-select-btn">
+                                        <span class="text-dark">{{ selectedCategoryName }}</span>
+                                        <CIcon name="cil-chevron-bottom" class="dropdown-icon" />
+                                    </CButton>
+                                </template>
+                                <div class="w-100 border-0 shadow-lg mt-2">
+                                    <CDropdownItem
+                                        v-for="cat in categories"
+                                        :key="cat._id"
+                                        @click="handleCategorySelect(cat._id)"
+                                    >
+                                        {{ getName(isEn ? 'en' : 'th', cat) }}
+                                    </CDropdownItem>
                                 </div>
-                            </div>
-                            <div class="mx-2 text-muted font-weight-bold">×</div>
-                            <div class="dimension-field flex-grow-1">
-                                <div class="input-group-custom">
-                                    <span class="dimension-prefix">L</span>
-                                    <CInput 
-                                        type="number"
-                                        v-model="form.height" 
-                                        placeholder="Length" 
-                                        class="custom-input-with-prefix mb-0"
-                                    />
-                                </div>
-                            </div>
-                            <template v-if="is3D">
-                                <div class="mx-2 text-muted font-weight-bold">×</div>
+                            </CDropdown>
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label class="form-label">{{ isEn ? 'Technique (TH)' : 'เทคนิคที่ใช้ (ภาษาไทย)' }}</label>
+                            <CInput
+                                v-model="form.technique.th"
+                                :aria-label="isEn ? 'Technique (TH)' : 'เทคนิคที่ใช้ (ภาษาไทย)'"
+                                :placeholder="isEn ? 'e.g. Oil on Canvas (Thai)' : 'เช่น สีน้ำมันบนผ้าใบ'"
+                                class="custom-input mb-0"
+                            />
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label class="form-label">
+                                {{ isEn
+                                    ? `Dimensions (${is3D ? 'Width × Length × Height' : 'Width × Length'})`
+                                    : `ขนาด (${is3D ? 'กว้าง × ยาว × สูง' : 'กว้าง × ยาว'})` }} *
+                            </label>
+                            <div class="d-flex align-items-center flex-wrap dimensions-inputs-row">
                                 <div class="dimension-field flex-grow-1">
                                     <div class="input-group-custom">
-                                        <span class="dimension-prefix">H</span>
-                                        <CInput 
+                                        <span class="dimension-prefix">W</span>
+                                        <CInput
                                             type="number"
-                                            v-model="form.depth" 
-                                            placeholder="Height" 
+                                            v-model="form.width"
+                                            :aria-label="isEn ? 'Width' : 'ความกว้าง'"
+                                            :placeholder="isEn ? 'Width' : 'ความกว้าง'"
                                             class="custom-input-with-prefix mb-0"
                                         />
                                     </div>
                                 </div>
-                            </template>
-                            <div class="ml-sm-2 dimension-unit-col">
-                                <CDropdown :key="form.unit" :caret="false">
-                                    <template #toggler>
-                                        <CButton class="custom-select-btn" style="min-width: 80px; height: 46px;">
-                                            <span class="text-dark">{{ form.unit || 'Unit' }}</span>
-                                            <CIcon name="cil-chevron-bottom" class="dropdown-icon ml-1" />
-                                        </CButton>
-                                    </template>
-                                    <div class="border-0 shadow-lg mt-2">
-                                        <CDropdownItem v-for="u in unitOptions" :key="u.en" @click="form.unit = u.en">
-                                            {{ u.en }} ({{ u.th }})
-                                        </CDropdownItem>
+                                <div class="mx-2 text-muted font-weight-bold">×</div>
+                                <div class="dimension-field flex-grow-1">
+                                    <div class="input-group-custom">
+                                        <span class="dimension-prefix">L</span>
+                                        <CInput
+                                            type="number"
+                                            v-model="form.height"
+                                            :aria-label="isEn ? 'Length' : 'ความยาว'"
+                                            :placeholder="isEn ? 'Length' : 'ความยาว'"
+                                            class="custom-input-with-prefix mb-0"
+                                        />
                                     </div>
-                                </CDropdown>
-                            </div>
-                        </div>
-                    </div>
-                </CCol>
-            </CRow>
-
-            <!-- Remark Row -->
-            <CRow>
-                <CCol md="6">
-                    <div class="form-group-custom">
-                        <label class="form-label">Remark (EN)</label>
-                        <CInput 
-                            v-model="form.remark.en" 
-                            placeholder="Additional notes in English..." 
-                            class="custom-input mb-0"
-                        />
-                    </div>
-                </CCol>
-                <CCol md="6">
-                    <div class="form-group-custom">
-                        <label class="form-label">Remark (TH) / หมายเหตุ</label>
-                        <CInput 
-                            v-model="form.remark.th" 
-                            placeholder="หมายเหตุเพิ่มเติม (ภาษาไทย)..." 
-                            class="custom-input mb-0"
-                        />
-                    </div>
-                </CCol>
-            </CRow>
-
-            <CRow>
-                <CCol :md="isPriceVisible ? '6' : '12'">
-                    <div class="form-group-custom">
-                        <label class="form-label">Sale Status</label>
-                        <CDropdown :key="form.status.sale" :caret="false" class="w-100">
-                            <template #toggler>
-                                <CButton class="custom-select-btn">
-                                    <span class="text-dark">{{ selectedSaleStatusName }}</span>
-                                    <CIcon name="cil-filter" class="dropdown-icon" />
-                                </CButton>
-                            </template>
-                            <div class="w-100 border-0 shadow-lg mt-2">
-                                <CDropdownItem 
-                                    v-for="status in saleStatuses" 
-                                    :key="status._id" 
-                                    @click="handleSaleStatusSelect(status._id)"
-                                >
-                                    {{ getName('en', status) }}
-                                </CDropdownItem>
-                            </div>
-                        </CDropdown>
-                    </div>
-                </CCol>
-                <CCol md="6" v-if="isPriceVisible">
-                    <div class="form-group-custom">
-                        <label class="form-label">Price</label>
-                        <div class="input-group-custom">
-                            <span class="currency-prefix">฿</span>
-                            <CInput 
-                                type="number"
-                                v-model="form.price" 
-                                placeholder="0.00" 
-                                class="custom-input-with-prefix text-right mb-0"
-                            />
-                        </div>
-                    </div>
-                </CCol>
-                
-            </CRow>
-
-            <!-- File Upload Row -->
-            <CRow>
-                <CCol md="12">
-                    <div class="form-group-custom">
-                        <label class="form-label">Artwork Image</label>
-                        <div class="file-upload-container" :class="{ 'has-image': imagePreview }">
-                            <input 
-                                type="file" 
-                                id="artwork-image-edit-upload" 
-                                @change="handleFileUpload" 
-                                accept="image/png,image/jpeg"
-                                :disabled="isProcessingImage"
-                                class="file-input-hidden"
-                            />
-                            <label for="artwork-image-edit-upload" class="file-upload-label w-100">
-                                <template v-if="!imagePreview">
-                                    <div class="upload-placeholder py-4 text-center">
-                                        <CIcon name="cil-cloud-upload" size="xl" class="text-red mb-2" />
-                                        <div class="font-weight-bold">Click to upload image</div>
-                                        <div class="text-muted small">PNG, JPG or JPEG (Max 5MB)</div>
-                                    </div>
-                                </template>
-                                <template v-else>
-                                    <div class="preview-container position-relative">
-                                        <img :src="imagePreview" class="upload-preview" />
-                                        <div class="preview-overlay">
-                                            <div class="overlay-content">
-                                                <CIcon name="cil-pencil" class="mr-2" /> Change Image
-                                            </div>
+                                </div>
+                                <template v-if="is3D">
+                                    <div class="mx-2 text-muted font-weight-bold">×</div>
+                                    <div class="dimension-field flex-grow-1">
+                                        <div class="input-group-custom">
+                                            <span class="dimension-prefix">H</span>
+                                            <CInput
+                                                type="number"
+                                                v-model="form.depth"
+                                                :aria-label="isEn ? 'Height' : 'ความสูง'"
+                                                :placeholder="isEn ? 'Height' : 'ความสูง'"
+                                                class="custom-input-with-prefix mb-0"
+                                            />
                                         </div>
                                     </div>
                                 </template>
-                            </label>
+                                <div class="ml-sm-2 dimension-unit-col">
+                                    <CDropdown :key="`th-unit-${form.unit}`" :caret="false">
+                                        <template #toggler>
+                                            <CButton class="custom-select-btn" style="min-width: 80px; height: 46px;">
+                                                <span class="text-dark">{{ isEn ? (form.unit || 'Unit') : (form.unit ? getUnitTH(form.unit) : 'หน่วย') }}</span>
+                                                <CIcon name="cil-chevron-bottom" class="dropdown-icon ml-1" />
+                                            </CButton>
+                                        </template>
+                                        <div class="border-0 shadow-lg mt-2">
+                                            <CDropdownItem v-for="u in unitOptions" :key="u.en" @click="form.unit = u.en">
+                                                {{ isEn ? u.en : u.th }}
+                                            </CDropdownItem>
+                                        </div>
+                                    </CDropdown>
+                                </div>
+                            </div>
                         </div>
-                        <p v-if="imageError" role="alert" class="text-danger mt-2">{{ imageError }}</p>
-                    </div>
-                </CCol>
-            </CRow>
 
-            <!-- Description Row -->
-            <!-- Description Row (EN) -->
-            <CRow>
-                <CCol md="12">
-                    <div class="form-group-custom">
-                        <label class="form-label">Description (EN)</label>
-                        <CTextarea 
-                            v-model="form.description.en" 
-                            placeholder="English description..." 
-                            rows="4"
-                            class="custom-textarea"
-                        />
-                    </div>
-                </CCol>
-            </CRow>
+                        <div class="form-group-custom">
+                            <label class="form-label">{{ isEn ? 'Remark (TH)' : 'หมายเหตุ (ภาษาไทย)' }}</label>
+                            <CInput
+                                v-model="form.remark.th"
+                                :aria-label="isEn ? 'Remark (TH)' : 'หมายเหตุ (ภาษาไทย)'"
+                                :placeholder="isEn ? 'Additional notes in Thai...' : 'หมายเหตุเพิ่มเติมเกี่ยวกับผลงาน'"
+                                class="custom-input mb-0"
+                            />
+                        </div>
 
-            <!-- Description Row (TH) -->
-            <CRow>
-                <CCol md="12">
-                    <div class="form-group-custom">
-                        <label class="form-label">Description (TH)</label>
-                        <CTextarea 
-                            v-model="form.description.th" 
-                            placeholder="รายละเอียดภาษาไทย..." 
-                            rows="4"
-                            class="custom-textarea"
-                        />
+                        <div class="form-group-custom mb-0">
+                            <label class="form-label">{{ isEn ? 'Description (TH)' : 'รายละเอียดผลงาน (ภาษาไทย)' }}</label>
+                            <CTextarea
+                                v-model="form.description.th"
+                                :aria-label="isEn ? 'Description (TH)' : 'รายละเอียดผลงาน (ภาษาไทย)'"
+                                :placeholder="isEn ? 'Artwork description in Thai...' : 'อธิบายแนวคิด ที่มา หรือรายละเอียดของผลงาน'"
+                                rows="3"
+                                class="custom-textarea"
+                            />
+                        </div>
                     </div>
-                </CCol>
-            </CRow>
+
+                    <!-- Step 2: English Info -->
+                    <div v-show="currentStep === 2" class="wizard-panel">
+                        <div class="step-heading">
+                            <span>02</span>
+                            <div>
+                                <h6>{{ isEn ? 'Artwork details in English' : 'ข้อมูลผลงานภาษาอังกฤษ' }}</h6>
+                                <p>{{ isEn ? 'Review and update matching English information.' : 'ตรวจสอบและแก้ไขข้อมูลภาษาอังกฤษของผลงาน' }}</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label class="form-label">{{ isEn ? 'Artwork Title (EN)' : 'ชื่อผลงาน (ภาษาอังกฤษ)' }} *</label>
+                            <CInput
+                                v-model="form.title.en"
+                                :aria-label="isEn ? 'Artwork Title (EN)' : 'ชื่อผลงาน (ภาษาอังกฤษ)'"
+                                placeholder="e.g. The Golden Serenity"
+                                class="custom-input mb-0"
+                            />
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label class="form-label">{{ isEn ? 'Category' : 'หมวดหมู่' }} *</label>
+                            <CDropdown :key="`en-cat-${form.category}`" :caret="false" class="w-100">
+                                <template #toggler>
+                                    <CButton class="custom-select-btn">
+                                        <span class="text-dark">{{ selectedCategoryName }}</span>
+                                        <CIcon name="cil-chevron-bottom" class="dropdown-icon" />
+                                    </CButton>
+                                </template>
+                                <div class="w-100 border-0 shadow-lg mt-2">
+                                    <CDropdownItem
+                                        v-for="cat in categories"
+                                        :key="cat._id"
+                                        @click="handleCategorySelect(cat._id)"
+                                    >
+                                        {{ getName('en', cat) }}
+                                    </CDropdownItem>
+                                </div>
+                            </CDropdown>
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label class="form-label">{{ isEn ? 'Technique (EN)' : 'เทคนิคที่ใช้ (ภาษาอังกฤษ)' }}</label>
+                            <CInput
+                                v-model="form.technique.en"
+                                :aria-label="isEn ? 'Technique (EN)' : 'เทคนิคที่ใช้ (ภาษาอังกฤษ)'"
+                                placeholder="e.g. Oil on Canvas"
+                                class="custom-input mb-0"
+                            />
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label class="form-label">Dimensions ({{ is3D ? 'Width × Length × Height' : 'Width × Length' }}) *</label>
+                            <div class="d-flex align-items-center flex-wrap dimensions-inputs-row">
+                                <div class="dimension-field flex-grow-1">
+                                    <div class="input-group-custom">
+                                        <span class="dimension-prefix">W</span>
+                                        <CInput type="number" v-model="form.width" placeholder="Width" class="custom-input-with-prefix mb-0" />
+                                    </div>
+                                </div>
+                                <div class="mx-2 text-muted font-weight-bold">×</div>
+                                <div class="dimension-field flex-grow-1">
+                                    <div class="input-group-custom">
+                                        <span class="dimension-prefix">L</span>
+                                        <CInput type="number" v-model="form.height" placeholder="Length" class="custom-input-with-prefix mb-0" />
+                                    </div>
+                                </div>
+                                <template v-if="is3D">
+                                    <div class="mx-2 text-muted font-weight-bold">×</div>
+                                    <div class="dimension-field flex-grow-1">
+                                        <div class="input-group-custom">
+                                            <span class="dimension-prefix">H</span>
+                                            <CInput type="number" v-model="form.depth" placeholder="Height" class="custom-input-with-prefix mb-0" />
+                                        </div>
+                                    </div>
+                                </template>
+                                <div class="ml-sm-2 dimension-unit-col">
+                                    <CDropdown :key="`en-unit-${form.unit}`" :caret="false">
+                                        <template #toggler>
+                                            <CButton class="custom-select-btn" style="min-width: 80px; height: 46px;">
+                                                <span class="text-dark">{{ form.unit || 'Unit' }}</span>
+                                                <CIcon name="cil-chevron-bottom" class="dropdown-icon ml-1" />
+                                            </CButton>
+                                        </template>
+                                        <div class="border-0 shadow-lg mt-2">
+                                            <CDropdownItem v-for="u in unitOptions" :key="u.en" @click="form.unit = u.en">
+                                                {{ u.en }} ({{ u.th }})
+                                            </CDropdownItem>
+                                        </div>
+                                    </CDropdown>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label class="form-label">{{ isEn ? 'Remark (EN)' : 'หมายเหตุ (ภาษาอังกฤษ)' }}</label>
+                            <CInput
+                                v-model="form.remark.en"
+                                :aria-label="isEn ? 'Remark (EN)' : 'หมายเหตุ (ภาษาอังกฤษ)'"
+                                placeholder="Additional notes in English..."
+                                class="custom-input mb-0"
+                            />
+                        </div>
+
+                        <div class="form-group-custom mb-0">
+                            <label class="form-label">{{ isEn ? 'Description (EN)' : 'รายละเอียดผลงาน (ภาษาอังกฤษ)' }}</label>
+                            <CTextarea
+                                v-model="form.description.en"
+                                :aria-label="isEn ? 'Description (EN)' : 'รายละเอียดผลงาน (ภาษาอังกฤษ)'"
+                                placeholder="English description..."
+                                rows="4"
+                                class="custom-textarea"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Multi-Image Uploader & Sale Settings -->
+                <aside class="wizard-image-column">
+                    <div class="image-column-heading">
+                        <span><CIcon name="cil-image1" size="lg" /></span>
+                        <div>
+                            <h6>{{ isEn ? 'Artwork Images' : 'รูปภาพผลงาน' }} *</h6>
+                            <p>{{ isEn ? 'Upload up to 5 photos (max 10 MB each); top 3 appear on gallery.' : 'อัปโหลดได้สูงสุด 5 รูป (รูปละไม่เกิน 10 MB) 3 รูปแรกแสดงหน้าเว็บ' }}</p>
+                        </div>
+                    </div>
+
+                    <ArtworkMultiImageUploader
+                        ref="multiUploader"
+                        v-model="imageItems"
+                        :use-submission-directive="true"
+                        input-id="submission-edit-multi-upload"
+                    />
+
+                    <div class="sale-settings-under-image">
+                        <div class="form-group-custom">
+                            <label class="form-label">{{ isEn ? 'Storage Location' : 'สถานที่จัดเก็บ' }}</label>
+                            <CDropdown :key="`store-${form.storage}`" :caret="false" class="w-100">
+                                <template #toggler>
+                                    <CButton class="custom-select-btn">
+                                        <span class="text-dark">{{ selectedStorageName }}</span>
+                                        <CIcon name="cil-chevron-bottom" class="dropdown-icon" />
+                                    </CButton>
+                                </template>
+                                <div class="w-100 border-0 shadow-lg mt-2">
+                                    <CDropdownItem
+                                        v-for="store in storages"
+                                        :key="store._id"
+                                        @click="handleStorageSelect(store._id)"
+                                    >
+                                        {{ getName(currentLocale, store) }}
+                                    </CDropdownItem>
+                                </div>
+                            </CDropdown>
+                        </div>
+
+                        <div class="form-group-custom">
+                            <label class="form-label">{{ isEn ? 'Sale Status' : 'สถานะการขาย' }}</label>
+                            <CDropdown :key="`sale-${form.status.sale}`" :caret="false" class="w-100">
+                                <template #toggler>
+                                    <CButton class="custom-select-btn">
+                                        <span class="text-dark">{{ selectedSaleStatusName }}</span>
+                                        <CIcon name="cil-filter" class="dropdown-icon" />
+                                    </CButton>
+                                </template>
+                                <div class="w-100 border-0 shadow-lg mt-2">
+                                    <CDropdownItem
+                                        v-for="status in saleStatuses"
+                                        :key="status._id"
+                                        @click="handleSaleStatusSelect(status._id)"
+                                    >
+                                        {{ getName('en', status) }}
+                                    </CDropdownItem>
+                                </div>
+                            </CDropdown>
+                        </div>
+
+                        <div v-if="isPriceVisible" class="form-group-custom mb-0">
+                            <label class="form-label">{{ isEn ? 'Price' : 'ราคา' }}</label>
+                            <div class="input-group-custom">
+                                <span class="currency-prefix">฿</span>
+                                <CInput
+                                    type="number"
+                                    v-model="form.price"
+                                    :aria-label="isEn ? 'Price' : 'ราคา'"
+                                    placeholder="0.00"
+                                    class="custom-input-with-prefix text-right mb-0"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="image-tip">
+                        <CIcon name="cil-lightbulb" />
+                        <span>{{ isEn ? 'Use clear, well-lit photos showing every angle.' : 'ควรใช้ภาพคมชัด แสงเพียงพอ และเห็นผลงานครบทุกมุม' }}</span>
+                    </div>
+                </aside>
+            </div>
         </div>
 
         <template #footer>
-            <div class="w-100 d-flex justify-content-end align-items-center py-2">
-                <CButton 
-                    variant="ghost" 
-                    @click="$emit('update:show', false)"
-                    class="btn-cancel mr-3"
+            <MissingFieldsHint class="w-100 mb-2" :labels="missingFields" />
+            <div class="wizard-footer w-100 d-flex justify-content-between align-items-center py-2">
+                <CButton
+                    variant="ghost"
+                    :class="currentStep === 1 ? 'btn-cancel' : 'btn-back'"
+                    @click="currentStep === 1 ? $emit('update:show', false) : currentStep = 1"
                 >
-                    Cancel
+                    <CIcon v-if="currentStep === 2" name="cil-arrow-left" class="mr-1" />
+                    {{ currentStep === 1 ? (isEn ? 'Cancel' : 'ยกเลิก') : (isEn ? 'Back' : 'ย้อนกลับ') }}
                 </CButton>
-                <CButton 
-                    color="primary" 
-                    @click="handleSave"
-                    class="btn-save-artwork"
-                    :disabled="!isFormValid || loading"
-                >
-                    <CSpinner v-if="loading" size="sm" class="mr-2" />
-                    {{ loading ? ($i18n.locale === 'en' ? 'Saving...' : 'กำลังบันทึก...') : ($i18n.locale === 'en' ? 'Save Changes' : 'บันทึกการแก้ไข') }}
-                </CButton>
+                <div class="wizard-actions d-flex align-items-center" style="gap: 10px;">
+                    <CButton
+                        v-if="currentStep === 1"
+                        variant="outline"
+                        color="secondary"
+                        class="btn-step-next rounded-pill px-4 font-weight-bold"
+                        @click="currentStep = 2"
+                    >
+                        {{ isEn ? 'English Info (Step 2)' : 'ข้อมูลภาษาอังกฤษ (ขั้นที่ 2)' }}
+                        <CIcon name="cil-arrow-right" class="ml-1" />
+                    </CButton>
+                    <CButton
+                        color="primary"
+                        @click="handleSave"
+                        class="btn-save-artwork"
+                        :disabled="!isFormValid || loading"
+                    >
+                        <CSpinner v-if="loading" size="sm" class="mr-2" />
+                        {{ loading ? (isEn ? 'Saving...' : 'กำลังบันทึก...') : (isEn ? 'Save Changes' : 'บันทึกการแก้ไข') }}
+                    </CButton>
+                </div>
             </div>
         </template>
     </CModal>
@@ -359,12 +413,17 @@
 
 <script>
 import { mapGetters } from 'vuex';
-import artistImageInput from '@/mixins/artistImageInput';
+import ArtworkMultiImageUploader from '@/components/ArtworkMultiImageUploader.vue';
+import MissingFieldsHint from '@/components/MissingFieldsHint.vue';
+import { toArtworkImageItems, hasSelectedImages } from '@/utils/artworkImage';
+import { submissionImageUrl } from '@/utils/submissionArtworkImport';
+import { missingLabels, dimensionsOk, priceOk } from '@/utils/missingFields';
 
 export default {
-    mixins: [artistImageInput],
     name: 'ArtworkEditModal',
     components: {
+        ArtworkMultiImageUploader,
+        MissingFieldsHint
     },
     props: {
         show: {
@@ -382,10 +441,11 @@ export default {
     },
     data() {
         return {
+            currentStep: 1,
             categories: [],
             statuses: [],
             storages: [],
-            imagePreview: null,
+            imageItems: [],
             form: {
                 id: null,
                 title: { en: '', th: '' },
@@ -428,8 +488,11 @@ export default {
             }
         },
         show(newVal) {
-            if (newVal && this.artwork) {
-                this.populateForm(this.artwork);
+            if (newVal) {
+                this.currentStep = 1;
+                if (this.artwork) {
+                    this.populateForm(this.artwork);
+                }
             }
         }
     },
@@ -438,6 +501,26 @@ export default {
             userId: 'auth/userId',
             allUsers: 'user/user'
         }),
+        currentLocale() {
+            return (this.$i18n && this.$i18n.locale) ? this.$i18n.locale : 'th';
+        },
+        isEn() {
+            return this.currentLocale === 'en';
+        },
+        isProcessingImage() {
+            return Boolean(this.$refs && this.$refs.multiUploader && this.$refs.multiUploader.processing);
+        },
+        missingFields() {
+            return missingLabels([
+                ['imageBusy', !this.isProcessingImage],
+                ['titleTh', !!(this.form.title.th && this.form.title.th.trim())],
+                ['titleEn', !!(this.form.title.en && this.form.title.en.trim())],
+                ['category', !!this.form.category],
+                ['image', hasSelectedImages(this)],
+                ['size', dimensionsOk(this.form, this.is3D)],
+                ['price', !this.isPriceVisible || priceOk(this.form.price)]
+            ], this.currentLocale);
+        },
         isFormValid() {
             const dimensions = [this.form.width, this.form.height, ...(this.is3D ? [this.form.depth] : [])];
             const basicValid = !this.isProcessingImage && this.form.title.en.trim() !== '' &&
@@ -445,7 +528,7 @@ export default {
                                this.form.artist !== '' && 
                                dimensions.every(value => Number.isFinite(Number(value)) && Number(value) > 0) &&
                                this.form.category !== '' && 
-                               this.imagePreview !== null;
+                               hasSelectedImages(this);
             
             if (this.isPriceVisible) {
                 return basicValid && this.form.price !== '' && Number.isFinite(Number(this.form.price)) && Number(this.form.price) >= 0;
@@ -585,7 +668,7 @@ export default {
                 },
                 image: null
             };
-            this.imagePreview = artwork.image || null;
+            this.imageItems = toArtworkImageItems(artwork, (url, idx) => submissionImageUrl(artwork._id, url, idx));
 
             // Parse size string
             const sizeEn = getVal(artwork.size, 'en') || '';
@@ -655,7 +738,8 @@ export default {
                 price: this.isPriceVisible ? parseFloat(this.form.price) : 0,
                 status: this.form.status,
                 remark: [{ key: 'en', value: this.form.remark.en }, { key: 'th', value: this.form.remark.th }],
-                _image: this.form.image
+                _imageItems: this.imageItems,
+                _image: (this.imageItems.find(item => item && item.file instanceof File) || {}).file || null
             };
 
             this.$emit('save', payload);
@@ -863,25 +947,176 @@ export default {
 }
 
 ::v-deep .modal-content {
+    display: flex;
+    max-height: calc(100vh - 2rem);
+    overflow: hidden;
     border-radius: 20px;
     border: none;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
 ::v-deep .modal-header {
+    flex: 0 0 auto;
     border-bottom: 1px solid #f1f5f9;
-    padding: 1.5rem 2rem;
+    padding: 1.15rem 2rem;
 }
 
 ::v-deep .modal-footer {
+    flex: 0 0 auto;
     border-top: 1px solid #f1f5f9;
-    padding: 1.5rem 2.5rem;
+    padding: 0.85rem 2.5rem;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
 }
 
-.btn-cancel {
-    color: #94a3b8 !important;
-    font-weight: 600;
+::v-deep .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding: 1rem 2rem;
+}
+
+::v-deep .modal-dialog {
+    width: calc(100% - 2rem);
+    max-width: 1100px;
+    min-height: calc(100% - 2rem);
+    margin: 1rem auto;
+}
+
+.wizard-body {
+    min-height: 0;
+}
+
+.wizard-content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(265px, 0.85fr);
+    gap: 2rem;
+    align-items: start;
+}
+
+.wizard-form-column {
+    min-width: 0;
+}
+
+.wizard-image-column {
+    position: sticky;
+    top: 0;
+    min-width: 0;
+    padding: 0.75rem 0 0 2rem;
+    border-left: 1px solid #eee7e4;
+}
+
+.wizard-panel {
+    padding: 0.25rem 0 0;
+}
+
+.step-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #f2e8e5;
+}
+
+.step-heading > span {
+    color: #b7791f;
+    font-family: var(--app-font-family);
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.step-heading h6 {
+    margin: 0;
+    color: #27364a;
     font-size: 1rem;
+    font-weight: 800;
+}
+
+.step-heading p {
+    margin: 0.2rem 0 0;
+    color: #94a3b8;
+    font-size: 0.75rem;
+}
+
+.image-column-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.image-column-heading > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 2.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 10px;
+    background: rgba(140, 21, 21, 0.07);
+    color: #8c1515;
+}
+
+.image-column-heading h6 {
+    margin: 0;
+    color: #27364a;
+    font-size: 0.95rem;
+    font-weight: 800;
+}
+
+.image-column-heading p {
+    margin: 0.2rem 0 0;
+    color: #94a3b8;
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+
+.sale-settings-under-image {
+    margin-top: 1.1rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid #eee7e4;
+}
+
+.sale-settings-under-image .form-group-custom {
+    margin-bottom: 1rem;
+}
+
+.sale-settings-under-image .custom-select-btn,
+.sale-settings-under-image .custom-input-with-prefix ::v-deep .form-control {
+    background-color: #ffffff !important;
+    border-color: #e9e1de !important;
+}
+
+.image-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    margin-top: 0.85rem;
+    color: #7c6f69;
+    font-size: 0.7rem;
+    line-height: 1.45;
+}
+
+.image-tip svg {
+    flex: 0 0 auto;
+    margin-top: 0.1rem;
+    color: #b7791f;
+}
+
+.btn-cancel,
+.btn-back {
+    color: #64748b !important;
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.btn-step-next {
+    min-height: 44px;
+    font-size: 0.9rem;
 }
 
 .btn-save-artwork {
@@ -889,10 +1124,24 @@ export default {
     border-color: #8c1515 !important;
     color: white !important;
     border-radius: 30px !important;
-    padding: 0.8rem 2.5rem !important;
+    padding: 0.75rem 2.2rem !important;
     font-weight: 600 !important;
     font-size: 1rem;
+    min-height: 44px;
     box-shadow: 0 10px 15px -3px rgba(140, 21, 21, 0.2);
+}
+
+@media (max-width: 991.98px) {
+    .wizard-content-grid {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+    }
+    .wizard-image-column {
+        position: static;
+        padding: 1.25rem 0 0;
+        border-top: 1px solid #eee7e4;
+        border-left: 0;
+    }
 }
 
 @media (max-width: 767.98px) {
@@ -900,30 +1149,35 @@ export default {
         width: calc(100% - 1rem);
         margin: 0.5rem auto;
     }
-    ::v-deep .modal-header {
-        padding: 1rem 1.1rem;
+    ::v-deep .modal-header,
+    ::v-deep .modal-footer,
+    ::v-deep .modal-body {
+        padding-left: 1rem;
+        padding-right: 1rem;
     }
     ::v-deep .modal-body {
-        padding: 1rem 1.1rem;
         max-height: calc(100dvh - 160px);
         overflow-y: auto;
     }
-    ::v-deep .modal-footer {
-        padding: 0.75rem 1.1rem;
-    }
     .btn-save-artwork {
-        padding: 0.75rem 1.5rem !important;
+        padding: 0.7rem 1.4rem !important;
     }
 }
 
 @media (max-width: 480px) {
-    ::v-deep .modal-footer > div {
+    .wizard-footer {
         flex-direction: column-reverse;
-        width: 100%;
+        align-items: stretch !important;
         gap: 0.5rem;
     }
+    .wizard-actions {
+        flex-direction: column-reverse;
+        width: 100%;
+    }
     .btn-save-artwork,
-    .btn-cancel {
+    .btn-step-next,
+    .btn-cancel,
+    .btn-back {
         width: 100% !important;
         text-align: center;
         justify-content: center;

@@ -2,6 +2,10 @@ const mongo = require('mongodb');
 const New = require('../controller/new');
 const ResMessage = require("../../Settings/service/message");
 
+const MAX_NEWS_IMAGES = 12;
+
+exports.MAX_NEWS_IMAGES = MAX_NEWS_IMAGES;
+
 exports.onQuery = async function (request, response) {
     try {
         let query = {};
@@ -25,6 +29,9 @@ exports.onQuerys = async function (request, response) {
 
 exports.onCreate = async function (request, response) {
     try {
+        if (Array.isArray(request.body && request.body.images) && request.body.images.length > MAX_NEWS_IMAGES) {
+            return response.status(400).json({ code: '40000', message: `Maximum ${MAX_NEWS_IMAGES} images allowed per news article (including cover).` });
+        }
         const doc = await New.onCreate(request.body);
         return ResMessage.sendResponse(response, 0, 20000, doc);
     } catch (err) {
@@ -43,14 +50,22 @@ exports.onUpload = async function (request, response) {
             imagePaths = [New.getImageUrl(request, request.file.destination, request.file.filename)];
         }
 
+        const existingDoc = await New.onQuery(query);
+        if (!existingDoc) {
+            return ResMessage.sendResponse(response, 0, 40400);
+        }
+        const existingImages = Array.isArray(existingDoc.images) ? existingDoc.images : [];
+        if (existingImages.length + imagePaths.length > MAX_NEWS_IMAGES) {
+            return response.status(400).json({
+                code: '40000',
+                message: `Maximum ${MAX_NEWS_IMAGES} images allowed per news article (including cover).`
+            });
+        }
+
         const newCoverIndexStr = request.body.newCoverIndex;
         if (newCoverIndexStr !== undefined && newCoverIndexStr !== null && newCoverIndexStr !== '') {
             const newCoverIndex = parseInt(newCoverIndexStr, 10);
             if (newCoverIndex >= 0 && newCoverIndex < imagePaths.length) {
-                // Get existing images first
-                const doc = await New.onQuery(query);
-                const existingImages = doc ? (doc.images || []) : [];
-                
                 // Move the cover image to the front of imagePaths
                 const coverImage = imagePaths[newCoverIndex];
                 imagePaths.splice(newCoverIndex, 1);
@@ -74,6 +89,9 @@ exports.onUpload = async function (request, response) {
 
 exports.onUpdate = async function (request, response) {
     try {
+        if (Array.isArray(request.body && request.body.images) && request.body.images.length > MAX_NEWS_IMAGES) {
+            return response.status(400).json({ code: '40000', message: `Maximum ${MAX_NEWS_IMAGES} images allowed per news article (including cover).` });
+        }
         let query = {}
         query._id = new mongo.ObjectId(request.body._id);
 

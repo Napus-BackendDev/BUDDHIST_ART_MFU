@@ -5,7 +5,7 @@
         </CCardHeader>
         <div :class="{ 'pt-3': !title }">
             <CDataTable :items="filteredItems" :fields="fields" class="custom-table mb-0" hover :border="false"
-                :striped="false" :items-per-page="10" :active-page="activePage" @page-change="pageChange">
+                :striped="false" :items-per-page="itemsPerPage" :active-page="activePage" @page-change="pageChange">
 
                 <template #id="{ item }">
                     <td class="text-muted text-sm">{{ item.orderNumber || item._id.substring(item._id.length - 8).toUpperCase() }}</td>
@@ -100,22 +100,7 @@
             </CDataTable>
         </div>
 
-        <CCardFooter
-            class="d-flex justify-content-between align-items-center bg-white border-0 rounded-bottom pagination-footer">
-            <div class="text-muted text-sm" v-if="filteredItems.length > 0">
-                {{ $i18n.locale === 'en' ? 'Showing' : 'แสดง' }} {{ (activePage - 1) * 10 + 1 }} {{ $i18n.locale === 'en' ? 'to' : 'ถึง' }} {{ Math.min(activePage * 10, filteredItems.length) }} {{ $i18n.locale === 'en' ? 'of' : 'จาก' }} {{ filteredItems.length }} {{ $i18n.locale === 'en' ? 'orders' : 'รายการคำสั่งซื้อ' }}
-            </div>
-            <div class="text-muted text-sm" v-else>
-                {{ $i18n.locale === 'en' ? 'Showing 0 orders' : 'แสดง 0 รายการ' }}
-            </div>
-            <CPagination
-                :active-page.sync="activePage"
-                :pages="Math.max(1, Math.ceil(filteredItems.length / 10))"
-                size="sm"
-                align="end"
-                class="mb-0 pill-pagination"
-            />
-        </CCardFooter>
+        <TablePaginationFooter :total="filteredItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="orders" noun-th="รายการคำสั่งซื้อ" />
     </CCard>
 </template>
 
@@ -125,9 +110,11 @@ import { orderDocumentUrl } from '@/utils/orderDocuments'
 import moment from 'moment';
 import * as XLSX from 'xlsx';
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
+import TablePaginationFooter from './TablePaginationFooter.vue';
 
 export default {
     name: 'OrderTable',
+    components: { TablePaginationFooter },
     mixins: [statusBadgeMixin],
     props: {
         readOnly: { type: Boolean, default: false },
@@ -161,6 +148,7 @@ export default {
     data() {
         return {
             activePage: 1,
+            itemsPerPage: 10,
             downloadingItems: []
         }
     },

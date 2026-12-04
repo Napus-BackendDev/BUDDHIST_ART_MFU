@@ -205,17 +205,26 @@ export default {
     margin-right: 10px;
 }
 
+.custom-input-plain {
+    flex: 1 1 0%;
+    min-width: 0;
+    width: 100%;
+}
+
 .custom-input-plain ::v-deep .form-group {
     margin-bottom: 0 !important;
+    width: 100%;
 }
 
 .custom-input-plain ::v-deep .form-control {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
+    outline: none !important;
     padding: 0 !important;
     font-size: 0.9rem;
     height: auto !important;
+    width: 100% !important;
     color: #2c3e50;
 }
 

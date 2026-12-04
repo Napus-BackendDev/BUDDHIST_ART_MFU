@@ -23,6 +23,26 @@ import NewsCreateModal from './components/modal/news/NewsCreateModal.vue';
 import NewsViewModal from './components/modal/news/NewsViewModal.vue';
 import NewsEditModal from './components/modal/news/NewsEditModal.vue';
 import { hasTabPermission } from '@/utils/permissions';
+import { buildNewsUploadBatches } from '@/utils/newsImages';
+
+async function uploadNewsImagesInBatches(store, newsId, images, newCoverIndex = null, onBatchSuccess = null) {
+    const batches = buildNewsUploadBatches(images, newCoverIndex);
+    for (const batch of batches) {
+        const formData = new FormData();
+        formData.append('_id', newsId);
+        if (batch.newCoverIndex !== undefined && batch.newCoverIndex !== null) {
+            formData.append('newCoverIndex', batch.newCoverIndex);
+        }
+        batch.files.forEach(image => {
+            formData.append('images', image);
+        });
+        const res = await store.dispatch('news/upload', formData);
+        const updatedDoc = res && res.data && res.data.data;
+        if (updatedDoc && typeof onBatchSuccess === 'function') {
+            onBatchSuccess(updatedDoc);
+        }
+    }
+}
 
 export default {
     name: 'News',
@@ -72,6 +92,9 @@ export default {
         onAddNews() {
             this.showCreateModal = true;
         },
+        uploadNewsImages(newsId, images, newCoverIndex = null, onBatchSuccess = null) {
+            return uploadNewsImagesInBatches(this.$store, newsId, images, newCoverIndex, onBatchSuccess);
+        },
         async handleSaveNews(newNews) {
             if (this.saving) return;
             this.saving = true;
@@ -85,18 +108,11 @@ export default {
                 
                 createdNews = response.data.data;
 
-                // 2. Upload images if they exist
+                // 2. Upload images if they exist (batched under request size threshold so combined size has no limit)
                 if (newNews._images && newNews._images.length > 0) {
-                    const formData = new FormData();
-                    formData.append('_id', createdNews._id);
-                    if (newNews.newCoverIndex !== undefined && newNews.newCoverIndex !== null) {
-                        formData.append('newCoverIndex', newNews.newCoverIndex);
-                    }
-                    newNews._images.forEach(image => {
-                        formData.append('images', image);
+                    await uploadNewsImagesInBatches(this.$store, createdNews._id, newNews._images, newNews.newCoverIndex, doc => {
+                        createdNews = doc;
                     });
-                    
-                    await this.$store.dispatch('news/upload', formData);
                 }
 
                 this.$store.commit('dialog/showToast', {
@@ -151,16 +167,7 @@ export default {
                 
                 // 2. Upload new images if any
                 if (updatedNews._images && updatedNews._images.length > 0) {
-                    const formData = new FormData();
-                    formData.append('_id', updatedNews._id);
-                    if (updatedNews.newCoverIndex !== undefined && updatedNews.newCoverIndex !== null) {
-                        formData.append('newCoverIndex', updatedNews.newCoverIndex);
-                    }
-                    updatedNews._images.forEach(image => {
-                        formData.append('images', image);
-                    });
-                    
-                    await this.$store.dispatch('news/upload', formData);
+                    await uploadNewsImagesInBatches(this.$store, updatedNews._id, updatedNews._images, updatedNews.newCoverIndex);
                 }
 
                 this.$store.commit('dialog/showToast', {

@@ -88,3 +88,37 @@ test('returns 404 for missing images and rejects invalid artwork identifiers', a
     expect(Submission.findOne).not.toHaveBeenCalled();
     expect(axios.get).not.toHaveBeenCalled();
 });
+
+test.each(['image/jfif', 'image/pjpeg'])('serves remote Drive JFIF images returned as %s', async (contentType) => {
+    const jpegBuffer = await sharp({ create: { width: 20, height: 20, channels: 3, background: '#123456' } }).jpeg().toBuffer();
+    stored(`https://mfudrive.mfu.ac.th/s/${contentType.replace('/', '-')}/download`);
+    axios.get.mockResolvedValue({ status: 200, headers: { 'content-type': contentType }, data: jpegBuffer });
+    const res = await request(app).get(`/image/${id}`).expect(200);
+    expect(res.headers['content-type']).toMatch(/image\/jpeg/);
+    expect((await sharp(res.body).metadata()).format).toBe('jpeg');
+});
+
+test('serves requested secondary angle image when ?index is provided', async () => {
+    Submission.findOne.mockReturnValue({
+        select: () => ({
+            populate: () => ({
+                lean: async () => ({
+                    assignments: [{
+                        artworks: [{
+                            _id: id,
+                            image: 'https://mfudrive.mfu.ac.th/s/angle-0/download',
+                            images: [
+                                'https://mfudrive.mfu.ac.th/s/angle-0/download',
+                                'https://mfudrive.mfu.ac.th/s/angle-1/download'
+                            ],
+                            status: { title: [{ key: 'en', value: 'Approved' }] }
+                        }]
+                    }]
+                })
+            })
+        })
+    });
+    axios.get.mockResolvedValue({ status: 200, headers: { 'content-type': 'image/png' }, data: image });
+    await request(app).get(`/image/${id}?index=1`).expect(200);
+    expect(axios.get.mock.calls[0][0]).toBe('https://mfudrive.mfu.ac.th/s/angle-1/download');
+});

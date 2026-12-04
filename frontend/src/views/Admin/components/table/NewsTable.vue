@@ -59,7 +59,7 @@
                     </CDataTable>
                 </div>
 
-                <TablePaginationFooter :total="filteredItems.length" :active-page.sync="currentPage" :items-per-page.sync="itemsPerPage" :show-page-size="false" noun-en="news articles" noun-th="ข่าวสาร" />
+                <TablePaginationFooter :total="filteredItems.length" :active-page.sync="currentPage" :items-per-page.sync="itemsPerPage" noun-en="news articles" noun-th="ข่าวสาร" />
             </CCard>
 
             <!-- Image Zoom Modal -->

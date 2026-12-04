@@ -26,13 +26,11 @@
                 <CIcon name="cil-user" class="filter-icon-small" />
               </CButton>
             </template>
-            <div class="w-100 shadow-sm border-0 mt-1">
-              <CDropdownItem @click="updateFilter('role', 'All Roles')">{{ $i18n.locale === 'en' ? 'All Roles' : 'บทบาททั้งหมด' }}</CDropdownItem>
-              <CDropdownItem v-for="r in roles" :key="r._id || r.nameEn" @click="updateFilter('role', r.nameEn || r.name)">
-                {{ r.name }}
-              </CDropdownItem>
-              <CDropdownItem v-if="roles.length === 0" disabled class="small text-muted">{{ $i18n.locale === 'en' ? 'No Roles Available' : 'ไม่มีบทบาท' }}</CDropdownItem>
-            </div>
+            <CDropdownItem @click="updateFilter('role', 'All Roles')">{{ $i18n.locale === 'en' ? 'All Roles' : 'บทบาททั้งหมด' }}</CDropdownItem>
+            <CDropdownItem v-for="r in roles" :key="r._id || r.nameEn" @click="updateFilter('role', r.nameEn || r.name)">
+              {{ r.name }}
+            </CDropdownItem>
+            <CDropdownItem v-if="roles.length === 0" disabled class="small text-muted">{{ $i18n.locale === 'en' ? 'No Roles Available' : 'ไม่มีบทบาท' }}</CDropdownItem>
           </CDropdown>
         </CCol>
 
@@ -46,16 +44,14 @@
                 <CIcon name="cil-filter" class="filter-icon-small" />
               </CButton>
             </template>
-            <div class="w-100 shadow-sm border-0 mt-1">
-              <CDropdownItem @click="updateFilter('status', 'All Status')">{{ $i18n.locale === 'en' ? 'All Status' : 'สถานะทั้งหมด' }}</CDropdownItem>
-              <CDropdownItem v-for="s in statuses" :key="s._id || s.nameEn" @click="updateFilter('status', s.nameEn || s.name)">
-                {{ s.name }}
-              </CDropdownItem>
-              <CDropdownItem @click="updateFilter('status', 'Active')">
-                {{ $i18n.locale === 'en' ? 'Active (General Account)' : 'ใช้งานอยู่ (บัญชีทั่วไป)' }}
-              </CDropdownItem>
-              <CDropdownItem v-if="statuses.length === 0" disabled class="small text-muted">{{ $i18n.locale === 'en' ? 'No Status Available' : 'ไม่มีสถานะ' }}</CDropdownItem>
-            </div>
+            <CDropdownItem @click="updateFilter('status', 'All Status')">{{ $i18n.locale === 'en' ? 'All Status' : 'สถานะทั้งหมด' }}</CDropdownItem>
+            <CDropdownItem v-for="s in statuses" :key="s._id || s.nameEn" @click="updateFilter('status', s.nameEn || s.name)">
+              {{ s.name }}
+            </CDropdownItem>
+            <CDropdownItem @click="updateFilter('status', 'Active')">
+              {{ $i18n.locale === 'en' ? 'Active (General Account)' : 'ใช้งานอยู่ (บัญชีทั่วไป)' }}
+            </CDropdownItem>
+            <CDropdownItem v-if="statuses.length === 0" disabled class="small text-muted">{{ $i18n.locale === 'en' ? 'No Status Available' : 'ไม่มีสถานะ' }}</CDropdownItem>
           </CDropdown>
         </CCol>
 
@@ -69,10 +65,8 @@
                 <CIcon name="cil-filter" class="filter-icon-small" />
               </CButton>
             </template>
-            <div class="w-100 shadow-sm border-0 mt-1">
-              <CDropdownItem @click="updateFilter('course', 'All Courses')">{{ $i18n.locale === 'en' ? 'All Courses' : 'ทุกหลักสูตร' }}</CDropdownItem>
-              <CDropdownItem v-for="c in courses" :key="c.value" @click="updateFilter('course', c.value)">{{ $i18n.locale === 'en' ? c.en : c.th }}</CDropdownItem>
-            </div>
+            <CDropdownItem @click="updateFilter('course', 'All Courses')">{{ $i18n.locale === 'en' ? 'All Courses' : 'ทุกหลักสูตร' }}</CDropdownItem>
+            <CDropdownItem v-for="c in courses" :key="c.value" @click="updateFilter('course', c.value)">{{ $i18n.locale === 'en' ? c.en : c.th }}</CDropdownItem>
           </CDropdown>
         </CCol>
       </CRow>
@@ -208,11 +202,14 @@ export default {
 }
 
 .custom-input-plain {
-  flex-grow: 1;
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 100%;
 }
 
 ::v-deep .custom-input-plain .form-group {
   margin-bottom: 0 !important;
+  width: 100%;
 }
 
 ::v-deep .custom-input-plain .form-control {
@@ -220,9 +217,11 @@ export default {
   background: transparent !important;
   padding: 0 !important;
   height: auto !important;
+  width: 100% !important;
   font-size: 0.9rem;
   color: #2c3e50;
   box-shadow: none !important;
+  outline: none !important;
 }
 
 .filter-select-btn {
@@ -288,14 +287,24 @@ export default {
 }
 
 ::v-deep .dropdown-menu {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
   border-radius: 10px !important;
   border: 1px solid #eef0f3 !important;
-  box-shadow: 0 8px 24px rgba(149, 157, 165, 0.2) !important;
-  padding: 8px !important;
-  min-width: 180px !important;
-  z-index: 1000 !important; /* Above table, below modals */
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12) !important;
+  padding: 6px !important;
+  margin-top: 6px !important;
+  max-height: 136px !important;
+  overflow-y: auto !important;
+  z-index: 1050 !important; /* Above table, below modals */
   transform: none !important; /* Prevent CoreUI from shifting it weirdly */
   top: 100% !important;
   left: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  inset: auto !important;
 }
 </style>

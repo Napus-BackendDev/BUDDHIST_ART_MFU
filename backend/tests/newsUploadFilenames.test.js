@@ -13,7 +13,7 @@ const filename = (storage, request, originalname) => {
 let storage;
 beforeEach(() => {
   multer.diskStorage.mockClear();
-  uploadImage('news', 'images', true, 10);
+  uploadImage('news', 'images', true, 12);
   storage = multer.diskStorage.mock.calls[0][0];
 });
 test('independent uploads to the same news folder never reuse their image URL', () => {

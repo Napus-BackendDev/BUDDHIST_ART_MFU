@@ -344,11 +344,14 @@ This assignment has ${submitted} submitted artwork(s). They will be removed from
 
 /* Styles for the CInput to strip borders */
 .custom-search-cinput {
-    flex-grow: 1;
+    flex: 1 1 0%;
+    min-width: 0;
+    width: 100%;
 }
 
 ::v-deep .custom-search-cinput .form-group {
     margin-bottom: 0 !important;
+    width: 100%;
 }
 
 ::v-deep .custom-search-cinput .form-control {

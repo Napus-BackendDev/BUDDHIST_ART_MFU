@@ -25,8 +25,6 @@
         </template>
 
         <div class="wizard-body px-3 py-2">
-            <div v-if="imageError" role="alert" class="alert alert-danger">{{ imageError }}</div>
-            <p v-if="isProcessingImage" role="status" class="text-muted">{{ $i18n.locale === 'en' ? 'Processing image...' : 'กำลังประมวลผลรูปภาพ...' }}</p>
             <div class="wizard-content-grid">
                 <div class="wizard-form-column">
                     <div class="wizard-panel">
@@ -126,15 +124,13 @@
                                     <CIcon name="cil-chevron-bottom" class="dropdown-icon" />
                                 </CButton>
                             </template>
-                            <div class="w-100 border-0 shadow-lg mt-2">
-                                <CDropdownItem 
-                                    v-for="cat in categories" 
-                                    :key="cat._id" 
-                                    @click="handleCategorySelect(cat._id)"
-                                >
-                                    {{ getName($i18n.locale, cat) }}
-                                </CDropdownItem>
-                            </div>
+                            <CDropdownItem 
+                                v-for="cat in categories" 
+                                :key="cat._id" 
+                                @click="handleCategorySelect(cat._id)"
+                            >
+                                {{ getName($i18n.locale, cat) }}
+                            </CDropdownItem>
                         </CDropdown>
                     </div>
                 </CCol>
@@ -215,11 +211,9 @@
                                             <CIcon name="cil-chevron-bottom" class="dropdown-icon ml-1" />
                                         </CButton>
                                     </template>
-                                    <div class="border-0 shadow-lg mt-2">
-                                        <CDropdownItem v-for="u in unitOptions" :key="u.en" @click="form.unit = u.en">
-                                            {{ u.en }} ({{ u.th }})
-                                        </CDropdownItem>
-                                    </div>
+                                    <CDropdownItem v-for="u in unitOptions" :key="u.en" @click="form.unit = u.en">
+                                        {{ u.en }} ({{ u.th }})
+                                    </CDropdownItem>
                                 </CDropdown>
                             </div>
                         </div>
@@ -307,15 +301,13 @@
                                     <CIcon name="cil-filter" class="dropdown-icon" />
                                 </CButton>
                             </template>
-                            <div class="w-100 border-0 shadow-lg mt-2">
-                                <CDropdownItem 
-                                    v-for="status in saleStatuses" 
-                                    :key="status._id" 
-                                    @click="handleSaleStatusSelect(status._id)"
-                                >
-                                    {{ getName($i18n.locale, status) }}
-                                </CDropdownItem>
-                            </div>
+                            <CDropdownItem 
+                                v-for="status in saleStatuses" 
+                                :key="status._id" 
+                                @click="handleSaleStatusSelect(status._id)"
+                            >
+                                {{ getName($i18n.locale, status) }}
+                            </CDropdownItem>
                         </CDropdown>
                     </div>
                 </CCol>
@@ -348,15 +340,13 @@
                                             <CIcon name="cil-chevron-bottom" class="dropdown-icon" />
                                         </CButton>
                                     </template>
-                                    <div class="w-100 border-0 shadow-lg mt-2">
-                                        <CDropdownItem
-                                            v-for="storage in storages"
-                                            :key="storage._id"
-                                            @click="handleStorageSelect(storage._id)"
-                                        >
-                                            {{ getName($i18n.locale, storage) || getName('en', storage) }}
-                                        </CDropdownItem>
-                                    </div>
+                                    <CDropdownItem
+                                        v-for="storage in storages"
+                                        :key="storage._id"
+                                        @click="handleStorageSelect(storage._id)"
+                                    >
+                                        {{ getName($i18n.locale, storage) || getName('en', storage) }}
+                                    </CDropdownItem>
                                 </CDropdown>
                             </div>
                         </CCol>
@@ -372,50 +362,17 @@
                         </CCol>
                     </CRow>
 
-            <!-- Row 7: Artwork Image -->
+            <!-- Row 7: Artwork Images -->
                     <div class="image-upload-block">
             <CRow>
                 <CCol md="12">
                     <div class="form-group-custom">
-                        <label class="form-label">{{ $i18n.locale === 'en' ? 'Artwork Image' : 'ภาพผลงานศิลปะ' }}</label>
-                        <div class="file-upload-container" :class="{ 'has-image': imagePreview }">
-                            <input 
-                                type="file" 
-                                id="artwork-image-upload" 
-                                @change="handleFileUpload" 
-                                accept="image/png,image/jpeg"
-                                :disabled="isProcessingImage"
-                                class="file-input-hidden"
-                            />
-                            <label for="artwork-image-upload" class="file-upload-label w-100">
-                                <template v-if="!imagePreview">
-                                    <div class="upload-placeholder py-4 text-center">
-                                        <CIcon name="cil-cloud-upload" size="xl" class="text-blue mb-2" />
-                                        <div class="font-weight-bold">{{ $i18n.locale === 'en' ? 'Click to upload image' : 'คลิกเพื่ออัปโหลดรูปภาพ' }}</div>
-                                        <div class="text-muted small">{{ $i18n.locale === 'en' ? 'PNG, JPG or JPEG (Max 5MB)' : 'ไฟล์ PNG, JPG หรือ JPEG (ไม่เกิน 5MB)' }}</div>
-                                    </div>
-                                </template>
-                                <template v-else>
-                                    <div class="preview-container position-relative">
-                                        <img :src="imagePreview" class="upload-preview" />
-                                        <div class="preview-overlay">
-                                            <div class="overlay-content">
-                                                <CIcon name="cil-pencil" class="mr-2" /> {{ $i18n.locale === 'en' ? 'Change Image' : 'เปลี่ยนรูปภาพ' }}
-                                            </div>
-                                        </div>
-                                        <!-- Remove Button -->
-                                        <button 
-                                            type="button" 
-                                            class="btn-remove-image shadow-sm" 
-                                            @click.stop.prevent="removeImage"
-                                            :title="$i18n.locale === 'en' ? 'Remove image' : 'ลบรูปภาพ'"
-                                        >
-                                            <CIcon name="cil-trash" size="sm" />
-                                        </button>
-                                    </div>
-                                </template>
-                            </label>
-                        </div>
+                        <label class="form-label">{{ $i18n.locale === 'en' ? 'Artwork Images (up to 5)' : 'ภาพผลงานศิลปะ (สูงสุด 5 รูป)' }}</label>
+                        <ArtworkMultiImageUploader
+                            ref="multiUploader"
+                            v-model="imageItems"
+                            input-id="admin-artwork-create-multi-upload"
+                        />
                     </div>
                 </CCol>
             </CRow>
@@ -471,12 +428,14 @@
 
 <script>
 import { mapGetters } from 'vuex';
+import ArtworkMultiImageUploader from '@/components/ArtworkMultiImageUploader.vue';
+import { hasSelectedImages } from '@/utils/artworkImage';
 import MissingFieldsHint from '@/components/MissingFieldsHint.vue';
 import { missingLabels, dimensionsOk, priceOk } from '@/utils/missingFields';
 
 export default {
     name: 'ArtworkCreateModal',
-    components: { MissingFieldsHint },
+    components: { MissingFieldsHint, ArtworkMultiImageUploader },
     props: {
         show: {
             type: Boolean,
@@ -493,9 +452,7 @@ export default {
             categories: [],
             storages: [],
             statuses: [],
-            imagePreview: null,
-            imageError: '',
-            isProcessingImage: false,
+            imageItems: [],
             artistSearchQuery: '',
             showArtistDropdown: false,
             form: {
@@ -542,6 +499,9 @@ export default {
                    this.form.category !== '' &&
                    dimensionsValid;
         },
+        isProcessingImage() {
+            return Boolean(this.$refs && this.$refs.multiUploader && this.$refs.multiUploader.processing);
+        },
         missingFields() {
             const stepOne = [
                 ['titleTh', this.form.title.th.trim() !== ''],
@@ -556,7 +516,7 @@ export default {
                 ['artist', this.form.artist !== ''],
                 ['size', dimensionsOk(this.form, this.is3D)],
                 ['price', priceOk(this.form.price)],
-                ['image', this.imagePreview !== null],
+                ['image', hasSelectedImages(this)],
                 ['storageDetail', !this.isUniversityStorageSelected || this.form.storageDetail.trim() !== '']
             ], this.$i18n.locale);
         },
@@ -567,7 +527,7 @@ export default {
             return !this.isProcessingImage && (this.form.title.en.trim() !== '' || this.form.title.th.trim() !== '') &&
                    this.form.artist !== '' &&
                    dimensionsValid && priceValid &&
-                   this.imagePreview !== null &&
+                   hasSelectedImages(this) &&
                    (!this.isUniversityStorageSelected || this.form.storageDetail.trim() !== '');
         },
         filteredArtists() {
@@ -671,93 +631,6 @@ export default {
                 console.error('Error fetching initial data:', error);
             }
         },
-        async handleFileUpload(event) {
-            const file = event.target.files[0];
-            if (!file || this.isProcessingImage) return;
-            this.imageError = '';
-            if (!/^image\/(png|jpeg|jpg)$/.test(file.type || '')) {
-                this.imageError = this.$i18n.locale === 'en' ? 'Only PNG or JPG images are supported.' : 'รองรับเฉพาะภาพ PNG หรือ JPG';
-            } else if (file.size > 5 * 1024 * 1024) {
-                this.imageError = this.$i18n.locale === 'en' ? 'Image size must not exceed 5MB.' : 'ขนาดรูปภาพต้องไม่เกิน 5MB';
-            }
-            if (this.imageError) { event.target.value = ''; return; }
-            this.isProcessingImage = true;
-            try {
-                const compressedFile = await this.compressImage(file);
-                const preview = URL.createObjectURL(compressedFile);
-                if (this.imagePreview && this.imagePreview.startsWith('blob:')) URL.revokeObjectURL(this.imagePreview);
-                this.form.image = compressedFile;
-                this.imagePreview = preview;
-            } catch (error) {
-                this.imageError = this.$i18n.locale === 'en' ? 'Cannot read this image. Please choose another file.' : 'ไม่สามารถอ่านรูปภาพนี้ได้ กรุณาเลือกไฟล์อื่น';
-            } finally {
-                this.isProcessingImage = false;
-                event.target.value = '';
-            }
-        },
-        compressImage(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = (event) => {
-                    const img = new Image();
-                    img.src = event.target.result;
-                    img.onload = () => {
-                        const canvas = document.createElement('canvas');
-                        let width = img.width;
-                        let height = img.height;
-
-                        // Max resolution 2048px
-                        const maxDim = 2048;
-                        if (width > maxDim || height > maxDim) {
-                            if (width > height) {
-                                height = Math.round((height * maxDim) / width);
-                                width = maxDim;
-                            } else {
-                                width = Math.round((width * maxDim) / height);
-                                height = maxDim;
-                            }
-                        }
-
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-
-                        // Compression quality logic
-                        let quality = 0.9;
-                        const mimeType = 'image/jpeg';
-                        
-                        const getBlob = (q) => {
-                            return new Promise((res) => {
-                                canvas.toBlob((blob) => {
-                                    res(blob);
-                                }, mimeType, q);
-                            });
-                        };
-
-                        // Recursive check for size < 3MB
-                        const checkAndResolve = async (q) => {
-                            const blob = await getBlob(q);
-                            if (blob.size > 3 * 1024 * 1024 && q > 0.1) {
-                                return checkAndResolve(q - 0.1);
-                            } else {
-                                // Convert blob back to file
-                                const compressedFile = new File([blob], file.name, {
-                                    type: mimeType,
-                                    lastModified: Date.now()
-                                });
-                                resolve(compressedFile);
-                            }
-                        };
-
-                        checkAndResolve(quality);
-                    };
-                    img.onerror = reject;
-                };
-                reader.onerror = reject;
-            });
-        },
         handleArtistSearch() {
             this.showArtistDropdown = true;
             // Clear current artist ID if searching again, or keep it until selection
@@ -850,14 +723,14 @@ export default {
                 storage: this.form.storage || null,
                 storageDetail: this.isUniversityStorageSelected ? this.form.storageDetail.trim() : '',
                 remark: [{ key: 'en', value: this.form.remark.en }, { key: 'th', value: this.form.remark.th }],
-                _image: this.form.image
+                _imageItems: this.imageItems,
+                _image: (this.imageItems.find(item => item && item.file instanceof File) || {}).file || null
             };
 
             this.$emit('save', payload);
             this.resetForm();
         },
         resetForm() {
-            this.imageError = '';
             const defaultSale = this.saleStatuses.find(s => this.getName('en', s) === 'Available');
             const defaultApproval = this.approvalStatuses.find(s => this.getName('en', s) === 'Pending');
 
@@ -881,20 +754,10 @@ export default {
                 remark: { en: '', th: '' },
                 image: null
             };
-            this.imagePreview = null;
+            this.imageItems = [];
             this.artistSearchQuery = '';
             this.showArtistDropdown = false;
             this.currentStep = 1;
-        },
-        removeImage() {
-            if (this.imagePreview && this.imagePreview.startsWith('blob:')) {
-                URL.revokeObjectURL(this.imagePreview);
-            }
-            this.form.image = null;
-            this.imagePreview = null;
-            // Clear the file input so the same file can be selected again
-            const input = document.getElementById('artwork-image-upload');
-            if (input) input.value = '';
         },
         formatPrice(value) {
             if (!value) return '0.00';
@@ -1122,7 +985,7 @@ export default {
     z-index: 1000;
     border-radius: 12px;
     margin-top: 5px;
-    max-height: 200px;
+    max-height: 136px;
     overflow-y: auto;
     border: 1px solid #f1f5f9;
 }

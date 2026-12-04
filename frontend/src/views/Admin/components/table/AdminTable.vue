@@ -37,7 +37,14 @@
                 <template #title="{ item }">
                     <td>
                         <div class="font-weight-bold text-dark">{{ getName($i18n.locale, item) || getName('en', item) }}</div>
-                        <div class="text-muted small mt-1" v-if="item.artworkCode">{{ item.artworkCode }}</div>
+                        <div class="d-flex flex-wrap align-items-center mt-1" style="gap: 6px;">
+                            <span v-if="item.artworkCode" class="text-muted small">{{ item.artworkCode }}</span>
+                            <span :class="['source-pill-admin', item.submissionArtworkId ? 'is-submission' : 'is-independent']">
+                                {{ item.submissionArtworkId
+                                    ? ($i18n.locale === 'en' ? `Submission${item.courseLevel && item.courseLevel !== '00' ? ' #' + item.courseLevel : ''}` : `งานส่งรายวิชา${item.courseLevel && item.courseLevel !== '00' ? ' รุ่น ' + item.courseLevel : ''}`)
+                                    : ($i18n.locale === 'en' ? 'Independent' : 'ผลงานอิสระ') }}
+                            </span>
+                        </div>
                     </td>
                 </template>
                 <template #artist="{ item }">
@@ -154,7 +161,7 @@
             </CDataTable>
         </div>
 
-        <TablePaginationFooter :total="filteredItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" :show-page-size="false" noun-en="artworks" noun-th="ผลงาน" />
+        <TablePaginationFooter :total="filteredItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="artworks" noun-th="ผลงาน" />
     </CCard>
 
         <!-- Artwork Image Viewer: same immersive style as public artwork detail -->
@@ -607,6 +614,24 @@ export default {
 .storage-edit-btn { flex:0 0 30px; width:30px; height:30px; border:1px solid #dfd6d1; border-radius:8px; color:#8f2419; background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s ease; }
 .storage-edit-btn:hover { background:#f9efec; border-color:#8f2419; box-shadow:0 4px 10px rgba(143,36,25,0.12); }
 .storage-edit-btn:focus-visible { outline:3px solid rgba(143,36,25,0.25); outline-offset:2px; }
+.source-pill-admin {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.source-pill-admin.is-submission {
+    background: #fbf7ec;
+    color: #8a6412;
+    border: 1px solid rgba(168, 139, 56, 0.35);
+}
+.source-pill-admin.is-independent {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }

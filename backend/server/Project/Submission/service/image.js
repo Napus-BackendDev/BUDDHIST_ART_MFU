@@ -37,7 +37,7 @@ async function download(value) {
             url = allowedUrl(new URL(response.headers.location, url).href);
             continue;
         }
-        if (response.status !== 200 || !/^image\/(jpeg|png|webp|gif)\b/i.test(response.headers['content-type'] || '')) {
+        if (response.status !== 200 || !/^image\/(jpeg|pjpeg|jfif|png|webp|gif)\b/i.test(response.headers['content-type'] || '')) {
             throw new Error(`Image provider returned HTTP ${response.status} with content-type: ${response.headers['content-type']}`);
         }
         const input = Buffer.from(response.data);
@@ -92,13 +92,18 @@ exports.onImage = async (req, res) => {
         const access = require('../../../../middleware/submissionAccessMiddleware');
         const { STATUS_CODES, hasCode } = require('../../Settings/statusCodes');
         const document = await Submission.findOne({ 'assignments.artworks._id': id })
-            .select('artist assignments.artworks._id assignments.artworks.image assignments.artworks.status')
+            .select('artist assignments.artworks._id assignments.artworks.image assignments.artworks.images assignments.artworks.status')
             .populate('assignments.artworks.status').lean();
         const artwork = document?.assignments?.flatMap(a => a.artworks || []).find(a => String(a._id) === id);
-        if (!artwork?.image) return res.sendStatus(404);
+        const index = Math.max(0, Math.min(4, Number.parseInt(req.query.index, 10) || 0));
+        const sources = Array.isArray(artwork?.images) && artwork.images.length
+            ? artwork.images.filter(Boolean)
+            : (artwork?.image ? [artwork.image] : []);
+        const source = sources[index] || artwork?.image;
+        if (!source) return res.sendStatus(404);
         const published = hasCode(artwork.status, STATUS_CODES.APPROVED);
         if (!published && !access.canReadSubmissions(req) && !access.isMember(req, document)) return res.sendStatus(404);
-        const buffer = await cachedImage(artwork.image);
+        const buffer = await cachedImage(source);
         res.set('Cache-Control', published ? 'public, max-age=3600' : 'private, no-store');
         res.set('X-Content-Type-Options', 'nosniff');
         return res.type('jpeg').send(buffer);

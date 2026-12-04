@@ -49,11 +49,9 @@
                                     <CIcon name="cil-chevron-bottom" class="dropdown-icon" />
                                 </CButton>
                             </template>
-                            <div class="w-100 shadow-sm border-0 mt-1">
-                                <CDropdownItem v-for="r in roleOptions" :key="r._id" @click="handleRoleSelect(r)">
-                                    {{ r.name }}
-                                </CDropdownItem>
-                            </div>
+                            <CDropdownItem v-for="r in roleOptions" :key="r._id" @click="handleRoleSelect(r)">
+                                {{ r.name }}
+                            </CDropdownItem>
                         </CDropdown>
                     </div>
                 </CCol>
@@ -74,14 +72,12 @@
                                     <CIcon name="cil-chevron-bottom" class="dropdown-icon" />
                                 </CButton>
                             </template>
-                            <div class="w-100 shadow-sm border-0 mt-1">
-                                <CDropdownItem v-for="s in statuses" :key="s._id" @click="handleStatusSelect(s)">
-                                    <div class="d-flex align-items-center">
-                                        <div :class="['status-dot mr-2', getStatusDotClass(s.nameEn)]"></div>
-                                        {{ s.name }}
-                                    </div>
-                                </CDropdownItem>
-                            </div>
+                            <CDropdownItem v-for="s in statuses" :key="s._id" @click="handleStatusSelect(s)">
+                                <div class="d-flex align-items-center">
+                                    <div :class="['status-dot mr-2', getStatusDotClass(s.nameEn)]"></div>
+                                    {{ s.name }}
+                                </div>
+                            </CDropdownItem>
                         </CDropdown>
                     </div>
                 </CCol>

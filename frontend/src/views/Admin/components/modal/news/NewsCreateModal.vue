@@ -66,7 +66,7 @@
                                 type="file" 
                                 id="news-images-upload" 
                                 @change="handleMultipleFileUpload" 
-                                accept="image/*"
+                                accept="image/*,.jfif"
                                 multiple
                                 class="file-input-hidden"
                             />
@@ -74,9 +74,15 @@
                                 <div class="upload-placeholder py-4 text-center">
                                     <CIcon name="cil-cloud-upload" size="xl" class="text-blue mb-2" />
                                     <div class="font-weight-bold">{{ $i18n.locale === 'en' ? 'Click to upload multiple images' : 'คลิกเพื่ออัปโหลดรูปภาพหลายรูป' }}</div>
-                                    <div class="text-muted small">{{ $i18n.locale === 'en' ? 'PNG, JPG or JPEG (Max 10 files)' : 'PNG, JPG หรือ JPEG (สูงสุด 10 ไฟล์)' }}</div>
+                                    <div class="text-muted small">
+                                        {{ $i18n.locale === 'en' ? 'PNG, JPG, JFIF, GIF or WEBP (Max 12 images including cover)' : 'PNG, JPG, JFIF, GIF หรือ WEBP (สูงสุด 12 รูป รวมภาพหน้าปก)' }}
+                                        ({{ form.images.length }}/{{ maxImages }})
+                                    </div>
                                 </div>
                             </label>
+                            <div v-if="imageLimitWarning" class="alert alert-warning py-2 px-3 small mb-3" role="status">
+                                {{ imageLimitWarning }}
+                            </div>
 
                             <div v-if="imagePreviews.length > 0" class="previews-grid">
                                 <div 
@@ -138,6 +144,7 @@
 import { quillEditor } from 'vue-quill-editor'
 import 'quill/dist/quill.snow.css'
 import NewsPreviewPanel from './NewsPreviewPanel.vue'
+import { MAX_NEWS_IMAGES, takeAllowedNewsFiles } from '@/utils/newsImages'
 
 export default {
     name: 'NewsCreateModal',
@@ -158,6 +165,8 @@ export default {
     data() {
         return {
             previewing: false,
+            maxImages: MAX_NEWS_IMAGES,
+            imageLimitWarning: '',
             imagePreviews: [],
             coverIndex: 0,
             form: {
@@ -201,13 +210,19 @@ export default {
             return 'N/A';
         },
         handleMultipleFileUpload(event) {
-            const files = Array.from(event.target.files);
+            const rawFiles = Array.from(event.target.files || []);
             event.target.value = '';
-            if (files.length === 0) return;
+            if (rawFiles.length === 0) return;
 
-            files.forEach(file => {
-                if (!file.type.match('image.*')) return;
-                
+            const { accepted, rejectedCount } = takeAllowedNewsFiles(rawFiles, 0, this.form.images.length, MAX_NEWS_IMAGES);
+            if ('imageLimitWarning' in this) {
+                const isEn = this.$i18n && this.$i18n.locale === 'en';
+                this.imageLimitWarning = rejectedCount > 0
+                    ? (isEn ? `Maximum ${MAX_NEWS_IMAGES} images allowed (including cover). Extra files were ignored.` : `อัปโหลดได้สูงสุด ${MAX_NEWS_IMAGES} รูป (รวมภาพหน้าปก) รูปที่เกินถูกข้ามแล้ว`)
+                    : '';
+            }
+
+            accepted.forEach(file => {
                 this.form.images.push(file);
                 const reader = new FileReader();
                 reader.onload = (e) => {
@@ -219,6 +234,7 @@ export default {
         removeImage(index) {
             this.form.images.splice(index, 1);
             this.imagePreviews.splice(index, 1);
+            this.imageLimitWarning = '';
             if (this.coverIndex === index) {
                 this.coverIndex = 0;
             } else if (this.coverIndex > index) {
@@ -254,6 +270,7 @@ export default {
                 images: []
             };
             this.imagePreviews = [];
+            this.imageLimitWarning = '';
             this.coverIndex = 0;
         }
     }

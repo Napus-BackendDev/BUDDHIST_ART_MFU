@@ -1,5 +1,5 @@
 <template>
-    <div class="student-showcase-section py-5 bg-white border-bottom">
+    <div class="student-showcase-section py-5">
         <CContainer>
             <div class="d-flex flex-column flex-md-row align-items-md-end justify-content-between mb-5">
                 <div class="text-left mb-3 mb-md-0">
@@ -105,7 +105,10 @@ export default {
                 return ['Approved', 'Success', 'Reserved'].includes(this.getStatusLabel(art)) && !isArtworkArchived(art, this.getName);
             });
 
-            let result = [];
+            if (approved.length === 0) return [];
+
+            // Daily seeded fair shuffle across all approved artworks without view-count ranking bias
+            const learnerPool = approved.filter(isLearnerArtwork);
             const sortedSubmissions = [...this.submissions].sort((a, b) => {
                 return (getArtworkCohortRank(b) - getArtworkCohortRank(a)) || (getArtworkTimestamp(b) - getArtworkTimestamp(a));
             });
@@ -115,28 +118,12 @@ export default {
                 return approved.some(art => art.submissionArtworkId && ids.includes(art.submissionArtworkId.toString()));
             });
 
-            if (matchedSub) {
-                const targetRank = getArtworkCohortRank(matchedSub);
-                const cohortIds = new Set();
-                sortedSubmissions
-                    .filter(sub => getArtworkCohortRank(sub) === targetRank)
-                    .forEach(sub => collectSubmissionArtworkIds(sub).forEach(id => cohortIds.add(id)));
-                result = approved.filter(art => art.submissionArtworkId && cohortIds.has(art.submissionArtworkId.toString()));
-            }
-
-            if (result.length === 0) {
-                const learnerWorks = approved.filter(isLearnerArtwork);
-                const rankedWorks = learnerWorks.filter(art => getArtworkCohortLevel(art));
-                if (rankedWorks.length > 0) {
-                    const topRank = Math.max(...rankedWorks.map(getArtworkCohortRank));
-                    result = rankedWorks.filter(art => getArtworkCohortRank(art) === topRank);
-                } else {
-                    result = learnerWorks;
-                }
-            }
+            const priorityPool = learnerPool.length >= 6
+                ? learnerPool
+                : (matchedSub && getArtworkCohortLevel(approved[0]) ? approved : approved);
 
             return prioritizePurchasableWithShuffle(
-                result,
+                priorityPool,
                 this.getName,
                 `${this.visitSeed || 'default'}:showcase`
             ).slice(0, 12);
@@ -179,22 +166,6 @@ export default {
 </script>
 
 <style scoped>
-.section-title-home {
-    position: relative;
-    padding-left: 20px;
-}
-
-.section-title-home::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 8px;
-    bottom: 8px;
-    width: 6px;
-    background: #612721;
-    border-radius: 10px;
-}
-
 .lead-sub {
     font-size: 1.05rem;
 }
@@ -214,5 +185,6 @@ export default {
 
 .student-showcase-section {
     padding: 80px 0;
+    background-color: #FAF9F6;
 }
 </style>

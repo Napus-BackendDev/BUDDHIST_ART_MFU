@@ -53,6 +53,12 @@ const ServerModule = {
                 .then((response) => {
                     return response.data;
                 });
+        },
+        uploadCover({ commit }, data) {
+            return Service.user('upload-cover', data, {})
+                .then((response) => {
+                    return response.data;
+                });
         }
     },
 

@@ -313,6 +313,14 @@
                     </button>
                 </div>
                 <div class="wizard-actions d-flex align-items-center">
+                    <CButton
+                        v-if="canEdit && artwork"
+                        color="primary"
+                        class="mr-2"
+                        @click="$emit('edit', artwork)"
+                    >
+                        {{ $i18n.locale === 'en' ? 'Edit Artwork' : 'แก้ไขผลงาน' }}
+                    </CButton>
                     <CButton 
                         color="secondary" 
                         variant="ghost"
@@ -338,6 +346,10 @@ export default {
         artwork: {
             type: Object,
             default: () => null
+        },
+        canEdit: {
+            type: Boolean,
+            default: false
         }
     },
     data() {
