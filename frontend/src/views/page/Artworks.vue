@@ -4,8 +4,8 @@
         <SectionHeaderArtworks
             :variant="archiveMode ? 'archive' : 'artworks'"
             :badge="archiveMode ? ($i18n.locale === 'en' ? 'BUDDHIST ART ARCHIVE' : 'คลังผลงานย้อนหลัง') : 'BUDDHIST ART SPACE'"
-            :title-lead="archiveMode ? ($i18n.locale === 'en' ? 'Art' : 'คลังผลงาน') : ($i18n.locale === 'en' ? 'Artwork' : 'ผลงาน')"
-            :title-highlight="archiveMode ? ($i18n.locale === 'en' ? 'Archive' : 'Art Archive') : ($i18n.locale === 'en' ? 'Collection' : 'ศิลปะ')"
+            :title-lead="archiveMode ? ($i18n.locale === 'en' ? 'Program' : 'คลังข้อมูลผลงานของหลักสูตร') : ($i18n.locale === 'en' ? 'Artwork' : 'ผลงาน')"
+            :title-highlight="archiveMode ? 'Art Archive' : ($i18n.locale === 'en' ? 'Collection' : 'ศิลปะ')"
             :description="heroDescription"
         />
 
@@ -30,7 +30,80 @@
                             </div>
                         </div>
 
-                        <!-- 2. FILTER BY PRICE -->
+                        <!-- 2. FILTER BY COHORT (รุ่น / รอบส่งผลงาน) -->
+                        <div class="sidebar-filter-section mb-4" v-if="cohortOptions.length > 0" :class="{ 'is-collapsed': collapsedSections.cohort }">
+                            <button type="button" class="filter-section-header" :aria-expanded="!collapsedSections.cohort" @click="toggleSection('cohort')">
+                                <span class="filter-section-heading mb-0">{{ $i18n.locale === 'en' ? 'FILTER BY COHORT' : 'รุ่น / รอบส่งผลงาน' }}</span>
+                                <div class="filter-toggle-btn" :title="collapsedSections.cohort ? ($i18n.locale === 'en' ? 'Expand' : 'ขยาย') : ($i18n.locale === 'en' ? 'Collapse' : 'ย่อ')">
+                                    <svg class="filter-collapse-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </div>
+                            </button>
+                            <div class="filter-heading-divider"></div>
+
+                            <div v-show="!collapsedSections.cohort" class="filter-content-wrapper">
+                                <div class="filter-list-items">
+                                    <button type="button"
+                                        class="filter-list-item"
+                                        :class="{ 'active': filters.cohort === 'all' }"
+                                        @click="clearCohortFilter"
+                                    >
+                                        <span class="item-title">{{ $i18n.locale === 'en' ? 'All Cohorts' : 'ทุกรุ่น' }}</span>
+                                        <span class="item-count">({{ approvedArtworks.length }})</span>
+                                    </button>
+                                    <button type="button"
+                                        v-for="cohort in cohortOptions" 
+                                        :key="cohort.key"
+                                        class="filter-list-item"
+                                        :class="{ 'active': filters.cohort === cohort.key }"
+                                        @click="toggleCohort(cohort.key)"
+                                    >
+                                        <span class="item-title">{{ formatCohortLabel(cohort) }}</span>
+                                        <span class="item-count">({{ cohort.artworkCount }})</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. ARTWORKS BY STYLE (Categories) -->
+                        <div class="sidebar-filter-section mb-4" :class="{ 'is-collapsed': collapsedSections.style }">
+                            <button type="button" class="filter-section-header" :aria-expanded="!collapsedSections.style" @click="toggleSection('style')">
+                                <span class="filter-section-heading mb-0">{{ $i18n.locale === 'en' ? 'ARTWORKS BY STYLE' : 'หมวดหมู่ผลงาน' }}</span>
+                                <div class="filter-toggle-btn" :title="collapsedSections.style ? ($i18n.locale === 'en' ? 'Expand' : 'ขยาย') : ($i18n.locale === 'en' ? 'Collapse' : 'ย่อ')">
+                                    <svg class="filter-collapse-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </div>
+                            </button>
+                            <div class="filter-heading-divider"></div>
+
+                            <div v-show="!collapsedSections.style" class="filter-content-wrapper">
+                                <div class="filter-list-items">
+                                    <button type="button"
+                                        class="filter-list-item"
+                                        :class="{ 'active': filters.category === 'All Categories' }"
+                                        @click="clearCategoryFilter"
+                                    >
+                                        <span class="item-title">{{ $i18n.locale === 'en' ? 'All Styles' : 'ทั้งหมด' }}</span>
+                                        <span class="item-count">({{ approvedArtworks.length }})</span>
+                                    </button>
+                                    <button type="button"
+                                        v-for="cat in categories" 
+                                        v-if="getCategoryCount(getName($i18n.locale, cat)) > 0" 
+                                        :key="cat._id"
+                                        class="filter-list-item"
+                                        :class="{ 'active': isCategorySelected(cat) }"
+                                        @click="toggleCategory(getName($i18n.locale, cat))"
+                                    >
+                                        <span class="item-title">{{ getName($i18n.locale, cat) }}</span>
+                                        <span class="item-count">({{ getCategoryCount(getName($i18n.locale, cat)) }})</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. FILTER BY PRICE -->
                         <div v-if="!archiveMode" class="sidebar-filter-section mb-4" :class="{ 'is-collapsed': collapsedSections.priceSlider }">
                             <button type="button" class="filter-section-header" :aria-expanded="!collapsedSections.priceSlider" @click="toggleSection('priceSlider')">
                                 <span class="filter-section-heading mb-0">{{ $i18n.locale === 'en' ? 'FILTER BY PRICE' : 'กรองตามราคา' }}</span>
@@ -79,7 +152,7 @@
                             </div>
                         </div>
 
-                        <!-- 3. FILTER BY RANGE -->
+                        <!-- 5. FILTER BY RANGE -->
                         <div v-if="!archiveMode" class="sidebar-filter-section mb-4" :class="{ 'is-collapsed': collapsedSections.priceRange }">
                             <button type="button" class="filter-section-header" :aria-expanded="!collapsedSections.priceRange" @click="toggleSection('priceRange')">
                                 <span class="filter-section-heading mb-0">{{ $i18n.locale === 'en' ? 'FILTER BY RANGE' : 'ช่วงราคา' }}</span>
@@ -102,79 +175,6 @@
                                     >
                                         <span class="item-title">฿ {{ bracket.label }}</span>
                                         <span class="item-count">({{ bracket.count }})</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 4. ARTWORKS BY STYLE (Categories) -->
-                        <div class="sidebar-filter-section mb-4" :class="{ 'is-collapsed': collapsedSections.style }">
-                            <button type="button" class="filter-section-header" :aria-expanded="!collapsedSections.style" @click="toggleSection('style')">
-                                <span class="filter-section-heading mb-0">{{ $i18n.locale === 'en' ? 'ARTWORKS BY STYLE' : 'หมวดหมู่ผลงาน' }}</span>
-                                <div class="filter-toggle-btn" :title="collapsedSections.style ? ($i18n.locale === 'en' ? 'Expand' : 'ขยาย') : ($i18n.locale === 'en' ? 'Collapse' : 'ย่อ')">
-                                    <svg class="filter-collapse-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="6 9 12 15 18 9"></polyline>
-                                    </svg>
-                                </div>
-                            </button>
-                            <div class="filter-heading-divider"></div>
-
-                            <div v-show="!collapsedSections.style" class="filter-content-wrapper">
-                                <div class="filter-list-items">
-                                    <button type="button"
-                                        class="filter-list-item"
-                                        :class="{ 'active': filters.category === 'All Categories' }"
-                                        @click="clearCategoryFilter"
-                                    >
-                                        <span class="item-title">{{ $i18n.locale === 'en' ? 'All Styles' : 'ทั้งหมด' }}</span>
-                                        <span class="item-count">({{ approvedArtworks.length }})</span>
-                                    </button>
-                                    <button type="button"
-                                        v-for="cat in categories" 
-                                        v-if="getCategoryCount(getName($i18n.locale, cat)) > 0" 
-                                        :key="cat._id"
-                                        class="filter-list-item"
-                                        :class="{ 'active': isCategorySelected(cat) }"
-                                        @click="toggleCategory(getName($i18n.locale, cat))"
-                                    >
-                                        <span class="item-title">{{ getName($i18n.locale, cat) }}</span>
-                                        <span class="item-count">({{ getCategoryCount(getName($i18n.locale, cat)) }})</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 5. FILTER BY COHORT (รุ่น / รอบส่งผลงาน) -->
-                        <div class="sidebar-filter-section mb-4" v-if="cohortOptions.length > 0" :class="{ 'is-collapsed': collapsedSections.cohort }">
-                            <button type="button" class="filter-section-header" :aria-expanded="!collapsedSections.cohort" @click="toggleSection('cohort')">
-                                <span class="filter-section-heading mb-0">{{ $i18n.locale === 'en' ? 'FILTER BY COHORT' : 'รุ่น / รอบส่งผลงาน' }}</span>
-                                <div class="filter-toggle-btn" :title="collapsedSections.cohort ? ($i18n.locale === 'en' ? 'Expand' : 'ขยาย') : ($i18n.locale === 'en' ? 'Collapse' : 'ย่อ')">
-                                    <svg class="filter-collapse-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="6 9 12 15 18 9"></polyline>
-                                    </svg>
-                                </div>
-                            </button>
-                            <div class="filter-heading-divider"></div>
-
-                            <div v-show="!collapsedSections.cohort" class="filter-content-wrapper">
-                                <div class="filter-list-items">
-                                    <button type="button"
-                                        class="filter-list-item"
-                                        :class="{ 'active': filters.cohort === 'all' }"
-                                        @click="clearCohortFilter"
-                                    >
-                                        <span class="item-title">{{ $i18n.locale === 'en' ? 'All Cohorts' : 'ทุกรุ่น' }}</span>
-                                        <span class="item-count">({{ approvedArtworks.length }})</span>
-                                    </button>
-                                    <button type="button"
-                                        v-for="cohort in cohortOptions" 
-                                        :key="cohort.key"
-                                        class="filter-list-item"
-                                        :class="{ 'active': filters.cohort === cohort.key }"
-                                        @click="toggleCohort(cohort.key)"
-                                    >
-                                        <span class="item-title">{{ formatCohortLabel(cohort) }}</span>
-                                        <span class="item-count">({{ cohort.artworkCount }})</span>
                                     </button>
                                 </div>
                             </div>
@@ -380,7 +380,7 @@ export default {
             tempMinPrice: 0,
             tempMaxPrice: 50000,
             currentPage: 1,
-            itemsPerPage: 15,
+            itemsPerPage: 9,
             filters: {
                 searchQuery: '',
                 category: 'All Categories',
@@ -508,12 +508,12 @@ export default {
             const isEn = this.$i18n && this.$i18n.locale === 'en';
             if (this.archiveMode) {
                 return isEn
-                    ? 'Certified artwork archive of graduates from MFU’s Buddhist Art short-course program, from Cohort 1 to the present.'
-                    : 'ฐานข้อมูลผลงานรับรองของผู้สำเร็จการศึกษาหลักสูตรระยะสั้น พุทธศิลปกรรม มหาวิทยาลัยแม่ฟ้าหลวง ตั้งแต่รุ่นที่ 1 ถึงรุ่นปัจจุบัน';
+                    ? 'A systematic database and repository of creative works by graduates of the Short Course Program in Buddhist Art at Mae Fah Luang University from Cohort 1 onward, together with program knowledge and documentation for search, study, and public dissemination.'
+                    : 'แหล่งรวบรวมและจัดเก็บฐานข้อมูลผลงานสร้างสรรค์ของผู้สำเร็จการศึกษาหลักสูตรระยะสั้น สาขาวิชาพุทธศิลปกรรม มหาวิทยาลัยแม่ฟ้าหลวง ตั้งแต่รุ่นที่ 1 เป็นต้นมา ตลอดจนข้อมูลและองค์ความรู้ที่เกี่ยวข้องกับหลักสูตร เพื่อเป็นแหล่งข้อมูลสำหรับการสืบค้น ศึกษา และเผยแพร่ผลงานของหลักสูตรอย่างเป็นระบบ';
             }
             return isEn
-                ? 'Current Buddhist Art short-course cohort works held as joint IP between learners and Mae Fah Luang University (1 year post-graduation). Net proceeds support creators (60%) and the Program Fund for future learners (40%).'
-                : 'ผลงานสร้างสรรค์หลักสูตรระยะสั้น พุทธศิลปกรรม รุ่นปัจจุบัน ทรัพย์สินทางปัญญาร่วมผู้เรียนและมหาวิทยาลัยแม่ฟ้าหลวง (ต่อเนื่อง 1 ปีหลังสำเร็จการศึกษา) จัดสรรสุทธิผู้สร้างสรรค์ 60% และกองทุนหลักสูตรฯ 40% เพื่อทุนรุ่นต่อไป';
+                ? "A showcase of creative works produced through teaching and learning in the current cohort of the Short Course Program in Buddhist Art. These works represent joint intellectual property between learners and the university, with net proceeds allocated 60% to the creators and 40% to the Program Fund at Mae Fah Luang University to sustainably support the program's education."
+                : 'พื้นที่รวบรวมผลงานสร้างสรรค์ที่เกิดจากการเรียนการสอนของหลักสูตรระยะสั้น สาขาวิชาพุทธศิลปกรรม รุ่นปัจจุบัน ซึ่งเป็นทรัพย์สินทางปัญญาที่เกิดจากความร่วมมือระหว่างผู้เรียน และมหาวิทยาลัย โดยจัดสรรผลประโยชน์สุทธิจากผลงานให้แก่ผู้สร้างสรรค์ ร้อยละ 60 และกองทุนหลักสูตรฯ มหาวิทยาลัยแม่ฟ้าหลวง ร้อยละ 40 เพื่อนำไปสนับสนุนการศึกษาของหลักสูตรอย่างยั่งยืนต่อไป';
         },
         loadErrorMessage() {
             if (this.loadError === 'rateLimit') {

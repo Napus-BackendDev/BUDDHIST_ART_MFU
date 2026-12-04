@@ -4,7 +4,9 @@
     <ArtistProfileHeader 
       :user="user" 
       :isPublic="isPublic" 
+      :uploading-cover="uploadingCover"
       @edit="isEditing = true" 
+      @upload-cover="handleUploadCover"
       @navigate="handleNavigate"
     />
 
@@ -255,6 +257,14 @@
       @update:show="showEditModal = $event"
       @save="handleArtworkUpdate"
     />
+
+    <SubmissionEditModal
+      v-if="!isPublic"
+      :show.sync="showSubmissionEditModal"
+      :artwork="selectedSubmissionArtwork"
+      :loading="loading"
+      @save="handleSubmissionArtworkUpdate"
+    />
     
     <input type="file" ref="orderSlipInput" class="d-none" @change="handleOrderSlipUpload" accept="image/*" />
   </div>
@@ -275,6 +285,7 @@
 
 <script>
 import { orderAmounts } from '@/utils/orderAmounts'
+import { buildArtworkUploadFormData } from '@/utils/artworkImage'
 import ArtistProfileHeader from './components/ArtistProfileHeader.vue'
 import ArtworkCard from '@/components/CardArtwork.vue'
 import SubmissionTable from './components/table/SubmissionTable.vue'
@@ -283,6 +294,7 @@ import ArtistSubmissionsDetail from './SubmissionsDetail.vue'
 import OrderModal from './components/modal/OrderModal.vue'
 import ArtworkCreateModal from './components/modal/ArtworkCreateModal.vue'
 import ArtworkEditModal from './components/modal/ArtworkEditModal.vue'
+import SubmissionEditModal from './components/modal/SubmissionEditModal.vue'
 import EditProfileModal from './components/modal/EditProfileModal.vue'
 import PostTermSaleNotice from './components/PostTermSaleNotice.vue'
 import { mapGetters } from 'vuex';
@@ -301,6 +313,7 @@ export default {
     OrderModal,
     ArtworkCreateModal,
     ArtworkEditModal,
+    SubmissionEditModal,
     EditProfileModal,
     PostTermSaleNotice
   },
@@ -319,11 +332,16 @@ export default {
       profileNotFound: false,
       profileRequest: 0,
       loading: false,
+      uploadingCover: false,
       isEditing: false,
       showArtworkModal: false,
       pendingArtworkId: null,
       showEditModal: false,
       selectedArtwork: null,
+      showSubmissionEditModal: false,
+      selectedSubmissionArtwork: null,
+      editingSubmissionId: null,
+      editingAssignmentId: null,
       selectedFile: null,
       artworkToDelete: null,
       activePage: 1,
@@ -339,6 +357,7 @@ export default {
       users: 'user/user',
       allArtworks: 'artwork/artworks',
       allOrders: 'order/orders',
+      allSubmissions: 'submission/submissions',
       dialogCode: 'dialog/isCode'
     }),
     portfolioHeading() {
@@ -380,6 +399,29 @@ export default {
           const status = this.getName('en', art.status.approval);
           return status === 'Approved';
         });
+      } else if (Array.isArray(this.allSubmissions) && this.allSubmissions.length > 0) {
+        // Merge pending/rejected submission works so the artist sees their status and can edit them here too
+        const existingSubArtIds = new Set(filtered.map(a => String(a.submissionArtworkId || '')).filter(Boolean));
+        const existingArtIds = new Set(filtered.map(a => String(a._id || '')).filter(Boolean));
+        for (const sub of this.allSubmissions) {
+          for (const assign of (sub.assignments || [])) {
+            for (const subArt of (assign.artworks || [])) {
+              const ownerRef = subArt.owner || subArt.artist;
+              const artArtistId = typeof ownerRef === 'object' ? (ownerRef._id || ownerRef) : ownerRef;
+              if (String(artArtistId || '') !== String(this.resolvedArtistId || '')) continue;
+              if (existingSubArtIds.has(String(subArt._id))) continue;
+              if (subArt.artworkId && existingArtIds.has(String(subArt.artworkId))) continue;
+              filtered.push({
+                ...subArt,
+                courseLevel: subArt.courseLevel || sub.courseLevel,
+                _isSubmissionWork: true,
+                _submissionId: sub._id,
+                _assignmentId: assign._id,
+                _rawSubmissionArtwork: subArt
+              });
+            }
+          }
+        }
       }
 
       // Sort by latest updated
@@ -622,8 +664,45 @@ export default {
       }
     },
     handleEditArtwork(art) {
+      if (art && art._isSubmissionWork) {
+        this.editingSubmissionId = art._submissionId;
+        this.editingAssignmentId = art._assignmentId;
+        this.selectedSubmissionArtwork = art._rawSubmissionArtwork;
+        this.showSubmissionEditModal = true;
+        return;
+      }
       this.selectedArtwork = art;
       this.showEditModal = true;
+    },
+    async handleSubmissionArtworkUpdate(artworkData) {
+      if (this.loading) return;
+      this.loading = true;
+      try {
+        await this.$store.dispatch('submission/submitWork', {
+          submissionId: this.editingSubmissionId,
+          assignmentId: this.editingAssignmentId,
+          artwork: artworkData
+        });
+        this.showSubmissionEditModal = false;
+        await Promise.all([
+          this.$store.dispatch('submission/get', { artist: this.resolvedArtistId }),
+          this.$store.dispatch('artwork/get')
+        ]);
+        this.$store.commit('dialog/showToast', {
+          title: this.$i18n.locale === 'en' ? 'Success' : 'สำเร็จ',
+          message: this.$i18n.locale === 'en' ? 'Submission artwork updated.' : 'อัปเดตผลงานที่ส่งเรียบร้อยแล้ว',
+          variant: 'success'
+        });
+      } catch (error) {
+        console.error('Update submission artwork failed:', error);
+        this.$store.commit('dialog/showToast', {
+          title: this.$i18n.locale === 'en' ? 'Error' : 'ข้อผิดพลาด',
+          message: (error.response && error.response.data && error.response.data.message) || (this.$i18n.locale === 'en' ? 'Could not update artwork.' : 'แก้ไขผลงานไม่สำเร็จ'),
+          variant: 'danger'
+        });
+      } finally {
+        this.loading = false;
+      }
     },
     handleDeleteArtwork(art) {
       if (confirm(`Are you sure you want to delete "${this.getName('en', art)}"? This action cannot be undone.`)) {
@@ -675,7 +754,8 @@ export default {
         if (currentUser && currentUser._id) {
           profileFound = true;
           const reads = [this.$store.dispatch('artwork/get')];
-          if (isOwnerRoute) {
+          const isSelfVisit = this.userId && String(currentUser._id) === String(this.userId);
+          if (isOwnerRoute || isSelfVisit) {
             reads.push(this.$store.dispatch('order/get', {}), this.$store.dispatch('submission/get', { artist: currentUser._id }));
           }
           await Promise.all(reads);
@@ -717,6 +797,31 @@ export default {
             if (request === this.profileRequest && this.$refs.profileLoadNotice) this.$refs.profileLoadNotice.focus();
           });
         }
+      }
+    },
+    async handleUploadCover(file) {
+      if (!file || this.uploadingCover || !this.userId) return;
+      try {
+        this.uploadingCover = true;
+        const formData = new FormData();
+        formData.append('_id', this.userId);
+        formData.append('image', file);
+        await this.$store.dispatch('user/uploadCover', formData);
+        await this.fetchProfile();
+        this.$store.commit('dialog/showToast', {
+          title: this.$i18n.locale === 'en' ? 'Success' : 'สำเร็จ',
+          message: this.$i18n.locale === 'en' ? 'Cover banner updated.' : 'อัปเดตภาพหน้าปกโปรไฟล์เรียบร้อยแล้ว',
+          variant: 'success'
+        });
+      } catch (error) {
+        console.error('Error uploading cover banner:', error);
+        this.$store.commit('dialog/showToast', {
+          title: this.$i18n.locale === 'en' ? 'Error' : 'ข้อผิดพลาด',
+          message: this.$i18n.locale === 'en' ? 'Failed to upload cover banner.' : 'อัปโหลดภาพหน้าปกไม่สำเร็จ',
+          variant: 'danger'
+        });
+      } finally {
+        this.uploadingCover = false;
       }
     },
     async onProfileSave({ form, file }) {
@@ -807,18 +912,17 @@ export default {
 
         if (!artworkId) throw new Error('Failed to retrieve artwork ID');
 
-        // --- STEP 2: UPLOAD ARTWORK IMAGE (MULTIPART) ---
-        if (payload._image) {
+        // --- STEP 2: UPLOAD ARTWORK IMAGE(S) (MULTIPART) ---
+        const uploadItems = Array.isArray(payload._imageItems) && payload._imageItems.length
+          ? payload._imageItems
+          : (payload._image ? [{ file: payload._image }] : []);
+        const { formData, hasFiles } = buildArtworkUploadFormData(artworkId, uploadItems, false);
+        if (hasFiles) {
           this.$store.commit('dialog/showToast', {
             title: 'Processing',
             message: 'Uploading artwork image...',
             variant: 'info'
           });
-
-          const formData = new FormData();
-          formData.append('_id', artworkId);
-          formData.append('image', payload._image);
-
           await this.$store.dispatch('artwork/upload', formData);
         }
         
@@ -879,18 +983,17 @@ export default {
 
         await this.$store.dispatch('artwork/update', updatePayload);
         
-        // --- STEP 2: UPLOAD NEW IMAGE IF CHANGED ---
-        if (payload._image && payload._image instanceof File) {
+        // --- STEP 2: UPLOAD NEW / CURATED IMAGES IF PRESENT ---
+        const editItems = Array.isArray(payload._imageItems)
+          ? payload._imageItems
+          : (payload._image instanceof File ? [{ file: payload._image }] : []);
+        const { formData, hasFiles } = buildArtworkUploadFormData(payload._id, editItems, Array.isArray(payload._imageItems));
+        if (hasFiles || Array.isArray(payload._imageItems)) {
           this.$store.commit('dialog/showToast', {
             title: 'Processing',
             message: 'Uploading new artwork image...',
             variant: 'info'
           });
-
-          const formData = new FormData();
-          formData.append('_id', payload._id);
-          formData.append('image', payload._image);
-
           await this.$store.dispatch('artwork/upload', formData);
         }
         

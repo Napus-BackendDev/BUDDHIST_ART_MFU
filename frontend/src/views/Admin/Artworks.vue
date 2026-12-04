@@ -6,9 +6,14 @@
             <span>{{ $i18n.locale === 'en' ? 'View-Only access: creating, editing, approving, rejecting, or deleting artworks is disabled.' : 'สิทธิ์ดูอย่างเดียว (View Only): ไม่สามารถเพิ่ม แก้ไข อนุมัติ ปฏิเสธ หรือลบผลงานได้' }}</span>
         </div>
         <p v-if="importFeedback" class="alert alert-success" role="status">{{ importFeedback }}</p>
-        <ArtworkWidget v-model="filters.status" :items="artworks" />
-        <ArtworkFilter v-model="filters" :categories="categories" />
-        <AdminTable ref="adminTable" :filters="filters" :items="artworks" :loadingItems="loadingItems" :loadingActions="loadingActions" :read-only="!canEdit" @view="handleViewArtwork" @edit="handleEditArtwork" @delete="handleDeleteArtwork" @approve="handleApproveArtwork" @reject="handleRejectArtwork"/>
+        <ArtworkWidget v-model="filters.status" :items="tabFilteredArtworks" />
+        <ArtworkFilter
+            v-model="filters"
+            :categories="categories"
+            :cohorts="cohortFilterOptions"
+            :show-cohort-filter="cohortFilterOptions.length > 0"
+        />
+        <AdminTable ref="adminTable" :filters="filters" :items="tabFilteredArtworks" :loadingItems="loadingItems" :loadingActions="loadingActions" :read-only="!canEdit" @view="handleViewArtwork" @edit="handleEditArtwork" @delete="handleDeleteArtwork" @approve="handleApproveArtwork" @reject="handleRejectArtwork"/>
         <ArtworkCreateModal :show.sync="showCreateModal" :saving="saving" @save="handleSaveArtwork"/>
         <ArtworkCreateChoiceModal :show.sync="showChoiceModal" :error="importError" :import-count="pendingImport.length" :importing="importing" @manual="handleChoiceManual" @import="handleChoiceImport" @confirm-import="confirmArtworkImport" @download-template="downloadTemplate"/>
         <ArtworkViewModal :show.sync="showViewModal" :artwork="selectedArtwork" @edit="handleEditArtworkFromView"/>
@@ -50,6 +55,8 @@ import ArtworkCreateChoiceModal from './components/modal/artwork/ArtworkCreateCh
 import * as XLSX from 'xlsx';
 import { parseArtworkRows } from '@/utils/submissionArtworkImport';
 import { hasTabPermission } from '@/utils/permissions';
+import { buildArtworkUploadFormData } from '@/utils/artworkImage';
+import { getArtworkCohortLevel, getArtworkCohortRank } from '@/utils/artworkPurchase';
 
 export default {
     name: 'Artworks',
@@ -76,6 +83,8 @@ export default {
             selectedArtwork: null,
             filters: {
                 search: '',
+                cohort: 'all',
+                source: 'all',
                 category: 'All Categories',
                 status: 'All Status',
                 startDate: null,
@@ -88,7 +97,9 @@ export default {
             showRejectModal: false,
             rejectRemark: '',
             loading: false,
-            saving: false
+            saving: false,
+            artworkSourceTab: 'submission',
+            selectedCohortFilter: 'all'
         }
     },
     created() {
@@ -106,9 +117,49 @@ export default {
         },
         artworks() {
             return this.$store.getters['artwork/artworks'] || [];
+        },
+        submissionArtworks() {
+            return this.artworks.filter(art => this.isSubmissionArtwork(art));
+        },
+        independentArtworks() {
+            return this.artworks.filter(art => !this.isSubmissionArtwork(art));
+        },
+        cohortFilterOptions() {
+            const counts = new Map();
+            this.submissionArtworks.forEach(art => {
+                const level = getArtworkCohortLevel(art);
+                if (!level) return;
+                counts.set(level, (counts.get(level) || 0) + 1);
+            });
+            return [...counts.entries()]
+                .sort((a, b) => getArtworkCohortRank({ courseLevel: b[0] }) - getArtworkCohortRank({ courseLevel: a[0] }))
+                .map(([key, count]) => ({
+                    key,
+                    count,
+                    label: this.$i18n.locale === 'en' ? `Cohort ${key}` : `รุ่นที่ ${key}`
+                }));
+        },
+        tabFilteredArtworks() {
+            let list = this.artworks;
+            if (this.filters.source === 'submission') list = list.filter(art => this.isSubmissionArtwork(art));
+            else if (this.filters.source === 'independent') list = list.filter(art => !this.isSubmissionArtwork(art));
+            if (!this.filters.cohort || this.filters.cohort === 'all') return list;
+            return list.filter(art => getArtworkCohortLevel(art) === this.filters.cohort);
         }
     },
     methods: {
+        isSubmissionArtwork(art) {
+            if (!art || typeof art !== 'object') return false;
+            if (art.submissionArtworkId) return true;
+            const level = String(art.courseLevel || '').replace(/\D/g, '');
+            if (level && level !== '0' && level !== '00') return true;
+            return typeof art.artworkCode === 'string' && /^BA-\d{2}-(?!00)\d{2}-/i.test(art.artworkCode);
+        },
+        selectSourceTab(tab) {
+            this.artworkSourceTab = tab;
+            this.filters = { ...this.filters, cohort: 'all' };
+            this.selectedCohortFilter = 'all';
+        },
         async fetchArtworks() {
             try {
                 await this.$store.dispatch('artwork/get');
@@ -317,14 +368,13 @@ export default {
                     const createdArtwork = response.data.data;
                     console.log('--- Artwork Created Successfully ---', createdArtwork._id);
                     
-                    // 2. Upload Image (PUT /api/v1/artwork/upload)
-                    if (artworkData._image && createdArtwork._id) {
-                        console.log('--- Step 2: Uploading Image for ID ---', createdArtwork._id);
-                        const uploadFormData = new FormData();
-                        uploadFormData.append('_id', createdArtwork._id);
-                        uploadFormData.append('image', artworkData._image);
-                        await this.$store.dispatch('artwork/upload', uploadFormData);
-                        console.log('--- Image Uploaded Successfully ---');
+                    // 2. Upload Image(s) (PUT /api/v1/artwork/upload)
+                    const createItems = Array.isArray(artworkData._imageItems) && artworkData._imageItems.length
+                        ? artworkData._imageItems
+                        : (artworkData._image ? [{ file: artworkData._image }] : []);
+                    const { formData: createForm, hasFiles: hasCreateFiles } = buildArtworkUploadFormData(createdArtwork._id, createItems, false);
+                    if (hasCreateFiles && createdArtwork._id) {
+                        await this.$store.dispatch('artwork/upload', createForm);
                     }
 
                     await this.fetchArtworks();
@@ -368,13 +418,16 @@ export default {
                 const response = await this.$store.dispatch('artwork/update', artworkData);
 
                 if (response && response.data && (response.data.code === 20000 || response.data.status === 20000 || response.status === 200)) {
-                    if (artworkData._image) {
-                        console.log('--- Step 2: Uploading New Image for ID ---', artworkData._id);
-                        const uploadFormData = new FormData();
-                        uploadFormData.append('_id', artworkData._id);
-                        uploadFormData.append('image', artworkData._image);
-                        await this.$store.dispatch('artwork/upload', uploadFormData);
-                        console.log('--- Image Updated Successfully ---');
+                    const editItems = Array.isArray(artworkData._imageItems)
+                        ? artworkData._imageItems
+                        : (artworkData._image ? [{ file: artworkData._image }] : []);
+                    const { formData: editForm, hasFiles: hasEditFiles } = buildArtworkUploadFormData(
+                        artworkData._id,
+                        editItems,
+                        Array.isArray(artworkData._imageItems)
+                    );
+                    if (hasEditFiles || Array.isArray(artworkData._imageItems)) {
+                        await this.$store.dispatch('artwork/upload', editForm);
                     }
 
                     await this.fetchArtworks();
@@ -533,5 +586,102 @@ export default {
     padding-bottom: 2rem;
     position: relative;
     overflow: visible !important;
+}
+
+.source-tabs-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    background: #ffffff;
+    border: 1px solid #e7e5e4;
+    border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04);
+}
+
+.source-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: #57534e;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.source-tab-btn:hover {
+    background: #faf9f6;
+    color: #1c1917;
+}
+
+.source-tab-btn.active {
+    background: #4a1d18;
+    border-color: #4a1d18;
+    color: #ffffff;
+}
+
+.tab-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: rgba(28, 25, 23, 0.08);
+    color: inherit;
+}
+
+.source-tab-btn.active .tab-count-badge {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+.cohort-pills-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 2px;
+}
+
+.cohort-pills-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #57534e;
+    margin-right: 4px;
+}
+
+.cohort-chip-btn {
+    min-height: 36px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 1px solid #d6d3d1;
+    background: #ffffff;
+    color: #44403c;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.cohort-chip-btn:hover {
+    border-color: #a88b38;
+    color: #4a1d18;
+}
+
+.cohort-chip-btn.active {
+    background: #fbf7ec;
+    border-color: #a88b38;
+    color: #7c5812;
 }
 </style>

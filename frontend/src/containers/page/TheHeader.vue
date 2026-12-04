@@ -47,6 +47,9 @@
                         <CDropdownItem @click="handleNavigateTo('/artist/profile')" class="font-weight-bold">
                             <CIcon name="cil-user" class="mr-3" /> {{ $i18n.locale === 'en' ? 'Profile' : 'โปรไฟล์' }}
                         </CDropdownItem>
+                        <CDropdownItem @click="handleNavigateTo('/artist/submissions')" class="font-weight-bold">
+                            <CIcon name="cil-cloud-upload" class="mr-3" /> {{ $i18n.locale === 'en' ? 'Submit Coursework' : 'ส่งงานเรียน' }}
+                        </CDropdownItem>
                     </template>
                     <!-- Admin Role Links -->
                     <template v-else-if="hasAdminDashboardAccess">

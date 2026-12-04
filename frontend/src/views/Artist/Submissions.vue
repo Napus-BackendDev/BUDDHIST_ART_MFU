@@ -5,9 +5,9 @@
       <p>{{ loadMessage }}</p>
       <button type="button" class="btn btn-warning" :disabled="retryNow < retryAt" @click="fetchSubmissions">{{ $i18n.locale === 'en' ? 'Try again' : 'ลองใหม่' }}</button>
     </div>
-    <div v-else-if="submissions && submissions.length > 0">
+    <div v-else-if="displayedSubmissions && displayedSubmissions.length > 0">
       <div 
-        v-for="(item, index) in submissions" 
+        v-for="(item, index) in displayedSubmissions" 
         :key="item._id" 
         class="submission-bar-item mb-3 animate-up"
         :style="{ animationDelay: (index * 0.05) + 's' }"
@@ -30,10 +30,21 @@
                     <CIcon name="cil-calendar" class="mr-1 opacity-6" size="sm" />
                     <span>{{ $i18n.locale === 'en' ? 'Due' : 'กำหนดส่ง' }}: {{ formatDate(item.create.endAt) }}</span>
                   </div>
-                  <div class="meta-item-minimal">
+                  <div class="meta-item-minimal mr-3">
                     <CIcon name="cil-description" class="mr-1 opacity-6" size="sm" />
                     <span class="font-weight-bold">{{ getAssignmentCount(item) }}</span>
                     <span class="ml-1">{{ $i18n.locale === 'en' ? 'Assignments' : 'งานที่มอบหมาย' }}</span>
+                  </div>
+                  <div v-if="getReviewCounts(item).total > 0" class="d-flex flex-wrap align-items-center" style="gap: 6px;">
+                    <span v-if="getReviewCounts(item).approved > 0" class="badge badge-success px-2 py-1">
+                      {{ $i18n.locale === 'en' ? `Approved ${getReviewCounts(item).approved}` : `ผ่าน ${getReviewCounts(item).approved}` }}
+                    </span>
+                    <span v-if="getReviewCounts(item).pending > 0" class="badge badge-warning px-2 py-1">
+                      {{ $i18n.locale === 'en' ? `Pending ${getReviewCounts(item).pending}` : `รอตรวจ ${getReviewCounts(item).pending}` }}
+                    </span>
+                    <span v-if="getReviewCounts(item).rejected > 0" class="badge badge-danger px-2 py-1">
+                      {{ $i18n.locale === 'en' ? `Revision ${getReviewCounts(item).rejected}` : `แก้ไข ${getReviewCounts(item).rejected}` }}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -82,9 +93,9 @@
           <CIcon name="cil-list" size="2xl" class="text-muted-light" />
         </div>
       </div>
-      <h5 class="font-weight-bold text-dark-premium mb-2">{{ $i18n.locale === 'en' ? 'No Submissions Found' : 'ไม่พบรายการมอบหมายงาน' }}</h5>
-      <p class="text-muted small mx-auto" style="max-width: 250px;">
-        {{ $i18n.locale === 'en' ? "You don't have any artwork submissions assigned to you yet." : "คุณยังไม่มีรายการส่งผลงานศิลปะที่ได้รับมอบหมาย" }}
+      <h5 class="font-weight-bold text-dark-premium mb-2">{{ $i18n.locale === 'en' ? 'No Active Submissions' : 'ไม่มีรอบส่งงานที่เปิดอยู่ในขณะนี้' }}</h5>
+      <p class="text-muted small mx-auto" style="max-width: 320px;">
+        {{ $i18n.locale === 'en' ? 'Closed rounds are not shown. View all your artworks on your Bio page.' : 'ไม่แสดงรอบที่ปิดแล้ว ดูผลงานทั้งหมดของคุณได้ที่หน้า Bio' }}
       </p>
     </div>
   </div>
@@ -108,7 +119,12 @@ export default {
         ...mapGetters({
             submissions: 'submission/submissions',
             userId: 'auth/userId'
-        })
+        }),
+        displayedSubmissions() {
+            const list = Array.isArray(this.submissions) ? this.submissions : [];
+            // Server returns only rounds assigned to this artist's cohort; show open rounds + closed ones the artist really submitted to
+            return list.filter(sub => !this.isSubmissionClosed(sub) || this.hasMySubmittedWork(sub));
+        }
     },
     created() {
         this.fetchSubmissions();
@@ -180,6 +196,41 @@ export default {
             });
 
             return Math.round((submittedAssignmentsCount / totalAssignments) * 100);
+        },
+        hasMySubmittedWork(item) {
+            if (!item || !Array.isArray(item.assignments)) return false;
+            return item.assignments.some(assign => (assign.artworks || []).some(art => {
+                const ownerId = art.owner?._id || art.owner;
+                return ownerId && String(ownerId) === String(this.userId);
+            }));
+        },
+        isSubmissionClosed(item) {
+            if (!item || !item.create || !item.create.endAt) return false;
+            const now = moment();
+            const mainClosed = moment(item.create.endAt).isBefore(now);
+            const hasOpenAssignment = Array.isArray(item.assignments) && item.assignments.some(assign => {
+                const endAt = assign && assign.create && assign.create.endAt;
+                return endAt && moment(endAt).isAfter(now);
+            });
+            return mainClosed && !hasOpenAssignment;
+        },
+        getReviewCounts(item) {
+            const counts = { approved: 0, pending: 0, rejected: 0, total: 0 };
+            if (!item || !Array.isArray(item.assignments)) return counts;
+            item.assignments.forEach(assign => {
+                (assign.artworks || []).forEach(art => {
+                    const ownerId = art.owner && (art.owner._id || art.owner);
+                    if (this.userId && String(ownerId) !== String(this.userId)) return;
+                    const statusObj = (art.status && art.status.approval) ? art.status.approval : art.status;
+                    const raw = this.getName('en', { title: statusObj && (statusObj.title || statusObj.name) }) || (typeof statusObj === 'string' ? statusObj : '');
+                    const lower = String(raw || '').toLowerCase();
+                    if (lower.includes('approved') || lower.includes('pass')) counts.approved += 1;
+                    else if (lower.includes('reject')) counts.rejected += 1;
+                    else counts.pending += 1;
+                    counts.total += 1;
+                });
+            });
+            return counts;
         },
         getStatusLabel(item, lang = 'en') {
             if (!item.create || !item.create.startAt || !item.create.endAt) return lang === 'en' ? 'N/A' : 'ไม่มีข้อมูล';
