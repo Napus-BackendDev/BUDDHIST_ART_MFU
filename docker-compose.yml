@@ -1,0 +1,28 @@
+# Production stack for the MFU server (bas.beta.mfu.ac.th).
+# Needs backend/.env.production on the server (not in git). See README "Deploy".
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - ./backend/.env.production
+    volumes:
+      # Uploaded files survive rebuilds. A new named volume starts with the image's files.
+      - bas-account:/usr/src/app/public/account
+      - bas-system:/usr/src/app/public/system
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Empty = same origin; nginx proxies /api/ and /socket.io/ to backend:8081.
+        VUE_APP_API_URL: ""
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  bas-account:
+  bas-system:

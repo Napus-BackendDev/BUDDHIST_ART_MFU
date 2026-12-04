@@ -162,6 +162,20 @@ npm run serve
 ```
 > เข้าใช้งานระบบผ่านเว็บเบราว์เซอร์ที่: `http://localhost:8080`
 
+### Deploy (เซิร์ฟเวอร์ มฟล. `192.168.11.87`, โดเมน `bas.beta.mfu.ac.th`)
+ต้องต่อ MFU VPN ก่อน · เซิร์ฟเวอร์ใช้ Docker (`docker-compose.yml` ที่ root) · โฟลเดอร์ `/srv/buddhist-art`
+```bash
+# 1) ส่งโค้ดของ commit ที่ต้องการขึ้นเซิร์ฟเวอร์ (ไม่ต้องมี token ของ GitLab บนเซิร์ฟเวอร์)
+git archive main | ssh art@192.168.11.87 "tar -x -C /srv/buddhist-art"
+ssh art@192.168.11.87 "echo $(git rev-parse main) > /srv/buddhist-art/REVISION"
+# 2) ครั้งแรก หรือเมื่อค่าเปลี่ยน: ส่งไฟล์ env (ห้ามเข้า git)
+scp backend/.env.production art@192.168.11.87:/srv/buddhist-art/backend/.env.production
+ssh art@192.168.11.87 "chmod 600 /srv/buddhist-art/backend/.env.production"
+# 3) build และรัน
+ssh art@192.168.11.87 "cd /srv/buddhist-art && docker compose up -d --build"
+```
+ไฟล์ที่ผู้ใช้อัปโหลดอยู่ใน Docker volume `bas-account` และ `bas-system` (ไม่หายเมื่อ build ใหม่)
+
 ---
 
 ## 🔒 บัญชีและบทบาทการเข้าใช้งานระบบ (User Roles)
