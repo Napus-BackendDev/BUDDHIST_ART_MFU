@@ -71,7 +71,7 @@
                                     </div>
                                     <div class="small text-white-50">
                                         <a href="https://share.google/A5FDn0DyE5OdpFtnu" target="_blank" rel="noopener noreferrer" class="text-white-50 text-decoration-none">
-                                            {{ $i18n.locale === 'en' ? 'Pathomakharnusorn 2542 Building (M-Square), 333 Moo 1, Thasud, Muang, Chiang Rai 57100' : 'อาคารปฐมาคารนุสรณ์ 2542 (M-Square) เลขที่ 333 หมู่ 1 ต.ท่าสุด อ.เมือง จ.เชียงราย 57100' }}
+                                            {{ $i18n.locale === 'en' ? 'General Sampao Chusri Building (E4), 333 Moo 1, Thasud, Muang, Chiang Rai 57100' : 'อาคารพลเอกสำเภา ชูศรี (E4) เลขที่ 333 หมู่ 1 ต.ท่าสุด อ.เมือง จ.เชียงราย 57100' }}
                                         </a>
                                     </div>
                                 </div>

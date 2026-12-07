@@ -29,7 +29,7 @@
                       <h6 class="detail-label mb-1 font-weight-bold">{{ $i18n.locale === 'en' ? 'Location' : 'ที่อยู่' }}</h6>
                       <p class="detail-value mb-0">
                         <a href="https://share.google/A5FDn0DyE5OdpFtnu" target="_blank" rel="noopener noreferrer" class="text-reset">
-                          {{ $i18n.locale === 'en' ? 'Center For Academic Services, Pathomakharnusorn 2542 Building (M-Square), Mae Fah Luang University, 333 Moo 1, Thasud, Muang, Chiang Rai 57100' : 'ศูนย์บริการวิชาการ อาคารปฐมาคารนุสรณ์ 2542 (M-Square) มหาวิทยาลัยแม่ฟ้าหลวง 333 หมู่ 1 ต.ท่าสุด อ.เมือง จ.เชียงราย 57100' }}
+                          {{ $i18n.locale === 'en' ? 'Center For Academic Services, General Sampao Chusri Building (E4), Mae Fah Luang University, 333 Moo 1, Thasud, Muang, Chiang Rai 57100' : 'ศูนย์บริการวิชาการ อาคารพลเอกสำเภา ชูศรี (E4) มหาวิทยาลัยแม่ฟ้าหลวง 333 หมู่ 1 ต.ท่าสุด อ.เมือง จ.เชียงราย 57100' }}
                         </a>
                       </p>
                     </div>
@@ -213,7 +213,7 @@
           <CCard class="contact-card border-0 shadow-sm overflow-hidden p-0 h-auto">
             <div class="map-container">
               <iframe 
-                :title="$i18n.locale === 'en' ? 'Map of Pathomakharnusorn 2542 Building (M-Square), Mae Fah Luang University' : 'แผนที่อาคารปฐมาคารนุสรณ์ 2542 (M-Square) มหาวิทยาลัยแม่ฟ้าหลวง'"
+                :title="$i18n.locale === 'en' ? 'Map of General Sampao Chusri Building (E4), Mae Fah Luang University' : 'แผนที่อาคารพลเอกสำเภา ชูศรี (E4) มหาวิทยาลัยแม่ฟ้าหลวง'"
                 src="https://maps.google.com/maps?q=%E0%B8%9B%E0%B8%90%E0%B8%A1%E0%B8%B2%E0%B8%84%E0%B8%B2%E0%B8%A3%E0%B8%99%E0%B8%B8%E0%B8%AA%E0%B8%A3%E0%B8%93%E0%B9%8C%202542%20(M-Square)%20%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%97%E0%B8%A2%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2%E0%B9%81%E0%B8%A1%E0%B9%88%E0%B8%9F%E0%B9%89%E0%B8%B2%E0%B8%AB%E0%B8%A5%E0%B8%A7%E0%B8%87&t=&z=16&ie=UTF8&iwloc=&output=embed" 
                 width="100%" 
                 height="450" 

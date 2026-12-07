@@ -125,7 +125,7 @@
                   <CIcon name="cil-user" class="mr-2" /> {{ $i18n.locale === 'en' ? 'Profile' : 'โปรไฟล์' }}
                 </CButton>
                 <CButton 
-                  class="btn-nav-premium px-3 py-1 font-weight-bold d-flex align-items-center mr-2 mb-2"
+                  class="btn-nav-premium btn-nav-submission-primary px-4 py-2 font-weight-bold d-flex align-items-center mr-2 mb-2"
                   @click="$emit('navigate', 'submissions')"
                 >
                   <CIcon name="cil-cloud-upload" class="mr-2" /> {{ $i18n.locale === 'en' ? 'Submission' : 'ส่งงาน' }}
@@ -593,6 +593,24 @@ export default {
   color: #612721;
   transform: translateY(-2px);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.btn-nav-submission-primary {
+  background: linear-gradient(135deg, #8c1515 0%, #701111 100%);
+  border: 1px solid #8c1515;
+  color: #ffffff;
+  font-size: 0.95rem;
+  min-height: 44px;
+  box-shadow: 0 6px 14px -4px rgba(140, 21, 21, 0.38);
+}
+
+.btn-nav-submission-primary:hover,
+.btn-nav-submission-primary:focus {
+  background: linear-gradient(135deg, #701111 0%, #590d0d 100%);
+  border-color: #701111;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -5px rgba(140, 21, 21, 0.45);
 }
 
 .icon-pulse:hover {

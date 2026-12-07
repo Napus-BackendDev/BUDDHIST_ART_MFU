@@ -1146,6 +1146,7 @@ export default {
 
 .btn-add-artwork {
   font-size: 0.9rem;
+  min-height: 44px;
   background-color: #8c1515 !important;
   border: none !important;
   transition: all 0.3s ease;
