@@ -63,7 +63,7 @@ export default {
                 return ['Approved', 'Success', 'Reserved'].includes(status) && !isArtworkArchived(art, this.getName);
             });
 
-            return selectFeaturedHomeArtworks(result, this.getName, this.visitSeed || 'default', 4);
+            return selectFeaturedHomeArtworks(result, this.getName, getDailyVisitSeed(), 4);
         }
     },
     methods: {

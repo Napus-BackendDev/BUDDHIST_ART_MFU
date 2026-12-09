@@ -1,4 +1,5 @@
 import { createLocalVue, shallowMount } from '@vue/test-utils'
+import * as artworkPurchase from '@/utils/artworkPurchase'
 import i18nMixin from '@/mixins/i18nMixin'
 import SectionFeaturedHome from '@/views/page/components/SectionFeaturedHome.vue'
 import SectionStudentShowcase from '@/views/page/components/SectionStudentShowcase.vue'
@@ -84,7 +85,7 @@ describe('Homepage artwork sections feedback', () => {
     w.destroy()
   })
 
-  it('SectionStudentShowcase keeps showcase heading, prioritizes purchasable works, shuffles deterministically across approved works without view bias, and shows up to 12 items', () => {
+  it('SectionStudentShowcase keeps showcase heading, shuffles equally once per day across approved works without purchasable or view bias, and shows up to 12 items', () => {
     const localVue = createLocalVue()
     const subArtIds = Array.from({ length: 14 }, (_, idx) => ({ _id: `sub-6-${idx}` }))
     const artworks = [
@@ -106,9 +107,13 @@ describe('Homepage artwork sections feedback', () => {
       // Empty newer shell cohort (no approved works) must NOT hide cohort 6:
       { courseLevel: '7', academicYear: '2027', create: { endAt: '2099-12-31' }, assignments: [{ artworks: [{ _id: 'sub-7-unapproved' }] }] },
     ]
-    const mountShowcase = (visitSeed) => shallowMount({ ...SectionStudentShowcase, mounted() {} }, {
+    let currentDay = '2026-11-13'
+    const seedSpy = jest.spyOn(artworkPurchase, 'getDailyVisitSeed').mockImplementation(
+      (scope = '') => (scope ? `${currentDay}:${scope}` : currentDay)
+    )
+    const mountShowcase = () => shallowMount({ ...SectionStudentShowcase, mounted() {} }, {
       localVue,
-      data() { return { loading: false, loadError: false, submissions, visitSeed } },
+      data() { return { loading: false, loadError: false, submissions } },
       mocks: {
         $i18n: { locale: 'th' },
         $router: { push: jest.fn() },
@@ -117,9 +122,8 @@ describe('Homepage artwork sections feedback', () => {
       stubs: { CContainer: true, CButton: true, CSpinner: true, CIcon: true, CardArtworks: true },
     })
 
-    const w1 = mountShowcase('2026-11-13:seed1')
-    const w1Again = mountShowcase('2026-11-13:seed1')
-    const w2 = mountShowcase('2026-11-14:seed2')
+    const w1 = mountShowcase()
+    const w1Again = mountShowcase()
 
     expect(w1.text()).toContain('ผลงานศิลปะ')
     expect(w1.text()).toContain('ดูผลงานผู้เรียนทั้งหมด')
@@ -127,12 +131,16 @@ describe('Homepage artwork sections feedback', () => {
     const picked = w1.vm.filteredStudentWorks.map(a => a._id)
     expect(picked).toHaveLength(12)
     expect(picked).toEqual(w1Again.vm.filteredStudentWorks.map(a => a._id))
-    // Purchasable artworks are prioritized (all 12 available works fill the 12 slots before sold/reserved)
+    // Equal mix: sold/reserved works are included alongside available works without purchasable priority
     const pickedAvailable = picked.filter(id => id === 'old-c5' || id.startsWith('c6-avail-'))
-    expect(pickedAvailable).toHaveLength(12)
-    // Different seed changes order
+    expect(pickedAvailable.length).toBeLessThan(12)
+
+    // Next day changes order
+    currentDay = '2026-11-14'
+    const w2 = mountShowcase()
     expect(picked).not.toEqual(w2.vm.filteredStudentWorks.map(a => a._id))
 
+    seedSpy.mockRestore()
     w1.destroy(); w1Again.destroy(); w2.destroy()
   })
 })

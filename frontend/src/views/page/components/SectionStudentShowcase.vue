@@ -60,7 +60,7 @@ import {
     getArtworkTimestamp,
     isLearnerArtwork,
     getDailyVisitSeed,
-    prioritizePurchasableWithShuffle
+    seededShuffle
 } from '@/utils/artworkPurchase'
 
 function collectSubmissionArtworkIds(sub) {
@@ -122,10 +122,9 @@ export default {
                 ? learnerPool
                 : (matchedSub && getArtworkCohortLevel(approved[0]) ? approved : approved);
 
-            return prioritizePurchasableWithShuffle(
+            return seededShuffle(
                 priorityPool,
-                this.getName,
-                `${this.visitSeed || 'default'}:showcase`
+                getDailyVisitSeed('showcase')
             ).slice(0, 12);
         }
     },

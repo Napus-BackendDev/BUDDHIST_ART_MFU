@@ -354,7 +354,14 @@
 import ArtworkCard from '@/components/CardArtwork.vue'
 import SectionHeaderArtworks from './components/SectionHeaderArtworks.vue'
 import { retryAtFromHeaders } from '@/utils/rateLimit'
-import { getArtworkCohortLevel, getArtworkCohortKey, formatArtworkCohortTag, isArtworkArchived } from '@/utils/artworkPurchase'
+import {
+    getArtworkCohortLevel,
+    getArtworkCohortKey,
+    formatArtworkCohortTag,
+    isArtworkArchived,
+    getDailyVisitSeed,
+    seededShuffle
+} from '@/utils/artworkPurchase'
 
 export default {
     name: 'Artworks',
@@ -387,11 +394,12 @@ export default {
                 cohort: 'all',
                 minPrice: 0,
                 maxPrice: 50000,
-                sort: 'newest'
+                sort: 'daily'
             },
             categories: [],
             submissions: [],
             sortOptions: [
+                { value: 'daily', th: 'สุ่มประจำวัน', en: 'Daily Shuffle', icon: 'cil-reload' },
                 { value: 'newest', th: 'ใหม่ล่าสุด', en: 'Newest first', icon: 'cil-arrow-top' },
                 { value: 'oldest', th: 'เก่าที่สุด', en: 'Oldest first', icon: 'cil-arrow-bottom' },
                 { value: 'mostPeople', th: 'คนเยอะสุด', en: 'Most participants', icon: 'cil-people' },
@@ -496,7 +504,7 @@ export default {
                 if (query.sort !== undefined && this.sortOptions.some(option => option.value === query.sort)) {
                     this.filters.sort = query.sort;
                 } else if (query.sort === undefined) {
-                    this.filters.sort = 'newest';
+                    this.filters.sort = 'daily';
                 }
             },
             deep: true,
@@ -685,6 +693,11 @@ export default {
                 });
             }
 
+            // Daily seeded shuffle (1 shuffle per Bangkok calendar day, shared across all viewers)
+            if (this.filters.sort === 'daily') {
+                return seededShuffle(result, getDailyVisitSeed(this.archiveMode ? 'archive' : 'artworks'));
+            }
+
             // Sort by cohort age or participant count
             result.sort((a, b) => {
                 const cohortA = this.cohortMap[this.getCohortKey(a)] || {};
@@ -799,7 +812,7 @@ export default {
             if (this.filters.cohort && this.filters.cohort !== 'all') {
                 nextQuery.cohort = this.filters.cohort;
             }
-            if (this.filters.sort && this.filters.sort !== 'newest') {
+            if (this.filters.sort && this.filters.sort !== 'daily') {
                 nextQuery.sort = this.filters.sort;
             }
             const currentQuery = this.$route.query || {};
@@ -877,7 +890,7 @@ export default {
             this.filters.searchQuery = '';
             this.filters.category = 'All Categories';
             this.filters.cohort = 'all';
-            this.filters.sort = 'newest';
+            this.filters.sort = 'daily';
             this.resetPriceFilter();
             this.syncRouteQuery();
         },

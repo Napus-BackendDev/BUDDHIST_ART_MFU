@@ -134,26 +134,14 @@ export function compareArtworksNewestCohort(a, b) {
   return getArtworkTimestamp(b) - getArtworkTimestamp(a);
 }
 
-const DAILY_VISIT_SEED_KEY = 'ba_home_visit_seed';
+const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
 
-export function getDailyVisitSeed(scope = '') {
-  const now = new Date();
-  const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  let baseToken = dayKey;
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      let stored = window.sessionStorage.getItem(DAILY_VISIT_SEED_KEY);
-      if (!stored || !stored.startsWith(`${dayKey}:`)) {
-        const nonce = Math.random().toString(36).slice(2, 10) || 'visit';
-        stored = `${dayKey}:${nonce}`;
-        window.sessionStorage.setItem(DAILY_VISIT_SEED_KEY, stored);
-      }
-      baseToken = stored;
-    }
-  } catch (err) {
-    baseToken = dayKey;
-  }
-  return scope ? `${baseToken}:${scope}` : baseToken;
+export function getDailyVisitSeed(scope = '', date = new Date()) {
+  const target = date instanceof Date ? date : new Date(date);
+  const ts = Number.isFinite(target.getTime()) ? target.getTime() : Date.now();
+  const bangkokDate = new Date(ts + BANGKOK_OFFSET_MS);
+  const dayKey = `${bangkokDate.getUTCFullYear()}-${String(bangkokDate.getUTCMonth() + 1).padStart(2, '0')}-${String(bangkokDate.getUTCDate()).padStart(2, '0')}`;
+  return scope ? `${dayKey}:${scope}` : dayKey;
 }
 
 function hashSeedString(seed) {
@@ -168,7 +156,11 @@ function hashSeedString(seed) {
 
 export function seededShuffle(items = [], seed = 'default') {
   if (!Array.isArray(items)) return [];
-  const result = [...items];
+  const result = [...items].sort((a, b) => {
+    const idA = String((a && (a._id || a.id)) || '');
+    const idB = String((b && (b._id || b.id)) || '');
+    return idA.localeCompare(idB);
+  });
   if (result.length <= 1) return result;
   let state = hashSeedString(seed) || 1;
   for (let i = result.length - 1; i > 0; i -= 1) {
@@ -211,36 +203,25 @@ export function selectFeaturedHomeArtworks(items = [], getName, baseSeed = 'home
     ? rankedLearners.filter((art) => getArtworkCohortRank(art) === topRank)
     : items.filter(isLearnerArtwork);
   const topShowcaseIds = new Set(
-    prioritizePurchasableWithShuffle(topCohortPool, getName, `${baseSeed}:showcase`)
+    seededShuffle(topCohortPool, `${baseSeed}:showcase`)
       .slice(0, 12)
       .map((art) => art && art._id)
       .filter(Boolean)
   );
 
   const pickWithOverlapGuard = (pool, seedPrefix) => {
-    const availDistinct = [];
-    const availOverlap = [];
-    const restDistinct = [];
-    const restOverlap = [];
+    const distinct = [];
+    const overlap = [];
 
     pool.forEach((art) => {
-      const isPurchasable = isArtworkPurchasable(art, getName);
       const inShowcase = art && art._id && topShowcaseIds.has(art._id);
-      if (isPurchasable) {
-        if (inShowcase) availOverlap.push(art);
-        else availDistinct.push(art);
-      } else if (inShowcase) {
-        restOverlap.push(art);
-      } else {
-        restDistinct.push(art);
-      }
+      if (inShowcase) overlap.push(art);
+      else distinct.push(art);
     });
 
     return [
-      ...seededShuffle(availDistinct, `${seedPrefix}:avail-d`),
-      ...seededShuffle(availOverlap, `${seedPrefix}:avail-o`),
-      ...seededShuffle(restDistinct, `${seedPrefix}:rest-d`),
-      ...seededShuffle(restOverlap, `${seedPrefix}:rest-o`),
+      ...seededShuffle(distinct, `${seedPrefix}:distinct`),
+      ...seededShuffle(overlap, `${seedPrefix}:overlap`),
     ];
   };
 
@@ -253,11 +234,11 @@ export function selectFeaturedHomeArtworks(items = [], getName, baseSeed = 'home
   for (let i = 1; i < ranksDesc.length && picked.length < limit; i += 1) {
     const rank = ranksDesc[i];
     const olderPool = rankedLearners.filter((art) => getArtworkCohortRank(art) === rank);
-    picked.push(...prioritizePurchasableWithShuffle(olderPool, getName, `${baseSeed}:featured:rank-${rank}`));
+    picked.push(...seededShuffle(olderPool, `${baseSeed}:featured:rank-${rank}`));
   }
 
   if (picked.length < limit && unrankedItems.length > 0) {
-    picked.push(...prioritizePurchasableWithShuffle(unrankedItems, getName, `${baseSeed}:featured:unranked`));
+    picked.push(...seededShuffle(unrankedItems, `${baseSeed}:featured:unranked`));
   }
 
   return picked.slice(0, limit);
