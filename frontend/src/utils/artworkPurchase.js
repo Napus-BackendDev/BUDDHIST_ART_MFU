@@ -69,6 +69,63 @@ export function isLearnerArtwork(item) {
   return Boolean(item && (getArtworkCohortLevel(item) || item.submissionArtworkId || item.artworkPiece));
 }
 
+export function isSubmissionArtwork(item) {
+  if (!item || typeof item !== 'object') return false;
+  if (item.submissionArtworkId) return true;
+  const level = String(item.courseLevel || '').replace(/\D/g, '');
+  if (level && level !== '0' && level !== '00') return true;
+  return typeof item.artworkCode === 'string' && /^BA-\d{2}-(?!00)\d{2}-/i.test(item.artworkCode);
+}
+
+export function getArtworkCodeLevel(item) {
+  const direct = getArtworkCohortLevel(item);
+  if (direct) return /^\d+$/.test(direct) ? direct.padStart(2, '0') : direct;
+  const match = typeof (item && item.artworkCode) === 'string'
+    ? item.artworkCode.match(/^BA-\d{2}-(\d{2})-/i)
+    : null;
+  if (match && match[1] && match[1] !== '00') return match[1];
+  return '';
+}
+
+export function getArtworkCodeParts(code) {
+  const raw = String(code || '').trim();
+  if (!raw) return null;
+  const match = raw.match(/^(BA-\d{2}-)(\d{2})(-\d{3}-\d{2})$/i);
+  if (!match) return { prefix: raw, level: '', suffix: '' };
+  return { prefix: match[1], level: match[2], suffix: match[3] };
+}
+
+export function sortArtworksByOption(items = [], sortKey = 'latest') {
+  if (!Array.isArray(items)) return [];
+  const copy = [...items];
+  const getTime = (item) => {
+    const date = item && (item.updatedAt || item.createdAt || (item.create && item.create.at));
+    const ts = date ? new Date(date).getTime() : 0;
+    return Number.isNaN(ts) ? 0 : ts;
+  };
+  if (sortKey === 'submission_first') {
+    return copy.sort((a, b) => {
+      const diff = (isSubmissionArtwork(b) ? 1 : 0) - (isSubmissionArtwork(a) ? 1 : 0);
+      return diff !== 0 ? diff : getTime(b) - getTime(a);
+    });
+  }
+  if (sortKey === 'independent_first') {
+    return copy.sort((a, b) => {
+      const diff = (isSubmissionArtwork(a) ? 1 : 0) - (isSubmissionArtwork(b) ? 1 : 0);
+      return diff !== 0 ? diff : getTime(b) - getTime(a);
+    });
+  }
+  if (sortKey === 'code') {
+    return copy.sort((a, b) => {
+      const codeA = String((a && a.artworkCode) || '');
+      const codeB = String((b && b.artworkCode) || '');
+      const cmp = codeA.localeCompare(codeB);
+      return cmp !== 0 ? cmp : getTime(b) - getTime(a);
+    });
+  }
+  return copy.sort((a, b) => getTime(b) - getTime(a));
+}
+
 export function compareArtworksNewestCohort(a, b) {
   const learnerDiff = (isLearnerArtwork(b) ? 1 : 0) - (isLearnerArtwork(a) ? 1 : 0);
   if (learnerDiff !== 0) return learnerDiff;

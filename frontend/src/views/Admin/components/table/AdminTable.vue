@@ -35,14 +35,14 @@
                     </td>
                 </template>
                 <template #title="{ item }">
-                    <td>
+                    <td class="artwork-title-cell">
                         <div class="font-weight-bold text-dark">{{ getName($i18n.locale, item) || getName('en', item) }}</div>
                         <div class="d-flex flex-wrap align-items-center mt-1" style="gap: 6px;">
-                            <span v-if="item.artworkCode" class="text-muted small">{{ item.artworkCode }}</span>
-                            <span :class="['source-pill-admin', item.submissionArtworkId ? 'is-submission' : 'is-independent']">
-                                {{ item.submissionArtworkId
-                                    ? ($i18n.locale === 'en' ? `Submission${item.courseLevel && item.courseLevel !== '00' ? ' #' + item.courseLevel : ''}` : `งานส่งรายวิชา${item.courseLevel && item.courseLevel !== '00' ? ' รุ่น ' + item.courseLevel : ''}`)
-                                    : ($i18n.locale === 'en' ? 'Independent' : 'ผลงานอิสระ') }}
+                            <span v-if="codeParts(item)" class="code-inline">
+                                {{ codeParts(item).prefix }}<span v-if="codeParts(item).level" :class="['code-hl', isSubmission(item) ? 'is-submission' : 'is-independent']">{{ codeParts(item).level }}</span>{{ codeParts(item).suffix }}
+                            </span>
+                            <span :class="['source-pill-admin', isSubmission(item) ? 'is-submission' : 'is-independent']">
+                                {{ getSourceLabel(item) }}
                             </span>
                         </div>
                     </td>
@@ -208,6 +208,12 @@ import { artworkImageUrl } from '@/utils/submissionArtworkImport';
 import * as XLSX from 'xlsx';
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 import TablePaginationFooter from './TablePaginationFooter.vue';
+import {
+    getArtworkCodeLevel,
+    getArtworkCodeParts,
+    isSubmissionArtwork,
+    sortArtworksByOption
+} from '@/utils/artworkPurchase';
 
 export default {
     name: 'AdminTable',
@@ -288,12 +294,14 @@ export default {
                 const artistTh = (item.artist ? this.getName('th', item.artist) : '').toLowerCase();
                 
                 // Search Filter
-                const search = this.filters.search.toLowerCase();
-                const searchMatch = !this.filters.search || 
+                const search = (this.filters.search || '').toLowerCase();
+                const codeStr = String(item.artworkCode || '').toLowerCase();
+                const searchMatch = !search || 
                     titleEn.includes(search) ||
                     titleTh.includes(search) ||
                     artistEn.includes(search) ||
-                    artistTh.includes(search);
+                    artistTh.includes(search) ||
+                    codeStr.includes(search);
 
                 // Category Filter
                 const categoryId = item.category && (item.category._id || item.category);
@@ -317,11 +325,27 @@ export default {
 
                 return searchMatch && categoryMatch && statusMatch && dateMatch;
             });
-            return list.sort((a, b) => new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0));
+            return sortArtworksByOption(list, (this.filters && this.filters.sort) || 'latest');
         }
     },
     methods: {
         artworkImageUrl,
+        isSubmission(item) {
+            return isSubmissionArtwork(item);
+        },
+        codeParts(item) {
+            return item && item.artworkCode ? getArtworkCodeParts(item.artworkCode) : null;
+        },
+        getSourceLabel(item) {
+            const en = this.$i18n.locale === 'en';
+            if (isSubmissionArtwork(item)) {
+                const level = getArtworkCodeLevel(item);
+                return en
+                    ? `Submission${level ? ' #' + level : ''}`
+                    : `งานส่งรายวิชา${level ? ' รุ่น ' + level : ''}`;
+            }
+            return en ? 'Independent (00)' : 'ผลงานอิสระ (00)';
+        },
         approvalStatus(item) {
             return item.status && item.status.approval ? this.getName('en', item.status.approval) : 'Pending';
         },
@@ -614,6 +638,9 @@ export default {
 .storage-edit-btn { flex:0 0 30px; width:30px; height:30px; border:1px solid #dfd6d1; border-radius:8px; color:#8f2419; background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s ease; }
 .storage-edit-btn:hover { background:#f9efec; border-color:#8f2419; box-shadow:0 4px 10px rgba(143,36,25,0.12); }
 .storage-edit-btn:focus-visible { outline:3px solid rgba(143,36,25,0.25); outline-offset:2px; }
+.artwork-title-cell {
+    min-width: 220px;
+}
 .source-pill-admin {
     display: inline-flex;
     align-items: center;
@@ -621,6 +648,7 @@ export default {
     border-radius: 999px;
     font-size: 0.72rem;
     font-weight: 700;
+    white-space: nowrap;
 }
 .source-pill-admin.is-submission {
     background: #fbf7ec;
@@ -628,9 +656,28 @@ export default {
     border: 1px solid rgba(168, 139, 56, 0.35);
 }
 .source-pill-admin.is-independent {
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid #cbd5e1;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+.code-inline {
+    font-size: 0.76rem;
+    color: #64748b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: nowrap;
+}
+.code-hl {
+    font-weight: 800;
+    padding: 0 3px;
+    border-radius: 3px;
+}
+.code-hl.is-submission {
+    background: #fef3c7;
+    color: #92400e;
+}
+.code-hl.is-independent {
+    background: #dbeafe;
+    color: #1e40af;
 }
 @keyframes spin {
   from { transform: rotate(0deg); }

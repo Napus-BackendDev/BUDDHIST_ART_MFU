@@ -15,10 +15,10 @@ const filterCases = [
     name: 'ArtworkFilter',
     component: ArtworkFilter,
     propsData: {
-      value: { search: '', category: 'All Categories', status: 'All Status', startDate: null, endDate: null, quickRange: 'All Time' },
+      value: { search: '', source: 'all', sort: 'submission_first', category: 'All Categories', status: 'All Status', startDate: null, endDate: null, quickRange: 'All Time' },
       categories: []
     },
-    dropdowns: 3
+    dropdowns: 4
   },
   {
     name: 'AssignmentFilter',

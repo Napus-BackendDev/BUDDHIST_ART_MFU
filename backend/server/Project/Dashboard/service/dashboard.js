@@ -100,7 +100,7 @@ exports.onGetStats = async function (request, response) {
             });
         }
 
-        // 5. Get Pending Artworks (Max 5)
+        // 5. Get Pending Artworks (all pending items sorted newest first so tabs can separate 00 vs 06)
         let pendingArtworks = [];
         if (artworks) {
             pendingArtworks = artworks.filter(art => {
@@ -117,7 +117,7 @@ exports.onGetStats = async function (request, response) {
                     return title === 'Pending' || title === 'รอการตรวจสอบ' || title === 'รออนุมัติ';
                 }
                 return false;
-            }).slice(0, 5); // get only first 5
+            }).sort((a, b) => new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0));
         }
 
         // Construct final document

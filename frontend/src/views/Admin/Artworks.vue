@@ -7,11 +7,25 @@
         </div>
         <p v-if="importFeedback" class="alert alert-success" role="status">{{ importFeedback }}</p>
         <ArtworkWidget v-model="filters.status" :items="tabFilteredArtworks" />
+        <div class="source-tabs-bar mb-3" role="tablist" :aria-label="$i18n.locale === 'en' ? 'Filter artworks by source' : 'แยกดูผลงานตามประเภท'">
+            <button
+                v-for="tab in sourceTabs"
+                :key="tab.key"
+                type="button"
+                role="tab"
+                :aria-selected="filters.source === tab.key ? 'true' : 'false'"
+                :class="['source-tab-btn', { active: filters.source === tab.key }]"
+                @click="selectSourceTab(tab.key)"
+            >
+                <span>{{ tab.label }}</span>
+                <span class="tab-count-badge">{{ tab.count }}</span>
+            </button>
+        </div>
         <ArtworkFilter
             v-model="filters"
             :categories="categories"
             :cohorts="cohortFilterOptions"
-            :show-cohort-filter="cohortFilterOptions.length > 0"
+            :show-cohort-filter="filters.source !== 'independent' && cohortFilterOptions.length > 0"
         />
         <AdminTable ref="adminTable" :filters="filters" :items="tabFilteredArtworks" :loadingItems="loadingItems" :loadingActions="loadingActions" :read-only="!canEdit" @view="handleViewArtwork" @edit="handleEditArtwork" @delete="handleDeleteArtwork" @approve="handleApproveArtwork" @reject="handleRejectArtwork"/>
         <ArtworkCreateModal :show.sync="showCreateModal" :saving="saving" @save="handleSaveArtwork"/>
@@ -56,7 +70,7 @@ import * as XLSX from 'xlsx';
 import { parseArtworkRows } from '@/utils/submissionArtworkImport';
 import { hasTabPermission } from '@/utils/permissions';
 import { buildArtworkUploadFormData } from '@/utils/artworkImage';
-import { getArtworkCohortLevel, getArtworkCohortRank } from '@/utils/artworkPurchase';
+import { getArtworkCohortLevel, getArtworkCohortRank, isSubmissionArtwork } from '@/utils/artworkPurchase';
 
 export default {
     name: 'Artworks',
@@ -85,6 +99,7 @@ export default {
                 search: '',
                 cohort: 'all',
                 source: 'all',
+                sort: 'submission_first',
                 category: 'All Categories',
                 status: 'All Status',
                 startDate: null,
@@ -124,6 +139,14 @@ export default {
         independentArtworks() {
             return this.artworks.filter(art => !this.isSubmissionArtwork(art));
         },
+        sourceTabs() {
+            const en = this.$i18n.locale === 'en';
+            return [
+                { key: 'all', label: en ? 'All Artworks' : 'ทั้งหมด', count: this.artworks.length },
+                { key: 'submission', label: en ? 'Course Submissions' : 'งานส่งรายวิชา (Submission)', count: this.submissionArtworks.length },
+                { key: 'independent', label: en ? 'Independent (00)' : 'ผลงานอิสระ (00)', count: this.independentArtworks.length }
+            ];
+        },
         cohortFilterOptions() {
             const counts = new Map();
             this.submissionArtworks.forEach(art => {
@@ -149,16 +172,16 @@ export default {
     },
     methods: {
         isSubmissionArtwork(art) {
-            if (!art || typeof art !== 'object') return false;
-            if (art.submissionArtworkId) return true;
-            const level = String(art.courseLevel || '').replace(/\D/g, '');
-            if (level && level !== '0' && level !== '00') return true;
-            return typeof art.artworkCode === 'string' && /^BA-\d{2}-(?!00)\d{2}-/i.test(art.artworkCode);
+            return isSubmissionArtwork(art);
         },
         selectSourceTab(tab) {
             this.artworkSourceTab = tab;
-            this.filters = { ...this.filters, cohort: 'all' };
-            this.selectedCohortFilter = 'all';
+            this.filters = {
+                ...this.filters,
+                source: tab,
+                cohort: tab === 'independent' ? 'all' : this.filters.cohort
+            };
+            if (tab === 'independent') this.selectedCohortFilter = 'all';
         },
         async fetchArtworks() {
             try {

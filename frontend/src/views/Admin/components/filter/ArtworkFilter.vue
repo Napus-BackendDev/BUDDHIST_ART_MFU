@@ -46,6 +46,20 @@
                     </CDropdown>
                 </div>
 
+                <!-- Sort Order -->
+                <div>
+                    <label class="filter-label">{{ $i18n.locale === 'en' ? 'Sort By' : 'เรียงลำดับ' }}</label>
+                    <CDropdown :key="(value.sort || 'submission_first') + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
+                        <template #toggler>
+                            <CButton type="button" class="filter-select-btn">
+                                <span class="text-truncate mr-2">{{ getSortLabel(value.sort || 'submission_first') }}</span>
+                                <CIcon name="cil-sort-descending" class="filter-icon-small" />
+                            </CButton>
+                        </template>
+                        <CDropdownItem v-for="opt in ['submission_first', 'independent_first', 'latest', 'code']" :key="opt" @click="updateFilter('sort', opt)">{{ getSortLabel(opt) }}</CDropdownItem>
+                    </CDropdown>
+                </div>
+
                 <!-- Category/Status Filters -->
                 <div>
                     <label class="filter-label">{{ $i18n.locale === 'en' ? 'Category' : 'หมวดหมู่' }}</label>
@@ -110,6 +124,13 @@ export default {
             if (key === 'independent') return en ? 'Independent Work' : 'ผลงานอิสระ';
             return en ? 'All Types' : 'ทั้งหมด';
         },
+        getSortLabel(key) {
+            const en = this.$i18n.locale === 'en';
+            if (key === 'submission_first') return en ? 'Coursework first' : 'งานเรียนขึ้นก่อน';
+            if (key === 'independent_first') return en ? 'Independent first' : 'ผลงานอิสระขึ้นก่อน';
+            if (key === 'code') return en ? 'Artwork Code' : 'รหัสผลงาน';
+            return en ? 'Newest first' : 'อัปเดตล่าสุด';
+        },
         getCohortLabel(cohortKey) {
             if (!cohortKey || cohortKey === 'all') {
                 return this.$i18n.locale === 'en' ? 'All Cohorts' : 'ทุกรุ่น';
@@ -156,12 +177,12 @@ export default {
 <style scoped>
 .artwork-filter-top-row {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: minmax(170px, 1.2fr) repeat(4, minmax(0, 1fr));
+    gap: 14px;
 }
 
 .artwork-filter-top-row.has-cohort {
-    grid-template-columns: minmax(200px, 1.2fr) repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(170px, 1.2fr) repeat(5, minmax(0, 1fr));
 }
 
 .artwork-filter-top-row > div {

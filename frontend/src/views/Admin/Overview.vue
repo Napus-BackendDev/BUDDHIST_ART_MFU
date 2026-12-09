@@ -8,10 +8,10 @@
         <div v-if="statusError && !showRejectModal" class="alert alert-danger" role="alert">{{ statusError }}</div>
         <WidgetsDashboard />
         <CRow class="mb-4">
-            <CCol md="8" sm="12">
+            <CCol md="7" sm="12">
                 <LineCharts class="h-100" />
             </CCol>
-            <CCol md="4" sm="12">
+            <CCol md="5" sm="12">
                 <PendingApproval class="h-100" />
             </CCol>
         </CRow>

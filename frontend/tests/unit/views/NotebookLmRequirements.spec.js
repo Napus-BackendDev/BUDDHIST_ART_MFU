@@ -29,10 +29,10 @@ const commonMocks = (locale = 'th') => ({
   }
 })
 
-describe('Item 3: Admin Artworks Unified View + Cohort Filter Dropdown', () => {
-  it('shows all artworks together without source tabs and filters by cohort dropdown', () => {
+describe('Item 3: Admin Artworks Source Tabs + Cohort Filter Dropdown', () => {
+  it('separates coursework and independent artworks via source tabs and filters by cohort dropdown', async () => {
     const subArt = { _id: 'sub1', submissionArtworkId: 's1', courseLevel: '06', artworkCode: 'BA-69-06-001-01', title: [{ key: 'th', value: 'Sub Work' }] }
-    const subArt5 = { _id: 'sub5', submissionArtworkId: 's5', courseLevel: '05', artworkCode: 'BA-68-05-001-01', title: [{ key: 'th', value: 'Cohort 5 Work' }] }
+    const subArt5 = { _id: 'sub5', courseLevel: '05', artworkCode: 'BA-68-05-001-01', title: [{ key: 'th', value: 'Cohort 5 Work' }] }
     const indArt = { _id: 'ind1', courseLevel: '00', artworkCode: 'BA-69-00-001-01', title: [{ key: 'th', value: 'Free Work' }] }
     const wrapper = shallowMount(AdminArtworks, {
       localVue,
@@ -50,15 +50,39 @@ describe('Item 3: Admin Artworks Unified View + Cohort Filter Dropdown', () => {
         }
       }
     })
-    expect(wrapper.findAll('.source-tab-btn')).toHaveLength(0)
+    expect(wrapper.findAll('.source-tab-btn')).toHaveLength(3)
     expect(wrapper.vm.tabFilteredArtworks.map(a => a._id)).toEqual(['sub1', 'sub5', 'ind1'])
     wrapper.vm.filters.cohort = '06'
     expect(wrapper.vm.tabFilteredArtworks.map(a => a._id)).toEqual(['sub1'])
     wrapper.vm.filters.cohort = 'all'
-    wrapper.vm.filters.source = 'independent'
+    await wrapper.findAll('.source-tab-btn').at(2).trigger('click')
     expect(wrapper.vm.tabFilteredArtworks.map(a => a._id)).toEqual(['ind1'])
-    wrapper.vm.filters.source = 'submission'
+    await wrapper.findAll('.source-tab-btn').at(1).trigger('click')
     expect(wrapper.vm.tabFilteredArtworks.map(a => a._id)).toEqual(['sub1', 'sub5'])
+    wrapper.destroy()
+  })
+
+  it('classifies 06 without submissionArtworkId as submission, sorts by option, and searches by artworkCode in AdminTable', () => {
+    const items = [
+      { _id: 'ind1', courseLevel: '00', artworkCode: 'BA-69-00-049-01', title: [{ key: 'th', value: 'อิสระ' }], createdAt: '2026-12-09T09:00:00Z' },
+      { _id: 'sub6', courseLevel: '06', artworkCode: 'BA-69-06-049-01', title: [{ key: 'th', value: 'งานเรียนไม่มีid' }], createdAt: '2026-12-09T08:00:00Z' }
+    ]
+    const wrapper = shallowMount(AdminTable, {
+      localVue,
+      propsData: {
+        items,
+        filters: { search: '', sort: 'submission_first', category: 'All Categories', status: 'All Status' }
+      },
+      mocks: commonMocks('th'),
+      stubs: { CDataTable: true, CCard: true, CRow: true, CCol: true, TablePaginationFooter: true }
+    })
+    expect(wrapper.vm.isSubmission(items[1])).toBe(true)
+    expect(wrapper.vm.getSourceLabel(items[1])).toBe('งานส่งรายวิชา รุ่น 06')
+    expect(wrapper.vm.getSourceLabel(items[0])).toBe('ผลงานอิสระ (00)')
+    expect(wrapper.vm.filteredItems.map(i => i._id)).toEqual(['sub6', 'ind1'])
+
+    wrapper.setProps({ filters: { search: 'BA-69-00-049-01', sort: 'submission_first', category: 'All Categories', status: 'All Status' } })
+    expect(wrapper.vm.filteredItems.map(i => i._id)).toEqual(['ind1'])
     wrapper.destroy()
   })
 })

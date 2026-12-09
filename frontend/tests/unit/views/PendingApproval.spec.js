@@ -17,11 +17,11 @@ test.each(['th', 'en'])('pending artwork actions have translated accessible name
     stubs: {CCard: {template: '<section><slot/></section>'}, CCardBody: {template: '<div><slot/></div>'},
       CCardHeader: {template: '<div><slot/></div>'}, CButton: {template: '<button v-bind="$attrs" @click="$emit(\'click\')"><slot/></button>'},
       'router-link': true}})
-  const names = wrapper.findAll('button').wrappers.map(button => button.attributes('aria-label'))
+  const names = wrapper.findAll('.action-buttons button').wrappers.map(button => button.attributes('aria-label'))
   expect(names).toEqual(locale === 'en'
     ? ['View artwork: Test Artwork', 'Approve artwork: Test Artwork', 'Reject artwork: Test Artwork']
     : ['ดูผลงาน: งานทดสอบ', 'อนุมัติผลงาน: งานทดสอบ', 'ปฏิเสธผลงาน: งานทดสอบ'])
-  wrapper.find('button').trigger('click')
+  wrapper.find('.action-buttons button').trigger('click')
   expect(router.push).toHaveBeenCalledWith({path: '/admin/artworks', query: {search: 'Test Artwork'}})
   await wrapper.setData({actionError: 'QA failure'})
   expect(wrapper.find('[role="alert"]').text()).toContain('QA failure')
@@ -63,5 +63,47 @@ describe('pending status actions', () => {
     const vm = vmFor([])
     await vm[method](artwork)
     expect(vm.$store.dispatch).not.toHaveBeenCalled()
+  })
+})
+
+describe('pending artwork type tabs and sorting (00 vs 06)', () => {
+  test('separates 00 independent works from 06 coursework and sorts by selected option', async () => {
+    const items = [
+      { _id: 'ind-1', artworkCode: 'BA-69-00-049-01', courseLevel: '00', title: [{ key: 'th', value: 'งานอิสระ 1' }], createdAt: '2026-12-09T09:00:00Z' },
+      { _id: 'sub-1', artworkCode: 'BA-69-06-049-01', courseLevel: '06', submissionArtworkId: 's1', title: [{ key: 'th', value: 'งานเรียน 1' }], createdAt: '2026-12-09T08:00:00Z' },
+      { _id: 'sub-2', artworkCode: 'BA-68-05-012-01', courseLevel: '05', title: [{ key: 'th', value: 'งานเรียนรุ่น 5' }], createdAt: '2026-12-09T07:00:00Z' }
+    ]
+    const store = new Vuex.Store({ modules: { dashboard: { namespaced: true, state: { stats: { pendingArtworks: items } } } } })
+    const wrapper = shallowMount(PendingApproval, {
+      localVue,
+      store,
+      mocks: { $i18n: { locale: 'th' }, $router: { push: jest.fn() } },
+      directives: { 'c-tooltip': () => {} },
+      stubs: {
+        CCard: { template: '<section><slot/></section>' },
+        CCardBody: { template: '<div><slot/></div>' },
+        CCardHeader: { template: '<div><slot/></div>' },
+        CButton: { template: '<button v-bind="$attrs" @click="$emit(\'click\')"><slot/></button>' },
+        'router-link': true
+      }
+    })
+
+    // Default: all tab, coursework first
+    expect(wrapper.vm.filteredPendingArtworks.map(i => i._id)).toEqual(['sub-1', 'sub-2', 'ind-1'])
+    expect(wrapper.findAll('.pending-tab-btn').wrappers.map(b => b.text().trim())).toEqual(['ทั้งหมด (3)', 'งานเรียน (2)', 'อิสระ (1)'])
+
+    // Switch to independent tab
+    await wrapper.findAll('.pending-tab-btn').at(2).trigger('click')
+    expect(wrapper.vm.filteredPendingArtworks.map(i => i._id)).toEqual(['ind-1'])
+
+    // Back to all tab, sort independent_first
+    await wrapper.findAll('.pending-tab-btn').at(0).trigger('click')
+    await wrapper.find('.pending-sort-select').setValue('independent_first')
+    expect(wrapper.vm.filteredPendingArtworks.map(i => i._id)).toEqual(['ind-1', 'sub-1', 'sub-2'])
+
+    // Sort by code ascending
+    await wrapper.find('.pending-sort-select').setValue('code')
+    expect(wrapper.vm.filteredPendingArtworks.map(i => i._id)).toEqual(['sub-2', 'ind-1', 'sub-1'])
+    wrapper.destroy()
   })
 })
