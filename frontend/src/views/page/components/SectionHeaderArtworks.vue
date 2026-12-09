@@ -4,6 +4,7 @@
     :badge="badge"
     :title-lead="resolvedTitleLead"
     :title-highlight="resolvedTitleHighlight"
+    :highlight-new-line="highlightNewLine"
     :description="description"
   />
 </template>
@@ -32,6 +33,10 @@ export default {
     titleHighlight: {
       type: String,
       default: '',
+    },
+    highlightNewLine: {
+      type: Boolean,
+      default: false,
     },
     description: {
       type: String,

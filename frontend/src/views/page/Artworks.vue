@@ -6,6 +6,7 @@
             :badge="archiveMode ? ($i18n.locale === 'en' ? 'BUDDHIST ART ARCHIVE' : 'คลังผลงานย้อนหลัง') : 'BUDDHIST ART SPACE'"
             :title-lead="archiveMode ? ($i18n.locale === 'en' ? 'Program' : 'คลังข้อมูลผลงานของหลักสูตร') : ($i18n.locale === 'en' ? 'Artwork' : 'ผลงาน')"
             :title-highlight="archiveMode ? 'Art Archive' : ($i18n.locale === 'en' ? 'Collection' : 'ศิลปะ')"
+            :highlight-new-line="archiveMode"
             :description="heroDescription"
         />
 
