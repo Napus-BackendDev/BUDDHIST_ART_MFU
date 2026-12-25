@@ -162,7 +162,10 @@ npm run serve
 ```
 > เข้าใช้งานระบบผ่านเว็บเบราว์เซอร์ที่: `http://localhost:8080`
 
-### Deploy (เซิร์ฟเวอร์ มฟล. `192.168.11.87`, โดเมน `bas.beta.mfu.ac.th`)
+### Deploy Beta สำหรับทดสอบกับทีมพัฒนาและลูกค้า
+
+เซิร์ฟเวอร์ มฟล. `192.168.11.87` ใช้โดเมน `bas.beta.mfu.ac.th`
+
 ต้องต่อ MFU VPN ก่อน · เซิร์ฟเวอร์ใช้ Docker (`docker-compose.yml` ที่ root) · โฟลเดอร์ `/srv/buddhist-art`
 ```bash
 # 1) ส่งโค้ดของ commit ที่ต้องการขึ้นเซิร์ฟเวอร์ (ไม่ต้องมี token ของ GitLab บนเซิร์ฟเวอร์)
@@ -175,6 +178,10 @@ ssh art@192.168.11.87 "chmod 600 /srv/buddhist-art/backend/.env.production"
 ssh art@192.168.11.87 "cd /srv/buddhist-art && docker compose up -d --build"
 ```
 ไฟล์ที่ผู้ใช้อัปโหลดอยู่ใน Docker volume `bas-account` และ `bas-system` (ไม่หายเมื่อ build ใหม่)
+
+### Deploy Production บน Kubernetes
+
+กำหนด env ของ Production ใน workload บน Kubernetes และตั้งค่า Ingress กับ TLS สำหรับโดเมน Production หลังตรวจว่า workload และ API พร้อมใช้งานแล้วจึงชี้ DNS ของโดเมน Production ไปที่ Ingress
 
 ---
 

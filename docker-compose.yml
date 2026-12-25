@@ -1,4 +1,4 @@
-# Production stack for the MFU server (bas.beta.mfu.ac.th).
+# Beta stack for deployment and customer testing (bas.beta.mfu.ac.th).
 # Needs backend/.env.production on the server (not in git). See README "Deploy".
 services:
   backend:
