@@ -36,6 +36,7 @@ if (process.env.NODE_ENV === 'production' &&
 
 module.exports = {
   lintOnSave: false,
+  productionSourceMap: false,
   runtimeCompiler: true,
   devServer: {
     disableHostCheck: true,
