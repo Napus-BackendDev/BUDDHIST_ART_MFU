@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
-import { createLocalVue, mount } from '@vue/test-utils'
-import CoreuiVue from '@coreui/vue-pro'
+import { createLocalVue, mount } from '../mount'
+import CoreuiVue from '@/coreui'
 import ArtworkFilter from '@/views/Admin/components/filter/ArtworkFilter.vue'
 import AssignmentFilter from '@/views/Admin/components/filter/AssignmentFilter.vue'
 import NewsFilter from '@/views/Admin/components/filter/NewsFilter.vue'
@@ -15,7 +15,7 @@ const filterCases = [
     name: 'ArtworkFilter',
     component: ArtworkFilter,
     propsData: {
-      value: { search: '', source: 'all', sort: 'submission_first', category: 'All Categories', status: 'All Status', startDate: null, endDate: null, quickRange: 'All Time' },
+      modelValue: { search: '', source: 'all', sort: 'submission_first', category: 'All Categories', status: 'All Status', startDate: null, endDate: null, quickRange: 'All Time' },
       categories: []
     },
     dropdowns: 4
@@ -24,7 +24,7 @@ const filterCases = [
     name: 'AssignmentFilter',
     component: AssignmentFilter,
     propsData: {
-      value: { search: '', status: 'All Statuses', deadline: 'Any Deadline', startDate: null, endDate: null, quickRange: 'All Time' }
+      modelValue: { search: '', status: 'All Statuses', deadline: 'Any Deadline', startDate: null, endDate: null, quickRange: 'All Time' }
     },
     dropdowns: 2
   },
@@ -32,7 +32,7 @@ const filterCases = [
     name: 'NewsFilter',
     component: NewsFilter,
     propsData: {
-      value: { search: '', startDate: null, endDate: null, quickRange: 'All Time' }
+      modelValue: { search: '', startDate: null, endDate: null, quickRange: 'All Time' }
     },
     dropdowns: 0
   },
@@ -40,7 +40,7 @@ const filterCases = [
     name: 'OrderFilter',
     component: OrderFilter,
     propsData: {
-      value: { search: '', status: 'All Status', startDate: null, endDate: null, quickRange: 'All Time' }
+      modelValue: { search: '', status: 'All Status', startDate: null, endDate: null, quickRange: 'All Time' }
     },
     dropdowns: 1
   },
@@ -48,7 +48,7 @@ const filterCases = [
     name: 'SubmissionFilter',
     component: SubmissionFilter,
     propsData: {
-      value: { search: '', startDate: null, endDate: null, quickRange: 'All Time' }
+      modelValue: { search: '', startDate: null, endDate: null, quickRange: 'All Time' }
     },
     dropdowns: 0
   },
@@ -56,7 +56,7 @@ const filterCases = [
     name: 'UserFilter',
     component: UserFilter,
     propsData: {
-      value: { search: '', role: 'All Roles', status: 'All Status', course: 'All Courses' },
+      modelValue: { search: '', role: 'All Roles', status: 'All Status', course: 'All Courses' },
       roles: [],
       statuses: []
     },
@@ -66,7 +66,7 @@ const filterCases = [
     name: 'SubmissionDetailFilter',
     component: SubmissionDetailFilter,
     propsData: {
-      value: { search: '', status: 'All Status', startDate: null, endDate: null, quickRange: 'All Time' }
+      modelValue: { search: '', status: 'All Status', startDate: null, endDate: null, quickRange: 'All Time' }
     },
     dropdowns: 1
   }
@@ -92,11 +92,11 @@ describe('Admin filter search box & single-box dropdown UI', () => {
     const longQuery = 'พุทธศิลป์ล้านนาร่วมสมัย ผลงานขนาดใหญ่เต็มช่องค้นหา'
     const searchInput = searchGroup.find('input')
     await searchInput.setValue(longQuery)
-    expect(wrapper.emitted('input').slice(-1)[0][0].search).toBe(longQuery)
+    expect(wrapper.emitted('update:modelValue').slice(-1)[0][0].search).toBe(longQuery)
 
     const menus = wrapper.findAll('.dropdown-menu')
     expect(menus.length).toBe(dropdowns)
-    for (const menu of menus.wrappers) {
+    for (const menu of menus) {
       expect(menu.find('.shadow-sm').exists()).toBe(false)
       expect(menu.find(':scope > div').exists()).toBe(false)
       expect(menu.findAll('.dropdown-item').length).toBeGreaterThan(0)
@@ -107,7 +107,16 @@ describe('Admin filter search box & single-box dropdown UI', () => {
       expect(wrapper.find('.dropdown-trigger-btn-small').exists()).toBe(true)
     }
 
-    wrapper.destroy()
+    wrapper.unmount()
+  })
+
+  test('OrderFilter lets the quick range buttons grow on narrow screens, so they do not cover the dates', () => {
+    const file = path.resolve(__dirname, '../../../src/views/Admin/components/filter/OrderFilter.vue')
+    const css = fs.readFileSync(file, 'utf8').split('<style')[1]
+    const narrow = css.match(/@media \(max-width: 991\.98px\) \{([\s\S]*?)\n\}/)[1]
+    expect(narrow).toMatch(/\.quick-range-group \{[^}]*height: auto;/)
+    // The computer layout keeps one row of 42 px.
+    expect(css.split('@media')[0]).toMatch(/\.quick-range-group \{[^}]*height: 42px;/)
   })
 
   test('global responsive SCSS suppresses inner focus outlines on composite search inputs and forces full-width opaque filter dropdowns', () => {

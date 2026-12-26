@@ -1,6 +1,5 @@
-import Vue from 'vue'
-import { shallowMount, createLocalVue } from '@vue/test-utils'
-import CoreuiVue from '@coreui/vue'
+import { shallowMount, createLocalVue } from '../mount'
+import CoreuiVue from '@/coreui'
 import SystemSettings from '@/views/Admin/SystemSettings.vue'
 
 const localVue = createLocalVue()
@@ -86,7 +85,7 @@ describe('settings form accessible labels', () => {
       impact: {requiresReplacement: true}, deleteItem: {_id: 'qa-source'}})
     const labels = wrapper.findAll('label.form-label-custom')
     expect(labels.length).toBe(6)
-    for (const label of labels.wrappers) {
+    for (const label of labels) {
       const id = label.attributes('for')
       expect(id).toBeTruthy()
       const control = wrapper.find('#' + id)
@@ -94,6 +93,6 @@ describe('settings form accessible labels', () => {
       expect(['INPUT', 'SELECT', 'TEXTAREA']).toContain(control.element.tagName)
       expect(control.element.labels[0]).toBe(label.element)
     }
-    wrapper.destroy()
+    wrapper.unmount()
   })
 })

@@ -1,11 +1,11 @@
-import { shallowMount } from '@vue/test-utils'
-import Vue from 'vue'
+import { reactive } from 'vue'
+import { shallowMount } from '../mount'
 import UsersManagement from '@/views/Admin/UsersManagement.vue'
 import UsersTable from '@/views/Admin/components/table/UsersTable.vue'
-import { CDataTable } from '@coreui/vue'
+import { CDataTable } from '@/coreui'
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0))
-function mountPage(dispatch, locale = Vue.observable({ locale: 'en' })) {
+function mountPage(dispatch, locale = reactive({ locale: 'en' })) {
   return shallowMount(UsersManagement, {
     mocks: { $i18n: locale, $store: { dispatch, getters: {}, commit: jest.fn() } },
     methods: { fetchRoles: jest.fn(), fetchStatuses: jest.fn() },
@@ -22,33 +22,33 @@ test('pending user data shows loading rather than an empty table or zero widgets
   const w = mountPage(dispatch)
   try {
     expect(w.find('[role="status"]').text()).toBe('Loading users...')
-    expect(w.find('userwidget-stub').exists()).toBe(false)
-    expect(w.find('userstable-stub').exists()).toBe(false)
+    expect(w.find('user-widget-stub').exists()).toBe(false)
+    expect(w.find('users-table-stub').exists()).toBe(false)
     await w.vm.fetchUsers()
     expect(dispatch).toHaveBeenCalledTimes(1)
     resolve([]); await flush()
-    expect(w.find('userstable-stub').exists()).toBe(true)
-  } finally { w.destroy() }
+    expect(w.find('users-table-stub').exists()).toBe(true)
+  } finally { w.unmount() }
 })
 
 test('a rejected load shows localized recovery and retry preserves filters', async () => {
-  const locale = Vue.observable({ locale: 'en' })
+  const locale = reactive({ locale: 'en' })
   const dispatch = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue([])
   const w = mountPage(dispatch, locale)
   try {
     await flush()
     expect(w.find('[role="alert"]').text()).toContain('Unable to load users')
-    expect(w.find('userwidget-stub').exists()).toBe(false)
-    expect(w.find('userstable-stub').exists()).toBe(false)
+    expect(w.find('user-widget-stub').exists()).toBe(false)
+    expect(w.find('users-table-stub').exists()).toBe(false)
     await w.setData({ filters: { search: 'QA', role: 'Artist', status: 'All Status' } })
     locale.locale = 'th'; await w.vm.$nextTick()
     expect(w.find('[role="alert"]').text()).toContain('โหลดข้อมูลผู้ใช้ไม่สำเร็จ')
     await w.find('[role="alert"] button').trigger('click'); await flush()
     expect(w.find('[role="alert"]').exists()).toBe(false)
-    expect(w.find('userstable-stub').exists()).toBe(true)
+    expect(w.find('users-table-stub').exists()).toBe(true)
     expect(w.vm.filters.search).toBe('QA')
     expect(dispatch).toHaveBeenCalledTimes(2)
-  } finally { w.destroy() }
+  } finally { w.unmount() }
 })
 
 test('429 respects Retry-After and recovers only after the cooldown', async () => {
@@ -67,13 +67,13 @@ test('429 respects Retry-After and recovers only after the cooldown', async () =
     expect(w.vm.usersRetryNow).toBeGreaterThanOrEqual(w.vm.usersRetryAt)
     expect(w.find('[role="alert"] button').attributes('disabled')).toBeUndefined()
     await w.vm.fetchUsers(); await w.vm.$nextTick()
-    expect(w.find('userstable-stub').exists()).toBe(true)
+    expect(w.find('users-table-stub').exists()).toBe(true)
     expect(dispatch).toHaveBeenCalledTimes(2)
-  } finally { w.destroy() }
+  } finally { w.unmount() }
 })
 
 test('the actual CoreUI table empty state follows the selected language', async () => {
-  const locale = Vue.observable({ locale: 'th' })
+  const locale = reactive({ locale: 'th' })
   const w = shallowMount(UsersTable, {
     mocks: { $i18n: locale, $store: { getters: { 'user/user': [] } } },
     stubs: { CDataTable, CCard: { template: '<div><slot/></div>' }, CCardFooter: true, CIcon: true, CPagination: true }
@@ -83,7 +83,7 @@ test('the actual CoreUI table empty state follows the selected language', async 
     expect(w.text()).not.toContain('No items')
     locale.locale = 'en'; await w.vm.$nextTick()
     expect(w.text()).toContain('No users found')
-  } finally { w.destroy() }
+  } finally { w.unmount() }
 })
 
 
@@ -94,9 +94,9 @@ test('retry reloads status metadata as well as users before re-enabling the tabl
     w.vm.fetchStatuses = jest.fn().mockRejectedValueOnce(new Error('status offline')).mockResolvedValue([])
     await w.vm.fetchUsers(); await w.vm.$nextTick()
     expect(w.find('[role="alert"]').exists()).toBe(true)
-    expect(w.find('userstable-stub').exists()).toBe(false)
+    expect(w.find('users-table-stub').exists()).toBe(false)
     await w.vm.fetchUsers(); await w.vm.$nextTick()
     expect(w.vm.fetchStatuses).toHaveBeenCalledTimes(2)
-    expect(w.find('userstable-stub').exists()).toBe(true)
-  } finally { w.destroy() }
+    expect(w.find('users-table-stub').exists()).toBe(true)
+  } finally { w.unmount() }
 })

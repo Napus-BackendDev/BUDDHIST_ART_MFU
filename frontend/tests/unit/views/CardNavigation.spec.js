@@ -1,14 +1,14 @@
-import { createLocalVue, mount } from '@vue/test-utils'
-import Router from 'vue-router'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, mount } from '../mount'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import Coreui from '@/coreui'
 import Artwork from '@/components/CardArtwork.vue'
 import News from '@/components/CardNew.vue'
 import i18nMixin from '@/mixins/i18nMixin'
 
 const setup = (Component, propsData, locale = 'th') => {
   const localVue = createLocalVue()
-  localVue.use(Router); localVue.use(Coreui); localVue.mixin(i18nMixin)
-  const router = new Router({ mode: 'abstract', routes: [{ path: '/artwork/:id', component: {} }, { path: '/news/:id', name: 'NewsDetail', component: {} }] })
+  localVue.use(Coreui); localVue.mixin(i18nMixin)
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/artwork/:id', component: {} }, { path: '/news/:id', name: 'NewsDetail', component: {} }] })
   const push = jest.spyOn(router, 'push').mockResolvedValue()
   const dispatch = jest.fn().mockResolvedValue(art)
   const wrapper = mount(Component, { localVue, router, propsData, mocks: { $i18n: { locale }, $store: { getters: { 'cart/isInCart': () => false }, dispatch } }, stubs: { CIcon: true, CModal: true } })
@@ -24,7 +24,7 @@ test.each(['th', 'en'])('artwork title is a native detail link without duplicate
   expect(link.text()).toBe(locale === 'en' ? 'Test Artwork' : 'ผลงานทดสอบ')
   await link.trigger('click', { button: 0 })
   expect(push).toHaveBeenCalledTimes(1)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('cart action remains separate from detail navigation', async () => {
@@ -34,7 +34,7 @@ test('cart action remains separate from detail navigation', async () => {
   expect(push).not.toHaveBeenCalled()
   expect(dispatch).toHaveBeenCalledWith('cart/addToCart', art)
   expect(dispatch).not.toHaveBeenCalledWith('artwork/updateView', 'qa-art')
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each(['th', 'en'])('owner edit/delete controls are named native buttons without detail navigation (%s)', async locale => {
@@ -48,13 +48,13 @@ test.each(['th', 'en'])('owner edit/delete controls are named native buttons wit
   expect(wrapper.emitted('edit')[0]).toEqual([art])
   expect(wrapper.emitted('delete')[0]).toEqual([art])
   expect(push).not.toHaveBeenCalled()
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each(['th', 'en'])('owner pending overlay follows page language (%s)', locale => {
   const { wrapper } = setup(Artwork, { artworks: [{ ...art, status: { approval: status('Pending'), sale: status('Available') } }], isPublic: false }, locale)
   expect(wrapper.find('.pending-overlay').text()).toBe(locale === 'en' ? 'Pending Review' : 'รอตรวจสอบ')
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each(['th', 'en'])('news read action is a native link with an article-specific accessible name (%s)', async locale => {
@@ -64,14 +64,14 @@ test.each(['th', 'en'])('news read action is a native link with an article-speci
   expect(link.attributes('aria-label')).toContain(locale === 'en' ? 'Test Artwork' : 'ผลงานทดสอบ')
   await link.trigger('click', { button: 0 })
   expect(push).toHaveBeenCalledTimes(1)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each([['th', 'จองแล้ว'], ['en', 'Reserved']])('reserved artwork footer says reserved, not "not for sale" (%s)', (locale, label) => {
   const reserved = { ...art, status: { approval: status('Reserved'), sale: status('Available') } }
   const { wrapper } = setup(Artwork, { artworks: [reserved], isPublic: true }, locale)
   expect(wrapper.find('.price-value.exhibition-only').text()).toBe(label)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each([
@@ -88,7 +88,7 @@ test.each([
   const { wrapper } = setup(Artwork, { artworks: [artworkWithCohort], isPublic: true }, locale)
   expect(wrapper.find('.badge-cohort-tag').text()).toBe(expectedCohort)
   expect(wrapper.find('.badge-category-tag').text()).toBe(expectedCategory)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each([
@@ -109,5 +109,5 @@ test.each([
   push.mockClear()
   await wrapper.find('.badge-category-tag').trigger('click')
   expect(push).toHaveBeenCalledWith({ path: expectedPath, query: { category: 'จิตรกรรม' } })
-  wrapper.destroy()
+  wrapper.unmount()
 })

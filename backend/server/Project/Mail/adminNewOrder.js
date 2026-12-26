@@ -1,3 +1,6 @@
+const escapeHtml = require('../../../helpers/escapeHtml');
+const appBaseUrl = require('../../../helpers/appBaseUrl');
+
 module.exports = function adminNewOrderMailTemplate({ buyerName, orderId, artworkTitle, price, orderDate }) {
     return `
     <!DOCTYPE html>
@@ -74,15 +77,15 @@ module.exports = function adminNewOrderMailTemplate({ buyerName, orderId, artwor
                 <table class="order-details">
                     <tr>
                         <td width="35%"><strong>หมายเลขสั่งซื้อ:</strong></td>
-                        <td><strong>#${orderId}</strong></td>
+                        <td><strong>#${escapeHtml(orderId)}</strong></td>
                     </tr>
                     <tr>
                         <td><strong>ชื่อผู้สั่งซื้อ:</strong></td>
-                        <td>${buyerName}</td>
+                        <td>${escapeHtml(buyerName)}</td>
                     </tr>
                     <tr>
                         <td><strong>ผลงานศิลปะ:</strong></td>
-                        <td>${artworkTitle}</td>
+                        <td>${escapeHtml(artworkTitle)}</td>
                     </tr>
                     <tr>
                         <td><strong>ราคา:</strong></td>
@@ -90,14 +93,14 @@ module.exports = function adminNewOrderMailTemplate({ buyerName, orderId, artwor
                     </tr>
                     <tr>
                         <td><strong>วันที่จอง:</strong></td>
-                        <td>${orderDate}</td>
+                        <td>${escapeHtml(orderDate)}</td>
                     </tr>
                 </table>
 
                 <p>โปรดเข้าสู่ระบบแอดมินเพื่อตรวจสอบข้อมูลของลูกค้า หรือรอการอัปโหลดหลักฐานการชำระเงิน (หลักฐานการโอนเงิน) จากทางลูกค้าต่อไป</p>
                 
                 <div class="btn-container">
-                    <a href="http://localhost:8080/admin/orders" class="btn-action">เข้าสู่ระบบแอดมินเพื่อตรวจสอบออเดอร์</a>
+                    <a href="${escapeHtml(appBaseUrl())}/admin/orders" class="btn-action">เข้าสู่ระบบแอดมินเพื่อตรวจสอบออเดอร์</a>
                 </div>
 
                 <p>ขอแสดงความนับถือ<br/><strong>หลักสูตรระยะสั้น สาขาวิชาพุทธศิลปกรรม มหาวิทยาลัยแม่ฟ้าหลวง</strong></p>

@@ -1,5 +1,5 @@
-import { createLocalVue, mount } from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, mount } from '../mount'
+import Coreui from '@/coreui'
 import List from '@/views/Artist/Submissions.vue'
 import Detail from '@/views/Artist/SubmissionsDetail.vue'
 import Creator from '@/views/Artist/components/modal/SubmissionCreateModal.vue'
@@ -22,7 +22,7 @@ test.each(['th', 'en'])('assignment portal has a named native action with no dup
   expect(action.attributes('aria-label')).toBe(locale === 'en' ? 'Open submission: QA Portal' : 'เปิดการส่งงาน: งานทดสอบ')
   await action.trigger('click')
   expect(wrapper.emitted('view-detail')).toEqual([['qa-portal']])
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each(['th', 'en'])('submission back button has a localized name and emits back (%s)', async locale => {
@@ -31,14 +31,14 @@ test.each(['th', 'en'])('submission back button has a localized name and emits b
   expect(back.attributes('aria-label')).toBe(locale === 'en' ? 'Back to submissions' : 'กลับรายการส่งงาน')
   await back.trigger('click')
   expect(wrapper.emitted('back')).toHaveLength(1)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each(['th', 'en'])('empty portal explains that no assignments are available (%s)', locale => {
   const wrapper = setup(Detail, locale)
   expect(wrapper.find('[role="status"]').text()).toBe(locale === 'en' ? 'No assignments are available in this submission yet.' : 'ยังไม่มีงานที่มอบหมายในรายการส่งงานนี้')
   expect(wrapper.text()).not.toContain(locale === 'en' ? 'Select an assignment below' : 'เลือกงานที่ได้รับมอบหมายด้านล่าง')
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 describe.each([['create', Creator], ['edit', Editor]])('%s submission modal', (_, component) => {
@@ -54,7 +54,7 @@ describe.each([['create', Creator], ['edit', Editor]])('%s submission modal', (_
     expect(wrapper.emitted('update:show')).toEqual([[false]])
     expect(wrapper.emitted('submit')).toBeUndefined()
     expect(wrapper.emitted('save')).toBeUndefined()
-    wrapper.destroy()
+    wrapper.unmount()
   })
 })
 

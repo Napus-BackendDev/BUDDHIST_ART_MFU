@@ -3,6 +3,8 @@ const User = require('../server/Project/User/models/user.model');
 const Role = require('../server/Project/Settings/models/role.model');
 const Status = require('../server/Project/Settings/models/status.model');
 const userService = require('../server/Project/User/service/user');
+// The API lets only administrators write Admin accounts (F-10), so calls carry an Admin session.
+const ADMIN = { userId: '000000000000000000000001', role: 'Admin' };
 const { buildOfficialEmail } = require('../server/Project/User/service/officialEmail');
 
 describe('Bulk user import', () => {
@@ -58,7 +60,7 @@ describe('Bulk user import', () => {
           return { json(payload) { resolve({ code, payload }); } };
         }
       };
-      userService.onCreate({ body: [
+      userService.onCreate({ user: ADMIN, body: [
         {
           studentId: existingStudentId,
           name: [{ key: 'en', value: 'Existing User Updated' }],
@@ -114,7 +116,7 @@ describe('Bulk user import', () => {
           return { json(payload) { resolve({ code, payload }); } };
         }
       };
-      userService.onCreate({ body: [
+      userService.onCreate({ user: ADMIN, body: [
         {
           studentId: artistStudentId,
           name: [{ key: 'en', value: 'Artist Without Official Email' }],
@@ -173,7 +175,7 @@ describe('Bulk user import', () => {
           return { json(body) { resolve({ code, body }); } };
         }
       };
-      userService.onUpdate({ body: payload }, res).catch(reject);
+      userService.onUpdate({ user: ADMIN, body: payload }, res).catch(reject);
     });
 
     expect((await invokeUpdate({
@@ -199,7 +201,7 @@ describe('Bulk user import', () => {
     const oldStatus = await Status.findOne({ 'title.value': 'OldStudent' });
     const studentId = `TEST-${Date.now()}-OLD-IMPORT`;
     const invoke = () => new Promise((resolve, reject) => {
-      userService.onCreate({ body: [{
+      userService.onCreate({ user: ADMIN, body: [{
         studentId, name: [{ key: 'th', value: 'ผู้เรียนเดิมทดสอบ' }],
         role: artistRole._id, status: oldStatus._id, password: 'test-secret',
         contact: { personalEmail: 'old@example.com' },

@@ -1,4 +1,3 @@
-import Vue from "vue";
 import Vuex from "vuex";
 import Service from "@/service/api.js";
 import store from "@/store/store";

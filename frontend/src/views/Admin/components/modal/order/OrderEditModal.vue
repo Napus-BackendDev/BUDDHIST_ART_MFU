@@ -159,7 +159,7 @@
                                             class="search-result-item d-flex align-items-center p-2"
                                             @click="selectArtwork(art)"
                                         >
-                                            <img :src="art.image || `https://via.placeholder.com/40/eee/888?text=${getName($i18n.locale, art).charAt(0)}`" class="result-thumb mr-3" />
+                                            <img :src="art.image || '/img/artwork-placeholder.svg'" class="result-thumb mr-3" />
                                             <div class="flex-grow-1 min-w-0 pr-2">
                                                 <div class="font-weight-bold text-dark text-truncate">{{ getName($i18n.locale, art) }}</div>
                                                 <div class="text-muted small text-truncate">{{ art.artist ? getName($i18n.locale, art.artist) : 'N/A' }}</div>
@@ -227,7 +227,7 @@
                                     {{ $i18n.locale === 'en' ? 'Click to upload payment slip' : 'คลิกเพื่ออัปโหลดหลักฐานการโอนเงิน' }}
                                 </div>
                                 <div class="upload-hint text-muted small">
-                                    {{ $i18n.locale === 'en' ? 'PNG, JPG, GIF, WEBP (Max 2MB)' : 'PNG, JPG, GIF, WEBP (สูงสุด 2MB)' }}
+                                    {{ $i18n.locale === 'en' ? 'JPG, JFIF, PNG, GIF, WEBP (max 10 MB)' : 'JPG, JFIF, PNG, GIF, WEBP (ไม่เกิน 10 MB)' }}
                                 </div>
                             </div>
                             <div v-else-if="imagePreview" class="preview-container position-relative w-100 h-100">
@@ -244,10 +244,10 @@
                                 </div>
                             </div>
                             <div v-else class="text-muted p-3">{{ $i18n.locale === 'en' ? 'No payment slip uploaded' : 'ยังไม่มีหลักฐานการโอนเงิน' }}</div>
-                            <input v-if="canUploadImage" type="file" ref="fileInput" class="d-none" @change="handleImageUpload" accept="image/*">
+                            <input v-if="canUploadImage" type="file" ref="fileInput" class="d-none" @change="handleImageUpload" accept="image/jpeg,image/png,image/gif,image/webp,.jfif">
                         </div>
                         <div v-if="canReplaceImage" class="mt-2">
-                            <input type="file" ref="replaceInput" class="d-none" accept="image/*" @change="handleReplaceSelect">
+                            <input type="file" ref="replaceInput" class="d-none" accept="image/jpeg,image/png,image/gif,image/webp,.jfif" @change="handleReplaceSelect">
                             <button type="button" class="btn btn-sm btn-outline-primary" @click="$refs.replaceInput.click()">
                                 <CIcon name="cil-reload" size="sm" class="mr-1" />
                                 {{ $i18n.locale === 'en' ? 'Replace slip' : 'เปลี่ยนสลิป' }}
@@ -263,7 +263,7 @@
                         <div class="form-group-custom mb-2">
                             <label for="order-edit-carrier" class="form-label">{{ $i18n.locale === 'en' ? 'Carrier / Delivery Service' : 'บริษัทขนส่ง' }}</label>
                             <CSelect id="order-edit-carrier"
-                                :value.sync="form.carrier"
+                                v-model:value="form.carrier"
                                 :options="carrierOptions"
                                 class="custom-select-box mb-0"
                             />
@@ -334,6 +334,7 @@ import { orderImageError } from '@/utils/orderImage'
 import { checkoutAmounts, orderAmounts } from '@/utils/orderAmounts'
 export default {
     name: 'OrderEditModal',
+    emits: ['update:show', 'save'],
     props: {
         show: {
             type: Boolean,
@@ -555,14 +556,14 @@ export default {
 
 <style scoped>
 /* Modal Structure & Layout */
-::v-deep .modal-dialog {
+:deep(.modal-dialog) {
     width: calc(100% - 2rem);
     max-width: 1100px;
     min-height: calc(100% - 2rem);
     margin: 1rem auto;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     max-height: calc(100vh - 2rem);
     display: flex;
     border-radius: 20px;
@@ -570,12 +571,12 @@ export default {
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     border-bottom: 1px solid #f1f5f9;
     padding: 1.5rem 2rem;
 }
 
-::v-deep .modal-body {
+:deep(.modal-body) {
     flex: 1;
     min-height: 0;
     max-height: none;
@@ -585,7 +586,7 @@ export default {
     padding: 1rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     border-top: 1px solid #f1f5f9;
     padding: 1.25rem 2rem;
 }
@@ -693,7 +694,7 @@ export default {
     z-index: 2;
 }
 
-.custom-input ::v-deep input {
+.custom-input :deep(input) {
     min-height: 48px;
     border-radius: 12px;
     border: 1px solid #e2e8f0;
@@ -703,13 +704,13 @@ export default {
     transition: all 0.2s ease;
 }
 
-.custom-input ::v-deep input:focus {
+.custom-input :deep(input:focus) {
     border-color: #3b82f6;
     background-color: #ffffff;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
-.custom-select-box ::v-deep select {
+.custom-select-box :deep(select) {
     min-height: 48px;
     border-radius: 12px;
     border: 1px solid #e2e8f0;
@@ -766,7 +767,7 @@ export default {
     z-index: 2;
 }
 
-.custom-input-search ::v-deep input {
+.custom-input-search :deep(input) {
     min-height: 48px;
     border-radius: 12px;
     border: 1px solid #e2e8f0;
@@ -1012,13 +1013,13 @@ export default {
 
 /* Responsive Rules */
 @media (max-width: 767px) {
-    ::v-deep .modal-dialog {
+    :deep(.modal-dialog) {
         width: calc(100% - 1rem);
         min-height: calc(100% - 1rem);
         margin: 0.5rem auto;
     }
 
-    ::v-deep .modal-body {
+    :deep(.modal-body) {
         padding: 0.75rem 1rem;
     }
 

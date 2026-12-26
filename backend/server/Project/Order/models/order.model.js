@@ -45,6 +45,8 @@ var objsSchema = new Schema({
         replacedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
         replacedAt: { type: Date, default: Date.now }
     }],
+    // Written by "timestamps" below. Newer Mongoose versions would also make it unchangeable.
+    createdAt: { type: Date, immutable: false },
 }, { timestamps: true });
 
 objsSchema.index(

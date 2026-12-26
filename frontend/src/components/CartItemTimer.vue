@@ -36,7 +36,7 @@ export default {
       this.currentTime = Date.now();
     }, 1000);
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.timer) {
       clearInterval(this.timer);
     }

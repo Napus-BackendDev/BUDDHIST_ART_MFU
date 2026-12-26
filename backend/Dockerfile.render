@@ -1,13 +1,12 @@
 # Production image for Render.
-# Debian-based Node so Puppeteer can use the OS-provided Chromium instead of
-# downloading its own copy (smaller image, avoids missing-shared-lib errors).
-FROM node:20-slim
+FROM node:24-bookworm-slim
 
-# Chromium + the fonts/libraries Puppeteer needs to render PDFs (incl. Thai/CJK)
+# Chromium and the fonts it needs to print PDFs, Thai included.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
     fonts-liberation \
     fonts-noto-cjk \
+    fonts-thai-tlwg \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
@@ -18,13 +17,15 @@ ENV PUPPETEER_SKIP_DOWNLOAD=true \
 
 WORKDIR /app
 
-# Install deps first for layer caching.
-# NOTE: this project keeps several runtime packages (express, mongoose, multer…)
-# under devDependencies, so install the FULL set — do not use --omit=dev.
-COPY package.json package-lock.json* ./
-RUN npm install
+# Installs exactly what package-lock.json lists, without test and development packages.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
 
 COPY . .
+
+# The app runs as the unprivileged "node" user and can write only to its upload folders.
+RUN mkdir -p public/account public/system && chown -R node:node public/account public/system
+USER node
 
 # Render injects PORT at runtime; the app reads process.env.PORT.
 EXPOSE 10000

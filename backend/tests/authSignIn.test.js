@@ -1,5 +1,6 @@
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
+const { signedIn, sessionToken } = require('./jestSupport/session');
 jest.mock('node-cron', () => ({ schedule: jest.fn(() => ({ start: jest.fn(), stop: jest.fn() })) }));
 const mockVerifyIdToken=jest.fn();
 jest.mock('google-auth-library',()=>({OAuth2Client:jest.fn(()=>({verifyIdToken:mockVerifyIdToken}))}));
@@ -27,17 +28,17 @@ describe('OAuth-only account authentication',()=>{
   finally{process.env.NODE_ENV=old;if(flag===undefined)delete process.env.ALLOW_DEV_ADMIN_LOGIN;else process.env.ALLOW_DEV_ADMIN_LOGIN=flag;}
  });
  test('manual creation does not persist a submitted password',async()=>{
-  const res=await request(app).post('/api/v1/user').set('x-access-token',token).send({studentId:'QA-OAUTH-CREATED',role:customerRole._id,name:[{key:'th',value:'ผู้ใช้ทดสอบ'}],contact:{personalEmail:'qa-oauth-created@example.test'},password:'ignored-test-value'});
+  const res=await request(app).post('/api/v1/user').set(signedIn(token)).send({studentId:'QA-OAUTH-CREATED',role:customerRole._id,name:[{key:'th',value:'ผู้ใช้ทดสอบ'}],contact:{personalEmail:'qa-oauth-created@example.test'},password:'ignored-test-value'});
   expect(res.status).toBe(200);const created=await User.findOne({studentId:'QA-OAUTH-CREATED'}).select('+password');expect(created).toBeTruthy();expect(created.password).toBeFalsy();expect(res.body.data.password).toBeUndefined();
  });
  test('profile updates cannot set a password',async()=>{
-  await request(app).put('/api/v1/user').set('x-access-token',token).send({_id:String(admin._id),bio:'Updated',password:'ignored-update'}).expect(200);
+  await request(app).put('/api/v1/user').set(signedIn(token)).send({_id:String(admin._id),bio:'Updated',password:'ignored-update'}).expect(200);
   expect((await User.findById(admin._id).select('+password')).password).toBe('legacy-unused');
  });
  test('verified Google identity signs in the pre-registered account by personal email',async()=>{
   mockVerifyIdToken.mockResolvedValueOnce({getPayload:()=>({email:'qa-oauth-created@example.test',name:'QA OAuth Customer',email_verified:true})});
   const res=await request(app).post('/api/v1/google/auth').send({token:'test-google-id-token'});
-  expect(res.status).toBe(200);expect(res.body.data.role).toBe('Customer');expect(res.body.data.token).toBeTruthy();expect(res.body.data.password).toBeUndefined();expect(mockVerifyIdToken).toHaveBeenCalledWith({idToken:'test-google-id-token',audience:'qa-google-client'});
+  expect(res.status).toBe(200);expect(res.body.data.role).toBe('Customer');expect(sessionToken(res)).toBeTruthy();expect(res.body.data.password).toBeUndefined();expect(mockVerifyIdToken).toHaveBeenCalledWith({idToken:'test-google-id-token',audience:'qa-google-client'});
  });
  test('Google verification failure cannot issue a session',async()=>{
   mockVerifyIdToken.mockRejectedValueOnce(new Error('Invalid token'));

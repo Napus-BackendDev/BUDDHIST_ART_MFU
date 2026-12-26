@@ -1,3 +1,4 @@
+import { isImageHost } from '@/utils/submissionArtworkImport'
 import { normalizeCourse, canonicalCourse } from './courses'
 
 export const learnerImportHeaders = [
@@ -36,7 +37,7 @@ export function learnerImportRow(row) {
     Role: value('Role'),
     Status: status,
     'Temporary Password': value('Temporary Password'),
-    Image: /^https?:\/\//i.test(photo) ? photo : '',
+    Image: isImageHost(photo) ? photo : '',
     Course: canonicalCourse(value('หลักสูตร', 'Course'))
   }
 }

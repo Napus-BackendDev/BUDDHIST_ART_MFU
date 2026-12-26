@@ -40,13 +40,10 @@ export default {
             this.$router.push({ name: 'Create Certification' })
         },
         handleView(item) {
-            console.log('View Certificate:', item)
         },
         handleEdit(item) {
-            console.log('Edit Certificate:', item)
         },
         handleDelete(item) {
-            console.log('Delete Certificate:', item)
         }
     }
 }
@@ -90,12 +87,12 @@ export default {
     width: 100%;
 }
 
-::v-deep .custom-search-cinput .form-group {
+:deep(.custom-search-cinput .form-group) {
     margin-bottom: 0 !important;
     width: 100%;
 }
 
-::v-deep .custom-search-cinput .form-control {
+:deep(.custom-search-cinput .form-control) {
     border: none;
     outline: none;
     background: transparent;
@@ -106,7 +103,7 @@ export default {
     padding: 0;
 }
 
-::v-deep .custom-search-cinput .form-control::placeholder {
+:deep(.custom-search-cinput .form-control::placeholder) {
     color: #a0aec0;
 }
 

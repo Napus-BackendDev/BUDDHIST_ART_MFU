@@ -1,0 +1,70 @@
+# Example for the outer nginx on the server (TLS). It is NOT active: compare it with the file in use, then copy by hand.
+# After a change: nginx -t && systemctl reload nginx
+# A signed link opens its file for whoever holds it, so requests for pictures and slips are not written to the access log.
+map $uri $log_request {
+    default 1;
+    ~*^/api/v1/media/ 0;
+}
+
+# Links in misspelled addresses and in the address of the previous page are logged without their signature (43 characters).
+map $request_uri $logged_address {
+    default $request_uri;
+    "~^(?<address_start>.*?)[\w%-]{40,}" "$address_start[link]";
+}
+map $http_referer $logged_referer {
+    default $http_referer;
+    "" "-";
+    "~^(?<referer_start>.*?)[\w%-]{40,}" "$referer_start[link]";
+}
+
+# The usual "combined" format with the two cleaned fields, plus the answer of the API container ("502" or "504": it did not answer).
+log_format without_links '$remote_addr - $remote_user [$time_local] "$request_method $logged_address $server_protocol" '
+                         '$status $body_bytes_sent "$logged_referer" "$http_user_agent" upstream=$upstream_status';
+
+server {
+    listen 80;
+    server_name bas.beta.mfu.ac.th;
+    server_tokens off;
+    access_log /var/log/nginx/access.log without_links if=$log_request;
+    error_log /dev/null crit;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name bas.beta.mfu.ac.th;
+    server_tokens off;
+
+    access_log /var/log/nginx/access.log without_links if=$log_request;
+    # Error lines quote the whole request, so a stopped backend would write signed links here.
+    # Failed requests are in the access log. Start-up problems still go to the main error log.
+    error_log /dev/null crit;
+
+    # Keep the certificate lines of the file in use.
+    ssl_certificate     /etc/nginx/ssl/REPLACE_WITH_CERTIFICATE.crt;
+    ssl_certificate_key /etc/nginx/ssl/REPLACE_WITH_KEY.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    # Browsers use only https for this name for the next year. The website container sends the other security headers.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    # Same limit as frontend/nginx.conf. The old 10M refused Excel files that the API accepts.
+    client_max_body_size 60m;
+
+    # Do not add "location ~* \.(png|jpg)$" here: it would also catch /api/v1/media/ and break every picture.
+    location / {
+        # Port of the website container on this machine.
+        proxy_pass http://127.0.0.1:8082;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # This is the first proxy, so a value sent by the visitor is replaced, not extended.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+}

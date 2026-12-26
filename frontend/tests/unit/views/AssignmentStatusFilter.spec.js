@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount } from '../mount'
 import Table from '@/views/Admin/components/table/SubmissionDetailTable.vue'
 
 test.each([
@@ -13,7 +13,7 @@ test.each([
   ]
   const wrapper = shallowMount(Table, { propsData: { items, filters: { status: 'All Status', ...dates } }, mocks: { $i18n: { locale: 'th' } }, stubs: { CCard: true, CDataTable: true, TablePaginationFooter: true } })
   expect(wrapper.vm.filteredItems.map(item => item._id)).toEqual(expected)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('assignment filter matches displayed temporal status including future and unscheduled work', async () => {
@@ -25,5 +25,5 @@ test('assignment filter matches displayed temporal status including future and u
     await wrapper.setProps({ filters: { status } })
     expect(wrapper.vm.filteredItems.map(x => x._id).sort()).toEqual(expected.sort())
   }
-  wrapper.destroy()
+  wrapper.unmount()
 })

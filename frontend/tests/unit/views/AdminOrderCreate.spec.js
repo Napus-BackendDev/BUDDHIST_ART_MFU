@@ -46,7 +46,7 @@ test('unknown document types and missing orders cannot trigger downloads',async(
  expect(vm.$nextTick).not.toHaveBeenCalled()
 })
 import Edit from '@/views/Admin/components/modal/order/OrderEditModal.vue'
-test.each([[Create,'text/plain',10],[Edit,'text/plain',10],[Create,'image/png',2*1024*1024+1],[Edit,'image/png',2*1024*1024+1]])('invalid slip selection preserves the previous image and shows an error', (Component,type,size)=>{
+test.each([[Create,'text/plain',10],[Edit,'text/plain',10],[Create,'image/png',10*1024*1024+1],[Edit,'image/png',10*1024*1024+1]])('invalid slip selection preserves the previous image and shows an error', (Component,type,size)=>{
  global.alert=jest.fn()
  const old=new File(['QA old'],'old.png',{type:'image/png'})
  const vm={imageFile:old,imagePreview:'old-preview',uploadError:'',$i18n:{locale:'th'}}

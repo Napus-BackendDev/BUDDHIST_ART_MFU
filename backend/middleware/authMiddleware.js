@@ -1,58 +1,16 @@
-const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
-const cfg = require('../config/config');
-const {
-    isAdminRoleName,
-    normalizePermissions,
-    extractEnglishRoleTitle
-} = require('../helpers/rolePermissions');
+const { tokenFrom, readClaims, loadSession } = require('../helpers/session');
 
-const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const CODES = { 401: '40102', 503: '50300' };
 
-async function resolveSessionContext(decoded) {
-    if (isAdminRoleName(decoded && decoded.role)) {
-        return {
-            ...decoded,
-            permissions: normalizePermissions(null, 'admin')
-        };
-    }
-
-    let roleDoc = null;
-    let roleName = String(decoded && decoded.role || '').trim();
-
-    if (mongoose.connection && mongoose.connection.readyState === 1) {
-        try {
-            if (decoded && mongoose.isValidObjectId(decoded.userId)) {
-                const User = require('../server/Project/User/models/user.model');
-                const user = await User.findById(decoded.userId).select('role').populate('role').lean();
-                if (user && user.role) {
-                    roleDoc = user.role;
-                    roleName = extractEnglishRoleTitle(user.role) || roleName;
-                }
-            }
-            if (!roleDoc && roleName) {
-                const Role = require('../server/Project/Settings/models/role.model');
-                roleDoc = await Role.findOne({
-                    'title.value': new RegExp(`^${escapeRegex(roleName)}$`, 'i')
-                }).lean();
-                if (roleDoc) {
-                    roleName = extractEnglishRoleTitle(roleDoc) || roleName;
-                }
-            }
-        } catch (lookupErr) {
-            // Keep token role fallback if lookup fails unexpectedly.
-        }
-    }
-
-    return {
-        ...decoded,
-        role: roleName || (decoded && decoded.role),
-        permissions: normalizePermissions(roleDoc && roleDoc.permissions, roleName)
-    };
-}
+// A page sends the number of the sign-in it shows. Another number means that this browser has signed in
+// again since, so the page must reload its account before it may act.
+const isOtherSignIn = (req, claims) => {
+    const shown = req.headers['x-session-id'];
+    return Boolean(shown) && shown !== claims.sid;
+};
 
 const authMiddleware = async (req, res, next) => {
-    const token = req.headers['x-access-token'] || req.headers['authorization']?.split(' ')[1];
+    const token = tokenFrom(req.headers);
 
     if (!token) {
         return res.status(401).json({
@@ -61,28 +19,30 @@ const authMiddleware = async (req, res, next) => {
         });
     }
 
-    let decoded;
     try {
-        decoded = jwt.verify(token, cfg.jwtSecret);
-    } catch (err) {
-        return res.status(401).json({
-            message: "Session expired or invalid token. Please log in again.",
-            code: "40102"
-        });
+        const claims = readClaims(token);
+        if (isOtherSignIn(req, claims)) {
+            return res.status(401).json({ message: 'This browser has signed in again. Please reload the page.', code: '40103' });
+        }
+        req.user = await loadSession(claims);
+    } catch (error) {
+        const status = error.status || 503;
+        return res.status(status).json({ message: error.message, code: CODES[status] });
     }
-
-    try {
-        req.user = await resolveSessionContext(decoded);
-        return next();
-    } catch (err) {
-        return next(err);
-    }
+    return next();
 };
 
 // Public profile reads may include a valid session to retrieve one's own details.
-authMiddleware.optional = (req, res, next) => {
-    if (req.headers['x-access-token'] || req.headers.authorization) {
-        return authMiddleware(req, res, next);
+// Scripts cannot remove the cookie, so a page without a session number is a visitor's page:
+// a cookie that no longer works must not keep that visitor away from public pages.
+authMiddleware.optional = async (req, res, next) => {
+    const token = tokenFrom(req.headers);
+    if (!token) return next();
+    if (req.headers['x-session-id']) return authMiddleware(req, res, next);
+    try {
+        req.user = await loadSession(readClaims(token));
+    } catch (error) {
+        if (error.status !== 401) return res.status(503).json({ message: error.message, code: CODES[503] });
     }
     return next();
 };

@@ -21,6 +21,7 @@ router.put("/upload", auth, uploadImage("artwork", "image", true, 5), artworkSer
 router.put("", auth, access.update, artworkService.onUpdate);
 router.delete("", auth, access.remove, artworkService.onDelete);
 
+router.use('/category', require('../../../helpers/auditLog').auditChanges('settings_changed'));
 router.get("/category", categoryService.onQuerys);
 router.get('/category/:id/impact', admin.requirePermission("settings", "view"), (req, res) => { req.params.resource = 'category'; return adminSettings.impact(req, res); });
 router.post("/category", admin.requirePermission("settings", "edit"), adminSettings.categoryCreate);

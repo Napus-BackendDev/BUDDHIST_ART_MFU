@@ -1,6 +1,6 @@
 import Vue from 'vue'
-import { shallowMount, mount } from '@vue/test-utils'
-import CoreuiVue from '@coreui/vue'
+import { shallowMount, mount } from '../../mount'
+import CoreuiVue from '@/coreui'
 import Collapses from '@/views/base/Collapses'
 
 Vue.use(CoreuiVue)

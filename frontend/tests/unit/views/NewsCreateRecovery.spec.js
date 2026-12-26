@@ -1,5 +1,6 @@
+import { h } from 'vue'
 jest.doMock('@/service/api', () => ({ __esModule: true, default: {} }))
-jest.doMock('vue-quill-editor', () => ({ quillEditor: { render: h => h('div') } }))
+jest.doMock('@/components/RichTextEditor.vue', () => ({ __esModule: true, default: { render: () => h('div') } }))
 jest.doMock('quill/dist/quill.snow.css', () => ({}))
 const News = require('@/views/Admin/News.vue').default
 

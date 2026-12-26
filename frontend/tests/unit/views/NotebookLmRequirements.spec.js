@@ -1,5 +1,5 @@
-import { createLocalVue, mount, shallowMount } from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, mount, shallowMount } from '../mount'
+import Coreui from '@/coreui'
 import AdminArtworks from '@/views/Admin/Artworks.vue'
 import AdminTable from '@/views/Admin/components/table/AdminTable.vue'
 import NewsTable from '@/views/Admin/components/table/NewsTable.vue'
@@ -59,10 +59,10 @@ describe('Item 3: Admin Artworks Source Tabs + Cohort Filter Dropdown', () => {
     expect(wrapper.vm.tabFilteredArtworks.map(a => a._id)).toEqual(['ind1'])
     await wrapper.findAll('.source-tab-btn').at(1).trigger('click')
     expect(wrapper.vm.tabFilteredArtworks.map(a => a._id)).toEqual(['sub1', 'sub5'])
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
-  it('classifies 06 without submissionArtworkId as submission, sorts by option, and searches by artworkCode in AdminTable', () => {
+  it('classifies 06 without submissionArtworkId as submission, sorts by option, and searches by artworkCode in AdminTable', async () => {
     const items = [
       { _id: 'ind1', courseLevel: '00', artworkCode: 'BA-69-00-049-01', title: [{ key: 'th', value: 'อิสระ' }], createdAt: '2026-12-09T09:00:00Z' },
       { _id: 'sub6', courseLevel: '06', artworkCode: 'BA-69-06-049-01', title: [{ key: 'th', value: 'งานเรียนไม่มีid' }], createdAt: '2026-12-09T08:00:00Z' }
@@ -81,9 +81,9 @@ describe('Item 3: Admin Artworks Source Tabs + Cohort Filter Dropdown', () => {
     expect(wrapper.vm.getSourceLabel(items[0])).toBe('ผลงานอิสระ (00)')
     expect(wrapper.vm.filteredItems.map(i => i._id)).toEqual(['sub6', 'ind1'])
 
-    wrapper.setProps({ filters: { search: 'BA-69-00-049-01', sort: 'submission_first', category: 'All Categories', status: 'All Status' } })
+    await wrapper.setProps({ filters: { search: 'BA-69-00-049-01', sort: 'submission_first', category: 'All Categories', status: 'All Status' } })
     expect(wrapper.vm.filteredItems.map(i => i._id)).toEqual(['ind1'])
-    wrapper.destroy()
+    wrapper.unmount()
   })
 })
 
@@ -109,7 +109,7 @@ describe('Item 5: Homepage Latest Learner Artworks (original 4 items) & unified 
     })
     expect(wrapper.vm.filteredArtworks).toHaveLength(4)
     expect(selectFeaturedHomeArtworks(items, commonMocks('th').getName, 'seed', 4)).toHaveLength(4)
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   it('includes artworks fairly without ranking by top views in SectionStudentShowcase', () => {
@@ -131,7 +131,7 @@ describe('Item 5: Homepage Latest Learner Artworks (original 4 items) & unified 
       }
     })
     expect(wrapper.vm.filteredStudentWorks).toHaveLength(6)
-    wrapper.destroy()
+    wrapper.unmount()
   })
 })
 
@@ -159,7 +159,7 @@ describe('Items 6 & 7: Artist Profile Cover Banner, Cohort Badge, NO Last Active
     expect(ownerWrapper.find('.btn-edit-cover').exists()).toBe(true)
     expect(ownerWrapper.find('.bio-share-card').exists()).toBe(true)
     expect(ownerWrapper.vm.shortBioUrl).toContain('/u/6631501001')
-    ownerWrapper.destroy()
+    ownerWrapper.unmount()
 
     const publicWrapper = mount(ArtistProfileHeader, {
       localVue,
@@ -170,7 +170,7 @@ describe('Items 6 & 7: Artist Profile Cover Banner, Cohort Badge, NO Last Active
     expect(publicWrapper.find('.banner-cover-img').attributes('src')).toBe('https://cdn.example/cover.jpg')
     expect(publicWrapper.find('.btn-edit-cover').exists()).toBe(false)
     expect(publicWrapper.find('.bio-share-card').exists()).toBe(false)
-    publicWrapper.destroy()
+    publicWrapper.unmount()
   })
 })
 
@@ -181,12 +181,12 @@ describe('Item 8: Admin Table Pagination Dropdown [10, 15, 25, 50, 100]', () => 
       propsData: { total: 40, activePage: 3, itemsPerPage: 10 },
       mocks: commonMocks('th')
     })
-    const values = wrapper.findAll('select.admin-page-size option').wrappers.map(o => Number(o.element.value))
+    const values = wrapper.findAll('select.admin-page-size option').map(o => Number(o.element.value))
     expect(values).toEqual([10, 15, 25, 50, 100])
     await wrapper.find('select.admin-page-size').setValue('25')
     expect(wrapper.emitted('update:itemsPerPage')[0]).toEqual([25])
     expect(wrapper.emitted('update:activePage')[0]).toEqual([1])
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   it('enables TablePaginationFooter page-size selector in AdminTable, NewsTable, SubmissionTable, OrderTable, UsersTable', () => {
@@ -223,7 +223,7 @@ describe('Items 2, 9, 10: Artist submissions cohort filter, direct Pending edit,
     wrapper.vm.$store.getters['submission/submissions'].push(closedWithMine)
     expect(wrapper.vm.hasMySubmittedWork(closedWithMine)).toBe(true)
     expect(wrapper.vm.hasMySubmittedWork(closedSub)).toBe(false)
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   it('allows direct Edit button on open Pending submission as well as Rejected', () => {
@@ -248,7 +248,7 @@ describe('Items 2, 9, 10: Artist submissions cohort filter, direct Pending edit,
       stubs: { CIcon: true, SubmissionModal: true, ArtworkViewModal: true, SubmissionEditModal: true }
     })
     expect(wrapper.find('.btn-edit-submission-work').exists()).toBe(true)
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   it('exposes always-visible Edit/Delete action buttons on CardArtwork in private artist view without duplicate footer button', () => {
@@ -268,6 +268,6 @@ describe('Items 2, 9, 10: Artist submissions cohort filter, direct Pending edit,
     expect(wrapper.find('.mobile-edit-btn').exists()).toBe(false)
     expect(wrapper.find('.action-buttons-group .edit-btn').exists()).toBe(true)
     expect(wrapper.find('.action-buttons-group .delete-btn').exists()).toBe(true)
-    wrapper.destroy()
+    wrapper.unmount()
   })
 })

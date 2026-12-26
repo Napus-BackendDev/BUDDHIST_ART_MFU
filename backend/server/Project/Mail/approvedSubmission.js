@@ -1,3 +1,5 @@
+const escapeHtml = require('../../../helpers/escapeHtml');
+
 module.exports = function approvedSubmissionMailTemplate({ artistName, submissionTitle, approvalDate }) {
     return `
     <!DOCTYPE html>
@@ -48,12 +50,12 @@ module.exports = function approvedSubmissionMailTemplate({ artistName, submissio
                 <p>ผลงานสร้างสรรค์ของท่านผ่านการอนุมัติแล้ว</p>
             </div>
             <div class="content">
-                <p>เรียน คุณ <strong>${artistName}</strong>,</p>
+                <p>เรียน คุณ <strong>${escapeHtml(artistName)}</strong>,</p>
                 <p>เรายินดีที่จะแจ้งให้ทราบว่า ผลงานสร้างสรรค์ที่ท่านส่งเข้ามาในระบบ ได้รับการตรวจประเมินและอนุมัติโดยคณะกรรมการเรียบร้อยแล้ว</p>
                 
                 <div class="artwork-box">
-                    <p style="margin: 0;"><strong>ชื่อผลงาน:</strong> ${submissionTitle}</p>
-                    <p style="margin: 5px 0 0 0;"><strong>วันที่อนุมัติ:</strong> ${approvalDate}</p>
+                    <p style="margin: 0;"><strong>ชื่อผลงาน:</strong> ${escapeHtml(submissionTitle)}</p>
+                    <p style="margin: 5px 0 0 0;"><strong>วันที่อนุมัติ:</strong> ${escapeHtml(approvalDate)}</p>
                 </div>
 
                 <p>ขณะนี้ผลงานของท่านได้เข้าสู่ระบบคอลเลกชันหลักของโครงการพุทธศิลปกรรม มฟล. เรียบร้อยแล้ว และจะได้รับการเผยแพร่จัดแสดงให้แก่ผู้เยี่ยมชมและผู้สนใจต่อไป</p>

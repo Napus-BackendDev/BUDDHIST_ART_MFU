@@ -1,3 +1,4 @@
+const logError = require('../../../../helpers/logError');
 const mongo = require('mongodb');
 const Submission = require('../controller/submission');
 const SubmissionModel = require('../models/submission.model');
@@ -17,6 +18,22 @@ const { STATUS_CODES } = require('../../Settings/statusCodes');
 const access = require('../../../../middleware/submissionAccessMiddleware');
 const { processWorkbook, ExcelImportError } = require('./excelImport');
 const hasInvalidSubmissionDates = require('./dateValidation');
+const { assertImages, imagesOf } = require('../../../../helpers/imageSource');
+const { pickFields } = require('../../../../helpers/requestFields');
+
+// The code and the timestamps are written by the server only (H-08).
+const FIELDS = ['title', 'description', 'courseLevel', 'academicYear', 'artist', 'assignments', 'create'];
+const invalidData = (response, err) => (err.name === 'ValidationError'
+    ? response.status(400).json({ code: '40000', message: err.message }) : null);
+
+const worksOf = document => (document?.assignments || []).flatMap(round => round?.artworks || []);
+const invalidImage = (document, previous) => {
+    try {
+        const known = worksOf(previous).flatMap(imagesOf);
+        for (const work of worksOf(document)) assertImages(work, { known });
+        return null;
+    } catch (error) { return error.message; }
+};
 
 /**
  * HELPER FUNCTIONS (Internal)
@@ -169,7 +186,7 @@ const processApprovals = async (doc, approvedArtworks, statuses) => {
                 try {
                     await sendMail(email, `ผลงานได้รับการอนุมัติ: ${artworkTitle} - พุทธศิลปกรรม มฟล.`, '', html);
                 } catch (mailError) {
-                    console.error('[Submission] Approval notification failed:', mailError.message);
+                    logError('[Submission] Approval notification failed:', mailError);
                 }
             }
         }
@@ -205,9 +222,9 @@ const processRejections = async (doc, rejectedArtworks) => {
 
         try {
             await sendMail(email, 'แจ้งสถานะการประเมินผลงานสร้างสรรค์ - พุทธศิลปกรรม มฟล.', '', html);
-            console.log(`Rejection email sent to ${email}`);
+            console.log('[Submission] Rejection email sent.');
         } catch (mailError) {
-            console.error(`[Submission] Failed to send rejection email to ${email}:`, mailError.message);
+            logError(`[Submission] Failed to send rejection email:`, mailError);
         }
     }
 };
@@ -311,11 +328,8 @@ exports.onQuerys = async (request, response) => {
     try {
         const query={};
         if (request.query?._id) query._id=new mongo.ObjectId(request.query._id);
-        let docs = await Submission.onQuerys(query);
-        const transitioned = await checkAndTransitionSubmissions(docs);
-        if (transitioned) {
-            docs = await Submission.onQuerys(query);
-        }
+        // Read only: the submissionDeadline job moves learners on every minute (H-07).
+        const docs = await Submission.onQuerys(query);
         return ResMessage.sendResponse(response, 0, 20000, docs.map(doc=>access.visible(request,doc)));
     } catch (err) {
         return ResMessage.sendResponse(response, 0, 40400);
@@ -328,7 +342,9 @@ exports.onCreate = async (request, response) => {
         if (rows.some(hasInvalidSubmissionDates)) {
             return response.status(400).json({ code: '40000', message: 'Invalid submission or assignment date range.' });
         }
-        let doc = await Submission.onCreate(request.body);
+        const imageError = rows.map(row => invalidImage(row)).find(Boolean);
+        if (imageError) return response.status(400).json({ code: '40000', message: imageError });
+        let doc = await Submission.onCreate(Array.isArray(request.body) ? rows.map(row => pickFields(row, FIELDS)) : pickFields(request.body, FIELDS));
         if (doc) {
             if (Array.isArray(doc)) {
                 for (const item of doc) await ensureSubmissionCode(item);
@@ -346,7 +362,8 @@ exports.onCreate = async (request, response) => {
         }
         return ResMessage.sendResponse(response, 0, 20000, doc);
     } catch (err) {
-        console.error("Create Error:", err);
+        if (invalidData(response, err)) return undefined;
+        logError("Create Error:", err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };
@@ -360,12 +377,12 @@ exports.onUpdate = async (request, response) => {
             return response.status(409).json({code:'40900',message:'The submission changed. Refresh before saving.'});
         }
         query.updatedAt = previousDoc.updatedAt;
-        const data={...request.body};
-        delete data._id;
-        delete data.updatedAt;
+        const data = pickFields(request.body, FIELDS);
         if (hasInvalidSubmissionDates({ ...data, create: data.create ? { ...previousDoc.create, ...data.create } : undefined })) {
             return response.status(400).json({ code: '40000', message: 'Invalid submission or assignment date range.' });
         }
+        const imageError = invalidImage(data, previousDoc);
+        if (imageError) return response.status(400).json({ code: '40000', message: imageError });
         let doc = await Submission.onUpdate(query, data);
         if (!doc) return response.status(409).json({code:'40900',message:'The submission changed. Refresh before saving.'});
 
@@ -421,7 +438,8 @@ exports.onUpdate = async (request, response) => {
 
         return ResMessage.sendResponse(response, 0, 20000, doc);
     } catch (err) {
-        console.error("Update Error:", err);
+        if (invalidData(response, err)) return undefined;
+        logError("Update Error:", err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };
@@ -464,7 +482,7 @@ exports.onImportExcel = async (request, response) => {
                 details: error.details
             });
         }
-        console.error('Excel Import Error:', error);
+        logError('Excel Import Error:', error);
         return response.status(500).json({ code: '50012', message: 'Excel import failed.' });
     }
 };
@@ -481,7 +499,7 @@ exports.onUpload = async (request, response) => {
         const urls = files.slice(0, 5).map(file => Submission.getImageUrl(request, file.destination, file.filename));
         return ResMessage.sendResponse(response, 0, 20000, { url: urls[0], urls });
     } catch (err) {
-        console.error("Upload Error:", err);
+        logError("Upload Error:", err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };

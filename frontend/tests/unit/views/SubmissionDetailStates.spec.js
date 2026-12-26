@@ -1,4 +1,4 @@
-import {shallowMount} from '@vue/test-utils'
+import {shallowMount} from '../mount'
 jest.doMock('vue-multiselect/dist/vue-multiselect.min.css',()=>({}))
 import Portal from '@/views/Admin/SubmissionsDetail.vue'
 const Assignment=require('@/views/Admin/Assignment.vue').default
@@ -22,11 +22,11 @@ test.each([Portal,Assignment].flatMap(component=>['en','th'].map(locale=>[compon
  fail=false;await w.find('[role="alert"] button').trigger('click');await flush()
  expect(w.find('[role="alert"]').exists()).toBe(false)
  expect(w.find('h1').text()).toContain(locale==='en'?'not found':'ไม่พบ')
- w.destroy()
+ w.unmount()
 })
 
 test('an existing portal with no matching assignment is not a normal empty submissions table',async()=>{
  const w=mountPage(Assignment,'en',jest.fn().mockResolvedValue([]),[{_id:'qa-portal',artist:[],assignments:[]}])
- await flush();expect(w.find('h1').text()).toBe('Assignment not found');expect(w.find({name:'AssignmentTable'}).exists()).toBe(false)
- w.destroy()
+ await flush();expect(w.find('h1').text()).toBe('Assignment not found');expect(w.findComponent({name:'AssignmentTable'}).exists()).toBe(false)
+ w.unmount()
 })

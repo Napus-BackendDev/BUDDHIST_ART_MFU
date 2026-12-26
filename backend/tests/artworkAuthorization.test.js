@@ -1,6 +1,6 @@
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
-const { getApp, closeDatabase } = require('./appHelper');
+const { signedIn } = require('./jestSupport/session');
+const { getApp, closeDatabase, signInAs } = require('./appHelper');
 const Artwork = require('../server/Project/Artwork/models/artwork.model');
 const User = require('../server/Project/User/models/user.model');
 const Status = require('../server/Project/Settings/models/status.model');
@@ -10,7 +10,7 @@ describe('Artwork ownership and public data boundaries', () => {
   let app, artist, other, own, foreign, published, statuses = {}, tokens = {};
   const call = (method, role, route = '/api/v1/artwork') => {
     const client = request(app)[method](route);
-    return role ? client.set('x-access-token', tokens[role]) : client;
+    return role ? client.set(signedIn(tokens[role])) : client;
   };
   beforeAll(async () => {
     app = await getApp();
@@ -21,10 +21,9 @@ describe('Artwork ownership and public data boundaries', () => {
     for (const name of ['Pending', 'Approved', 'Reserved', 'Available', 'Exhibition', 'Sold Out']) {
       statuses[name] = await Status.create({ title: [{ key: 'en', value: name }] });
     }
-    const cfg = require('../config/config');
-    tokens.Artist = jwt.sign({ userId: artist._id, role: 'Artist' }, cfg.jwtSecret);
-    tokens.Customer = jwt.sign({ userId: other._id, role: 'Customer' }, cfg.jwtSecret);
-    tokens.Admin = jwt.sign({ userId: other._id, role: 'Admin' }, cfg.jwtSecret);
+    tokens.Artist = await signInAs('Artist', artist._id);
+    tokens.Customer = await signInAs('Customer', other._id);
+    tokens.Admin = await signInAs('Admin');
   });
   beforeEach(async () => {
     await Artwork.deleteMany({});
@@ -87,8 +86,9 @@ describe('Artwork ownership and public data boundaries', () => {
       urls.push(result.body.data.image);
     }
     expect(urls[0]).toContain('QA-ART-OWNER_QA_Artist/Artwork/Own_draft/');
-    expect(new URL(urls[0]).pathname).not.toBe(new URL(urls[1]).pathname);
-    expect((await Artwork.findById(own._id)).image).toBe(urls[1]);
+    const fileOf = url => new URL(url, 'https://qa.test').pathname.split('/').pop();
+    expect(fileOf(urls[0])).not.toBe(fileOf(urls[1]));
+    expect(fileOf((await Artwork.findById(own._id)).image)).toBe(fileOf(urls[1]));
   });
   it('denies artwork mutations by customers', async () => {
     await call('post', 'Customer').send({ artist: other._id }).expect(403);

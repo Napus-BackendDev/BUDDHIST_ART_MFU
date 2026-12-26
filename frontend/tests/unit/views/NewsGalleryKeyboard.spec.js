@@ -1,4 +1,4 @@
-import {createLocalVue,shallowMount} from '@vue/test-utils'
+import {createLocalVue,shallowMount} from '../mount'
 import News from '@/views/page/NewsDetail.vue'
 import i18nMixin from '@/mixins/i18nMixin'
 
@@ -25,7 +25,7 @@ test.each(['th','en'])('gallery opens from named native button, traps focus, nav
   await close.trigger('keydown',{key:'Escape'});await w.vm.$nextTick()
   expect(w.find('[role="dialog"]').exists()).toBe(false);expect(document.activeElement).toBe(opener.element)
   expect(document.body.style.overflow).toBe('')
- }finally{w.destroy();document.body.style.overflow=''}
+ }finally{w.unmount();document.body.style.overflow=''}
 })
 
 test('single image retains focus on its only close control and preserves previous scroll lock',async()=>{
@@ -35,5 +35,5 @@ test('single image retains focus on its only close control and preserves previou
   const close=w.find('.lightbox-close');expect(w.find('.lightbox-nav').exists()).toBe(false)
   await close.trigger('keydown',{key:'Tab'});expect(document.activeElement).toBe(close.element)
   await close.trigger('click');expect(document.body.style.overflow).toBe('auto')
- }finally{w.destroy();document.body.style.overflow=''}
+ }finally{w.unmount();document.body.style.overflow=''}
 })

@@ -72,7 +72,7 @@
                     ref="cardShipping" 
                     :loading="loading" 
                     :hasReservedItems="hasReservedItems" 
-                    :current-step.sync="currentStep" 
+                    v-model:current-step="currentStep" 
                     :created-order="createdOrder"
                     @create-order="handleCreateOrder" 
                     @submit-payment="handleSubmitPayment" 
@@ -347,7 +347,6 @@ export default {
                 });
 
                 if (pendingOrder) {
-                    console.log("[Checkout Flow] Found matching pending order:", pendingOrder);
                     this.createdOrder = pendingOrder;
                     this.currentStep = 2;
                 }
@@ -356,7 +355,6 @@ export default {
             }
         },
         async handleCreateOrder(shippingForm) {
-            console.log(`[Checkout Flow] Creating Order...`, shippingForm);
             if (this.submittingOrder) return;
             if (this.cartItems.length === 0) {
                 alert(this.$i18n.locale === 'en' ? 'Your cart is empty!' : 'ตะกร้าสินค้าของคุณว่างเปล่า!');
@@ -468,7 +466,6 @@ export default {
             }
         },
         async handleSubmitPayment(payload) {
-            console.log(`[Checkout Flow] Submitting Payment Slip...`);
             if (this.submittingPayment) return;
             this.paymentError = '';
             if (!this.createdOrder) {
@@ -570,7 +567,7 @@ export default {
     mounted() {
         this.syncTimer = setInterval(this.refreshStatuses, 5000);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         if (this.syncTimer) {
             clearInterval(this.syncTimer);
         }

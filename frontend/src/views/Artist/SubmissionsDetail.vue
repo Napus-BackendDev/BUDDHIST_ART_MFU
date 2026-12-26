@@ -46,8 +46,7 @@
               <h6 class="mb-1 font-weight-bold text-dark-premium assignment-title-text">{{ getName($i18n.locale, assign) }}</h6>
               <div class="d-flex align-items-center flex-wrap">
                 <div class="meta-item-minimal mr-3">
-                  <CIcon name="cil-calendar" class="mr-1 opacity-6" size="sm" />
-                  <span>
+                  <CIcon name="cil-calendar" class="mr-1 opacity-6" size="sm" /> <span>
                     {{ $i18n.locale === 'en' ? 'Period: ' : 'เริ่มตั้งแต่ ' }}{{ formatDate(assign.create.startAt) }}{{ $i18n.locale === 'en' ? ' to ' : ' สิ้นสุดวันที่ ' }}{{ formatDate(assign.create.endAt) }}
                   </span>
                 </div>
@@ -200,21 +199,21 @@
 
     <!-- Modals -->
     <SubmissionModal 
-      :show.sync="showSubmissionModal" 
+      v-model:show="showSubmissionModal" 
       :assignmentTitle="selectedAssignmentTitle" 
       :loading="submitting" 
       @submit="handleWorkSubmit" 
     />
     
     <ArtworkViewModal 
-      :show.sync="showViewModal" 
+      v-model:show="showViewModal" 
       :artwork="selectedArtwork" 
       :can-edit="canEditSelectedArtwork"
       @edit="handleEditArtworkFromView" 
     />
     
     <SubmissionEditModal 
-      :show.sync="showEditModal" 
+      v-model:show="showEditModal" 
       :artwork="selectedArtworkForEdit" 
       :loading="submitting"
       @save="handleUpdateArtwork" 
@@ -233,6 +232,7 @@ import SubmissionEditModal from './components/modal/SubmissionEditModal.vue'
 
 export default {
     name: 'SubmissionsDetail',
+    emits: ['back'],
     components: {
         SubmissionModal,
         ArtworkViewModal,
@@ -269,7 +269,7 @@ export default {
             if (!this.loadError && !document.hidden) this.fetchSubmission();
         }, 10000);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         clearTimeout(this.retryTimer);
         if (this.refreshInterval) {
             clearInterval(this.refreshInterval);
@@ -910,7 +910,7 @@ export default {
 .slide-fade-down-leave-active {
     transition: all 0.3s cubic-bezier(1, 0.5, 0.8, 1);
 }
-.slide-fade-down-enter, .slide-fade-down-leave-to {
+.slide-fade-down-enter-from, .slide-fade-down-leave-to {
     transform: translateY(-10px);
     opacity: 0;
 }

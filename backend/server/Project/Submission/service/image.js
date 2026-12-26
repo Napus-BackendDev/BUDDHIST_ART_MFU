@@ -1,9 +1,11 @@
 'use strict';
 
+const logError = require('../../../../helpers/logError');
 const axios = require('axios');
 const sharp = require('sharp');
 const mongoose = require('mongoose');
 const Submission = require('../models/submission.model');
+const { isConfiguredDrive } = require('../../../../helpers/imageSource');
 
 const cache = new Map();
 const pending = new Map();
@@ -26,7 +28,8 @@ async function download(value) {
     let url = allowedUrl(value);
     for (let i = 0; i < 5; i++) {
         const headers = { 'User-Agent': 'BuddhistArtMFU/1.0' };
-        if (url.hostname === 'mfudrive.mfu.ac.th' && process.env.MFU_DRIVE_USERNAME) {
+        // The account of this system is sent only to its own folder, never to another share (F-07).
+        if (process.env.MFU_DRIVE_USERNAME && isConfiguredDrive(url.href)) {
             headers['Authorization'] = 'Basic ' + Buffer.from(`${process.env.MFU_DRIVE_USERNAME}:${process.env.MFU_DRIVE_PASSWORD || ''}`).toString('base64');
         }
         const response = await axios.get(url.href, {
@@ -92,7 +95,7 @@ exports.onImage = async (req, res) => {
         const access = require('../../../../middleware/submissionAccessMiddleware');
         const { STATUS_CODES, hasCode } = require('../../Settings/statusCodes');
         const document = await Submission.findOne({ 'assignments.artworks._id': id })
-            .select('artist assignments.artworks._id assignments.artworks.image assignments.artworks.images assignments.artworks.status')
+            .select('artist assignments.artworks._id assignments.artworks.owner assignments.artworks.image assignments.artworks.images assignments.artworks.status')
             .populate('assignments.artworks.status').lean();
         const artwork = document?.assignments?.flatMap(a => a.artworks || []).find(a => String(a._id) === id);
         const index = Math.max(0, Math.min(4, Number.parseInt(req.query.index, 10) || 0));
@@ -102,13 +105,13 @@ exports.onImage = async (req, res) => {
         const source = sources[index] || artwork?.image;
         if (!source) return res.sendStatus(404);
         const published = hasCode(artwork.status, STATUS_CODES.APPROVED);
-        if (!published && !access.canReadSubmissions(req) && !access.isMember(req, document)) return res.sendStatus(404);
+        if (!published && !access.canReadSubmissions(req) && !access.isOwnWork(req, document, artwork)) return res.sendStatus(404);
         const buffer = await cachedImage(source);
         res.set('Cache-Control', published ? 'public, max-age=3600' : 'private, no-store');
         res.set('X-Content-Type-Options', 'nosniff');
         return res.type('jpeg').send(buffer);
     } catch (error) {
-        console.error(`Error loading image for artwork ${id}:`, error.message);
-        return res.status(502).json({ message: 'Image is unavailable. Check the source link or upload an image file.', error: error.message });
+        logError(`Error loading image for artwork ${id}:`, error);
+        return res.status(502).json({ message: 'Image is unavailable. Check the source link or upload an image file.' });
     }
 };

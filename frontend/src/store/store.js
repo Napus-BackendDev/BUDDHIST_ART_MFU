@@ -1,6 +1,4 @@
-import Vue from "vue";
-import Vuex from "vuex";
-Vue.use(Vuex);
+import { createStore } from "vuex";
 
 import Cart from "@/store/modules/Cart/index";
 import User from "@/store/modules/User/index";
@@ -24,12 +22,12 @@ const state = {
   sidebarMinimize: false,
   asideShow: false,
   darkMode: false,
-  xAccessToken: null
+  sessionId: null // number of the current sign-in; the token itself is in a cookie scripts cannot read
 }
 
 const mutations = {
-  xAccessToken(state, token) {
-    state.xAccessToken = token
+  sessionId(state, value) {
+    state.sessionId = value
   },
   toggleSidebarDesktop(state) {
     const sidebarOpened = [true, 'responsive'].includes(state.sidebarShow)
@@ -48,7 +46,7 @@ const mutations = {
 }
 
 
-export default new Vuex.Store({
+export default createStore({
   state,
   mutations,
   modules: {

@@ -52,7 +52,7 @@ const objsSchema = new Schema({
         key: { type: String, default: null },
         value: { type: String, default: null }
     }],
-    price: { type: Number, default: 0 },
+    price: { type: Number, default: 0, min: 0 },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: "69b917247aa08919285fb7ee" },
     status: {
         approval: { type: mongoose.Schema.Types.ObjectId, ref: 'Setting_Status', default: "69677d4de5f76f7a8c42dbf6" },

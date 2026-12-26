@@ -180,6 +180,21 @@ async function downloadBuffer(relativePath) {
     return Buffer.from(response.data);
 }
 
+/** Reads a file without holding it in memory. */
+async function downloadStream(relativePath) {
+    const response = await axios({
+        method: 'GET',
+        url: webDavFileUrl(relativePath),
+        responseType: 'stream',
+        ...requestOptions(assertConfigured())
+    });
+    if (response.status < 200 || response.status >= 300) {
+        response.data.destroy();
+        throw Object.assign(new Error(`MFU Drive GET failed with HTTP ${response.status}.`), { status: response.status });
+    }
+    return response.data;
+}
+
 async function deleteFile(relativePath) {
     await request('DELETE', webDavFileUrl(relativePath));
 }
@@ -214,7 +229,7 @@ function relativePathFromStoredUrl(value) {
     if (current.publicUrl && raw.startsWith(`${current.publicUrl}/`)) {
         return normalizeRelativePath(decodePath(raw.slice(`${current.publicUrl}/`.length)));
     }
-    if (raw.startsWith('/')) return normalizeRelativePath(raw);
+    if (raw.startsWith('/')) return normalizeRelativePath(decodePath(raw));
 
     try {
         const parsed = new URL(raw);
@@ -239,6 +254,7 @@ module.exports = {
     uploadBuffer,
     uploadLocalFile,
     downloadBuffer,
+    downloadStream,
     deleteFile,
     materializeToTemp,
     relativePathFromPublicFolder,

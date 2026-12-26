@@ -3,7 +3,8 @@ jest.mock('../helpers/pdf.service', () => ({ generateInvoice: jest.fn(), generat
 const mongoose = require('mongoose');
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
-const { getApp, closeDatabase } = require('./appHelper');
+const { signedIn } = require('./jestSupport/session');
+const { getApp, closeDatabase, signInAs } = require('./appHelper');
 const Order = require('../server/Project/Order/models/order.model');
 const Status = require('../server/Project/Settings/models/status.model');
 const access = require('../middleware/orderAccessMiddleware');
@@ -38,10 +39,10 @@ describe('Unpaid order payment deadline', () => {
 
   test('expired multipart upload is rejected before MFU Drive storage and never changes the order', async () => {
     const order = await makeOrder(25 * 3600000);
-    const token = jwt.sign({ userId: String(buyer), role: 'Customer' }, require('../config/config').jwtSecret);
+    const token = await signInAs('Customer', buyer);
     const mirror = jest.spyOn(require('../helpers/mfuDrive'), 'uploadLocalFile').mockResolvedValue({});
     try {
-      await request(app).put('/api/v1/order/upload').set('x-access-token', token)
+      await request(app).put('/api/v1/order/upload').set(signedIn(token))
         .field('_id', String(order._id)).attach('image', Buffer.from('QA expired slip'), 'qa.png').expect(409);
       expect(mirror).not.toHaveBeenCalled();
       const saved = await Order.findById(order._id);

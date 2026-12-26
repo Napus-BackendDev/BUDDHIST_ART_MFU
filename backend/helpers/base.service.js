@@ -1,5 +1,5 @@
 // services/base.service.js
-const mfuDrive = require('./mfuDrive');
+const { storedUrl } = require('./publicFiles');
 
 module.exports = function createBaseService(objSchema, defaultPopulate = []) {
 
@@ -9,7 +9,6 @@ module.exports = function createBaseService(objSchema, defaultPopulate = []) {
         // ====================================
         getImageUrl: (request, folderPath, filename) => {
             if (!filename) return null;
-            const baseUrl = `${request.protocol}://${request.get('host')}`;
             
             // Normalize path for Windows/Unix and extract web-relative path
             let webPath = folderPath.replace(/\\/g, '/'); 
@@ -17,9 +16,7 @@ module.exports = function createBaseService(objSchema, defaultPopulate = []) {
             
             if (webPath && !webPath.endsWith('/')) webPath += '/';
             
-            const relativePath = `${webPath}${filename}`;
-            if (mfuDrive.isEnabled()) return mfuDrive.publicFileUrl(relativePath);
-            return `${baseUrl}/${relativePath}`;
+            return storedUrl(`${webPath}${filename}`);
         },
 
         // ====================================
@@ -87,7 +84,7 @@ module.exports = function createBaseService(objSchema, defaultPopulate = []) {
         // ====================================
         onUpdate: async (query, data, populate = defaultPopulate, select = '', options = {}) => {
             return objSchema
-                .findOneAndUpdate(query, data, { new: true, ...options })
+                .findOneAndUpdate(query, data, { new: true, runValidators: true, ...options })
                 .select(select)
                 .populate(populate)
                 .lean();

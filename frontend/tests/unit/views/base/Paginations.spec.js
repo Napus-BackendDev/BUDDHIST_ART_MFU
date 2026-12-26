@@ -1,6 +1,6 @@
 import Vue from 'vue'
-import { shallowMount } from '@vue/test-utils'
-import CoreuiVue from '@coreui/vue'
+import { shallowMount } from '../../mount'
+import CoreuiVue from '@/coreui'
 import Paginations from '@/views/base/Paginations'
 
 Vue.use(CoreuiVue)

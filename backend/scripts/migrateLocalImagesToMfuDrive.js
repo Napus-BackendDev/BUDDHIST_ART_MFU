@@ -174,7 +174,7 @@ async function main() {
     const localFiles = await buildLocalFileIndex();
     const uploadCache = new Map();
 
-    await mongoose.connect(cfg.mongoURI, { useNewUrlParser: true, useUnifiedTopology: true });
+    await mongoose.connect(cfg.mongoURI);
     await migrateCollection(Artwork, migrateArtwork, localFiles, uploadCache);
     await migrateCollection(User, migrateUser, localFiles, uploadCache);
     await migrateCollection(New, migrateNews, localFiles, uploadCache);

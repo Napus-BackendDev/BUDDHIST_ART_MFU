@@ -29,7 +29,7 @@
         created() {
         },
 
-        beforeDestroy() {
+        beforeUnmount() {
 
         },
 

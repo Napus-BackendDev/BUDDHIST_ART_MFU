@@ -1,5 +1,5 @@
-import { createLocalVue, shallowMount } from '@vue/test-utils'
-import CoreuiVue from '@coreui/vue'
+import { createLocalVue, shallowMount } from '../../mount'
+import CoreuiVue from '@/coreui'
 import Users from '@/views/users/Users'
 import VueRouter from 'vue-router';
 

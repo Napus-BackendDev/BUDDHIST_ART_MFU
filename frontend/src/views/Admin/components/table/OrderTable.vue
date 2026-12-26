@@ -26,7 +26,7 @@
                     <td>
                         <div class="d-flex align-items-center" v-if="item.artwork && item.artwork.length > 0">
                             <div class="thumbnail-wrapper mr-3">
-                                <img :src="item.artwork[0].image || `https://via.placeholder.com/40/e2e8f0/808080?text=${getName($i18n.locale, item.artwork[0]).charAt(0)}`"
+                                <img :src="item.artwork[0].image || '/img/artwork-placeholder.svg'"
                                     :alt="getName($i18n.locale, item.artwork[0])" class="thumbnail-img">
                             </div>
                             <div>
@@ -100,7 +100,7 @@
             </CDataTable>
         </div>
 
-        <TablePaginationFooter :total="filteredItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="orders" noun-th="รายการคำสั่งซื้อ" />
+        <TablePaginationFooter :total="filteredItems.length" v-model:active-page="activePage" v-model:items-per-page="itemsPerPage" noun-en="orders" noun-th="รายการคำสั่งซื้อ" />
     </CCard>
 </template>
 
@@ -109,11 +109,13 @@ import { orderAmounts, orderLinePrice } from '@/utils/orderAmounts'
 import { orderDocumentUrl } from '@/utils/orderDocuments'
 import moment from 'moment';
 import * as XLSX from 'xlsx';
+import { appPage, linkCell, safeSheet } from '@/utils/excelFile'
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 import TablePaginationFooter from './TablePaginationFooter.vue';
 
 export default {
     name: 'OrderTable',
+    emits: ['view-order', 'edit-order', 'approve', 'reject'],
     components: { TablePaginationFooter },
     mixins: [statusBadgeMixin],
     props: {
@@ -253,8 +255,6 @@ export default {
             return uniqueNames.length > 0 ? uniqueNames.join(', ') : 'N/A';
         },
         exportExcel() {
-            const baseUrl = process.env.VUE_APP_API_URL || window.location.origin;
-
             const headers = [
                 'Order Number', 'Date & Time', 'Customer', 'Artwork', 'Artist', 
                 'Amount', 'Status', 'Artwork Image', 'Receipt (Slip)', 
@@ -266,7 +266,7 @@ export default {
             this.filteredItems.forEach(item => {
                 const invoiceUrl = orderDocumentUrl(item, 'invoice');
                 const certificateUrl = orderDocumentUrl(item, 'certificate');
-                const slipUrl = item.image ? (item.image.startsWith('http') ? item.image : `${baseUrl}${item.image}`) : null;
+                const slipUrl = item.image ? orderDocumentUrl(item, 'slip') : null;
                 const statusInfo = this.getStatusBadge(item.status ? this.getName('en', item.status) : 'Pending');
 
                 const artworks = item.artwork && item.artwork.length > 0 ? item.artwork : [null];
@@ -274,7 +274,7 @@ export default {
                 artworks.forEach(art => {
                     const artworkTitle = art ? this.getName(this.$i18n.locale, art) : 'N/A';
                     const artistName = art && art.artist ? this.getName(this.$i18n.locale, art.artist) : 'N/A';
-                    const artworkUrl = art && art.image ? (art.image.startsWith('http') ? art.image : `${baseUrl}${art.image}`) : null;
+                    const artworkUrl = art && art.image ? appPage(`/artwork/${art._id}`) : null;
                     const artworkAmount = art ? orderLinePrice(item, art) : 0;
 
                     data.push([
@@ -286,15 +286,15 @@ export default {
                         artworkAmount,
                         statusInfo.label,
                         // Link columns using SheetJS cell objects
-                        artworkUrl ? { t: 's', v: 'View Artwork', l: { Target: artworkUrl } } : 'N/A',
-                        slipUrl ? { t: 's', v: 'View Slip', l: { Target: slipUrl } } : 'No slip',
-                        invoiceUrl ? { t: 's', v: 'Open Invoice', l: { Target: invoiceUrl } } : 'Not Generated',
-                        (statusInfo.label === 'Approved' || statusInfo.label === 'อนุมัติแล้ว' || statusInfo.label === 'อนุมัติ' || (item.status && this.getName('en', item.status).toLowerCase().includes('approved'))) ? { t: 's', v: 'Open Certificate', l: { Target: certificateUrl } } : 'N/A'
+                        artworkUrl ? linkCell(artworkUrl, 'View Artwork') : 'N/A',
+                        slipUrl ? linkCell(slipUrl, 'View Slip') : 'No slip',
+                        invoiceUrl ? linkCell(invoiceUrl, 'Open Invoice') : 'Not Generated',
+                        (statusInfo.label === 'Approved' || statusInfo.label === 'อนุมัติแล้ว' || statusInfo.label === 'อนุมัติ' || (item.status && this.getName('en', item.status).toLowerCase().includes('approved'))) ? linkCell(certificateUrl, 'Open Certificate') : 'N/A'
                     ]);
                 });
             });
 
-            const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+            const ws = safeSheet(XLSX.utils.aoa_to_sheet([headers, ...data]));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Orders');
             XLSX.writeFile(wb, `Orders_Export_${moment().format('YYYYMMDD_HHmm')}.xlsx`);

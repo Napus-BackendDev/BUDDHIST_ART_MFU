@@ -59,11 +59,11 @@
                     </CDataTable>
                 </div>
 
-                <TablePaginationFooter :total="filteredItems.length" :active-page.sync="currentPage" :items-per-page.sync="itemsPerPage" noun-en="news articles" noun-th="ข่าวสาร" />
+                <TablePaginationFooter :total="filteredItems.length" v-model:active-page="currentPage" v-model:items-per-page="itemsPerPage" noun-en="news articles" noun-th="ข่าวสาร" />
             </CCard>
 
             <!-- Image Zoom Modal -->
-            <CModal :show.sync="showZoomModal" centered size="xl" class="zoom-modal admin-modal" hide-footer>
+            <CModal v-model:show="showZoomModal" centered size="xl" class="zoom-modal admin-modal" hide-footer>
                 <template #header>
                     <div class="w-100 d-flex justify-content-between align-items-center">
                         <h5 class="modal-title py-0">{{ $i18n.locale === 'en' ? 'Zoom News Image' : 'ดูรูปภาพข่าวขนาดใหญ่' }}</h5>
@@ -81,11 +81,13 @@
 <script>
 import moment from 'moment';
 import * as XLSX from 'xlsx';
+import { appPage, linkCell, safeSheet } from '@/utils/excelFile'
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 import TablePaginationFooter from './TablePaginationFooter.vue';
 
 export default {
     name: 'NewsTable',
+    emits: ['view', 'edit', 'delete'],
     components: { TablePaginationFooter },
     mixins: [statusBadgeMixin],
     props: {
@@ -189,38 +191,23 @@ export default {
             this.showZoomModal = true;
         },
         exportExcel() {
-            const baseUrl = process.env.VUE_APP_API_URL || window.location.origin;
             const dataToExport = this.filteredItems.map(item => {
-                const img = this.getFirstImage(item);
-                let imgUrl = 'N/A';
-                if (img) {
-                    imgUrl = img.startsWith('http') ? img : `${baseUrl}${img}`;
-                }
-
                 const descTh = item.description || item.content ? this.stripHtml(this.getName('th', item.description || item.content)) : 'N/A';
 
                 return {
-                    'รูปภาพ': imgUrl,
+                    'รูปภาพ': this.getFirstImage(item) ? 'View' : 'N/A',
                     'หัวข้อข่าว': this.getName('th', item.title),
                     'เนื้อหาข่าว': descTh,
                     'ยอดผู้เข้าชม': item.views || 0,
                     'วันที่สร้าง': this.formatDateTime(item.create ? item.create.datetime : item.createdAt)
                 };
             });
-            const ws = XLSX.utils.json_to_sheet(dataToExport);
+            const ws = safeSheet(XLSX.utils.json_to_sheet(dataToExport));
 
-            // Post-process to make image cells clickable formulas
-            for (let i = 0; i < dataToExport.length; i++) {
-                const cellRef = `A${i + 2}`;
-                const url = dataToExport[i]['รูปภาพ'];
-                if (url && url !== 'N/A') {
-                    ws[cellRef] = {
-                        t: 's',
-                        v: 'View',
-                        f: `HYPERLINK("${url}", "View")`
-                    };
-                }
-            }
+            // Pictures open through the news page, which stays valid after the picture links expire
+            this.filteredItems.forEach((item, index) => {
+                if (this.getFirstImage(item)) ws[`A${index + 2}`] = linkCell(appPage(`/news/${item._id}`), 'View');
+            });
 
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'News');
@@ -234,7 +221,7 @@ export default {
 /* Reuse styles from AdminTable */
 .news-table-card { border-radius: 12px; border: 1px solid #eef0f3; box-shadow: 0 4px 12px rgba(0,0,0,0.02); margin-top: 1rem; }
 .news-table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.news-table-scroll ::v-deep table { min-width: 720px; }
+.news-table-scroll :deep(table) { min-width: 720px; }
 .thumbnail-wrapper { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; background-color: #f8f9fa; border: 1px solid #eef0f3; cursor: pointer; position: relative; }
 .thumbnail-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease; }
 .zoom-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; color: white; opacity: 0; transition: opacity 0.2s; }
@@ -278,8 +265,8 @@ export default {
         border-radius: 10px;
     }
 
-    .news-table-scroll ::v-deep th,
-    .news-table-scroll ::v-deep td {
+    .news-table-scroll :deep(th),
+    .news-table-scroll :deep(td) {
         padding-left: 0.75rem;
         padding-right: 0.75rem;
     }

@@ -36,7 +36,7 @@
         <AssignmentTable :filters="filters" :items="mappedArtworks" :location-options="storageLocationOptions" :update-status="handleStatusUpdate" :save-review="handleReviewSave" :read-only="!canEdit" @update-location="handleLocationUpdate" @delete="handleDeleteArtwork" />
 
         <!-- Rejection Reason Modal -->
-        <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Reject Submission' : 'ปฏิเสธงานส่งของนักศึกษา'" :show.sync="showRejectModal" color="danger" size="lg">
+        <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Reject Submission' : 'ปฏิเสธงานส่งของนักศึกษา'" v-model:show="showRejectModal" color="danger" size="lg">
             <div class="p-3">
                 <p class="text-muted mb-3">
                     {{ $i18n.locale === 'en' ? 'Please provide a reason for rejecting this submission. This message will be sent to the student via email.' : 'กรุณาระบุเหตุผลในการปฏิเสธงานส่งนี้ ข้อความนี้จะถูกส่งไปยังอีเมลของนักศึกษาเพื่อแจ้งเตือน' }}
@@ -68,6 +68,7 @@ import HeaderHero from './components/HeaderHero.vue'
 import moment from 'moment'
 import { reviewCode } from '@/utils/submissionReview'
 import * as XLSX from 'xlsx'
+import { safeSheet } from '@/utils/excelFile'
 import { submissionImageUrl } from '@/utils/submissionArtworkImport'
 import { normalizeArtworkImages } from '@/utils/artworkImage'
 import { hasTabPermission } from '@/utils/permissions'
@@ -503,7 +504,7 @@ export default {
                 ];
             });
 
-            const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+            const ws = safeSheet(XLSX.utils.aoa_to_sheet([headers, ...data]));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Submissions');
             const assignmentName = this.assignmentTitle.replace(/\s+/g, '_');

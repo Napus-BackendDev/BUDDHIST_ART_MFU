@@ -1,5 +1,5 @@
-import {createLocalVue,mount} from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import {createLocalVue,mount} from '../mount'
+import Coreui from '@/coreui'
 import Create from '@/views/Admin/components/modal/submission/AssignmentCreateModal.vue'
 import Edit from '@/views/Admin/components/modal/submission/AssignmentEditModal.vue'
 import Detail from '@/views/Admin/SubmissionsDetail.vue'
@@ -12,12 +12,12 @@ const mountForm=(component,locale)=>{
 }
 test.each([Create,Edit].flatMap(component=>['en','th'].map(locale=>[component,locale])))('%s %s exposes named fields and resets cancelled edits',async(component,locale)=>{
  const w=mountForm(component,locale);await w.setProps({show:true})
- for(const field of w.findAll('input').wrappers)expect(Boolean(field.element.labels.length||field.attributes('aria-label'))).toBe(true)
+ for(const field of w.findAll('input'))expect(Boolean(field.element.labels.length||field.attributes('aria-label'))).toBe(true)
  expect(w.find('.close-btn').attributes('aria-label')).toBe(locale==='en'?'Close':'ปิด')
  await w.setData({form:{...w.vm.form,title:'Unsaved'},studentSearch:'stale'})
  await w.setProps({show:false});await w.setProps({show:true})
  expect(w.vm.form.title).toBe(component===Edit?'Saved task':'');expect(w.vm.studentSearch).toBe('')
- w.destroy()
+ w.unmount()
 })
 test('create searches displayed studentId and toggles learners with native state',async()=>{
  const w=mountForm(Create,'en');await w.setProps({show:true});await w.setData({studentSearch:'QA-STUDENT-ONLY'})
@@ -25,7 +25,7 @@ test('create searches displayed studentId and toggles learners with native state
  const choice=w.find('button.student-item');expect(choice.attributes('aria-pressed')).toBe('true')
  await choice.trigger('click');expect(choice.attributes('aria-pressed')).toBe('false')
  expect(w.find('button.select-all-toggle').exists()).toBe(true)
- w.destroy()
+ w.unmount()
 })
 test.each(['handleAssignmentSave','handleAssignmentUpdate'])('%s preserves error/draft then retries and reports success',async method=>{
  const dispatch=jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({})

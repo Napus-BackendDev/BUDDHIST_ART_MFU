@@ -362,7 +362,7 @@
                 </div>
                 <ArtworkMultiImageUploader
                     ref="multiUploader"
-                    v-model="imageItems"
+                    v-model:items="imageItems"
                     input-id="artist-artwork-multi-upload"
                 />
                 <div class="sale-settings-under-image">
@@ -452,7 +452,7 @@
 </template>
 
 <script>
-import { CDropdown, CDropdownItem } from '@coreui/vue';
+import { CDropdown, CDropdownItem } from '@/coreui';
 import { mapGetters } from 'vuex';
 import ArtworkMultiImageUploader from '@/components/ArtworkMultiImageUploader.vue';
 import { toArtworkImageItems, hasSelectedImages } from '@/utils/artworkImage';
@@ -461,6 +461,7 @@ import { missingLabels, dimensionsOk, priceOk } from '@/utils/missingFields';
 
 export default {
     name: 'ArtworkCreateModal',
+    emits: ['update:show', 'save'],
     components: {
         CDropdown,
         CDropdownItem,
@@ -524,7 +525,7 @@ export default {
     async created() {
         this.fetchInitialData();
     },
-    beforeDestroy() {
+    beforeUnmount() {
         this.lockPageScroll(false);
     },
     computed: {
@@ -652,10 +653,10 @@ export default {
             }
         },
         handleCategorySelect(id) {
-            this.$set(this.form, 'category', id);
+            this.form.category = id;
         },
         handleSaleStatusSelect(id) {
-            this.$set(this.form.status, 'sale', id);
+            this.form.status.sale = id;
         },
         async fetchInitialData() {
             try {
@@ -691,10 +692,10 @@ export default {
             }
         },
         handleCategorySelect(id) {
-            this.$set(this.form, 'category', id);
+            this.form.category = id;
         },
         handleSaleStatusSelect(id) {
-            this.$set(this.form.status, 'sale', id);
+            this.form.status.sale = id;
         },
         toggleArtistDropdown() {
             // Deprecated for Artist-facing modal
@@ -897,8 +898,8 @@ export default {
     letter-spacing: 0.05em;
 }
 
-.custom-input ::v-deep .form-control,
-.custom-textarea ::v-deep .form-control {
+.custom-input :deep(.form-control),
+.custom-textarea :deep(.form-control) {
     border-radius: 12px;
     border: 1px solid #f1f5f9;
     padding: 0.85rem 1.25rem;
@@ -909,13 +910,13 @@ export default {
     color: #1e293b;
 }
 
-.custom-input ::v-deep .form-control::placeholder,
-.custom-textarea ::v-deep .form-control::placeholder {
+.custom-input :deep(.form-control::placeholder),
+.custom-textarea :deep(.form-control::placeholder) {
     color: #94a3b8;
 }
 
-.custom-input ::v-deep .form-control:focus,
-.custom-textarea ::v-deep .form-control:focus {
+.custom-input :deep(.form-control:focus),
+.custom-textarea :deep(.form-control:focus) {
     border-color: #8c151533;
     background-color: #ffffff;
     box-shadow: 0 0 0 4px rgba(140, 21, 21, 0.05);
@@ -937,7 +938,7 @@ export default {
     pointer-events: none;
 }
 
-.custom-input-with-prefix ::v-deep .form-control {
+.custom-input-with-prefix :deep(.form-control) {
     padding-left: 2.85rem !important;
     height: 52px !important;
     border-radius: 12px !important;
@@ -947,7 +948,7 @@ export default {
     transition: all 0.2s ease !important;
 }
 
-.custom-input-with-prefix ::v-deep .form-control:focus {
+.custom-input-with-prefix :deep(.form-control:focus) {
     background-color: #ffffff !important;
     border-color: #3b82f633 !important;
     box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.05) !important;
@@ -964,7 +965,7 @@ export default {
     z-index: 10;
 }
 
-.custom-input-with-prefix ::v-deep .form-control {
+.custom-input-with-prefix :deep(.form-control) {
     padding-left: 2.2rem !important;
 }
 
@@ -1091,7 +1092,7 @@ export default {
     color: #64748b;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     display: flex;
     max-height: calc(100vh - 2rem);
     overflow: hidden;
@@ -1100,13 +1101,13 @@ export default {
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     flex: 0 0 auto;
     border-bottom: 1px solid #f1f5f9;
     padding: 1.15rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     flex: 0 0 auto;
     border-top: 1px solid #f1f5f9;
     padding: 0.85rem 2.5rem;
@@ -1212,7 +1213,7 @@ export default {
     background: rgba(140, 21, 21, 0.05) !important;
 }
 
-::v-deep .modal-body {
+:deep(.modal-body) {
     flex: 1 1 auto;
     min-height: 0;
     max-height: none;
@@ -1222,7 +1223,7 @@ export default {
     padding: 1rem 2rem;
 }
 
-::v-deep .modal-dialog {
+:deep(.modal-dialog) {
     width: calc(100% - 2rem);
     max-width: 1100px;
     min-height: calc(100% - 2rem);
@@ -1352,7 +1353,7 @@ export default {
 }
 
 .sale-settings-under-image .custom-select-btn,
-.sale-settings-under-image .custom-input-with-prefix ::v-deep .form-control {
+.sale-settings-under-image .custom-input-with-prefix :deep(.form-control) {
     background-color: #ffffff !important;
     border-color: #e9e1de !important;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
@@ -1375,13 +1376,13 @@ export default {
 }
 
 @media (max-width: 767.98px) {
-    ::v-deep .modal-dialog {
+    :deep(.modal-dialog) {
         margin: 0.75rem;
     }
 
-    ::v-deep .modal-header,
-    ::v-deep .modal-footer,
-    ::v-deep .modal-body {
+    :deep(.modal-header),
+    :deep(.modal-footer),
+    :deep(.modal-body) {
         padding-left: 1rem;
         padding-right: 1rem;
     }
@@ -1449,7 +1450,7 @@ export default {
 }
 
 @media (max-width: 767.98px) {
-    ::v-deep .modal-body {
+    :deep(.modal-body) {
         max-height: calc(100dvh - 150px);
         overflow-y: auto;
     }

@@ -52,14 +52,16 @@
             </CDataTable>
         </div>
 
-        <TablePaginationFooter :total="items.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="certificates" noun-th="ใบรับรอง" />
+        <TablePaginationFooter :total="items.length" v-model:active-page="activePage" v-model:items-per-page="itemsPerPage" noun-en="certificates" noun-th="ใบรับรอง" />
     </CCard>
 </template>
 
 <script>
+import moment from 'moment'
 import TablePaginationFooter from './TablePaginationFooter.vue'
 export default {
     name: 'CertificationTable',
+    emits: ['view', 'edit', 'delete'],
     components: { TablePaginationFooter },
     data() {
         return {
@@ -121,7 +123,6 @@ export default {
             ];
         },
         sortedItems() {
-            const moment = require('moment');
             return [...this.items].sort((a, b) => {
                 const dateA = moment(a.created_date, 'MMM DD, YYYY');
                 const dateB = moment(b.created_date, 'MMM DD, YYYY');

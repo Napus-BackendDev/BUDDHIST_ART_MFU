@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount } from '../mount'
 import Panel from '@/views/Admin/components/modal/news/NewsPreviewPanel.vue'
 
 const mount = props => shallowMount(Panel, { propsData: props, mocks: { $i18n: { locale: 'en' } } })

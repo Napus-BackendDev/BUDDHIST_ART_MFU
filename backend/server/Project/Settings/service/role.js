@@ -96,7 +96,7 @@ async function ensureDefaultRoles() {
             const updated = await RoleModel.findByIdAndUpdate(
                 found._id,
                 { $set: updates },
-                { new: true }
+                { new: true, runValidators: true }
             ).lean();
             results.push({ action: 'updated', role: serializeRole(updated) });
         } else {
@@ -111,8 +111,8 @@ exports.ensureDefaultRoles = ensureDefaultRoles;
 
 exports.onQuerys = async function (request, response) {
     try {
-        const querys = request.body || {};
-        const docs = await Role.onQuerys(querys);
+        // The request body is never used as a database filter (F-11).
+        const docs = await Role.onQuerys({});
         const resData = await resMsg.onMessage_Response(0, 20000);
         resData.data = Array.isArray(docs) ? docs.map(serializeRole) : [];
         return response.status(200).json(resData);
@@ -172,6 +172,18 @@ exports.onUpdate = async function (request, response) {
 
         const existingIsSystem = isSystemRoleDoc(existing);
         const existingEn = extractEnglishRoleTitle(existing);
+        // Someone who may edit roles must not use that to raise their own rights (F-10).
+        if (!isAdminRoleName(request.user && request.user.role)) {
+            if (isAdminRoleName(existingEn)) {
+                return sendError(response, 403, '40300', 'Only administrators can change the Admin role.');
+            }
+            const ownRole = String(request.user && request.user.roleId || '') === String(existing._id);
+            const before = normalizePermissions(existing.permissions, existingEn);
+            const after = body.permissions === undefined ? before : normalizePermissions(body.permissions, existingEn);
+            if (ownRole && Object.keys(before).some(tab => before[tab] !== after[tab])) {
+                return sendError(response, 403, '40300', 'You cannot change the permissions of your own role.');
+            }
+        }
         const nextTitle = body.title !== undefined
             ? normalizeLangEntries(body.title)
             : normalizeLangEntries(existing.title);
@@ -183,6 +195,10 @@ exports.onUpdate = async function (request, response) {
         const nextEn = extractEnglishRoleTitle({ title: nextTitle });
         if (existingIsSystem && existingEn && nextEn.toLowerCase() !== existingEn.toLowerCase()) {
             return sendError(response, 400, '40001', 'Core system role English title cannot be renamed.');
+        }
+
+        if (!existingIsSystem && isSystemRoleDoc({ title: nextTitle })) {
+            return sendError(response, 409, '40900', 'Reserved system role name cannot be duplicated.');
         }
 
         if (await hasDuplicateRoleTitle(nextTitle, existing._id)) {
@@ -206,7 +222,7 @@ exports.onUpdate = async function (request, response) {
         const doc = await RoleModel.findByIdAndUpdate(
             existing._id,
             { $set: updatePayload },
-            { new: true }
+            { new: true, runValidators: true }
         ).lean();
 
         const resData = await resMsg.onMessage_Response(0, 20000);

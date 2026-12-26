@@ -1,5 +1,5 @@
-import { mount, createLocalVue } from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { mount, createLocalVue } from '../mount'
+import Coreui from '@/coreui'
 import Artwork from '@/views/Artist/components/modal/ArtworkCreateModal.vue'
 import Order from '@/views/Artist/components/modal/OrderModal.vue'
 import Submission from '@/views/Artist/components/modal/SubmissionCreateModal.vue'
@@ -15,11 +15,11 @@ test.each(['th', 'en'])('submission wizard exposes names on actual input control
   })
   const controls = wrapper.findAll('input:not([type="file"]), textarea')
   expect(controls.length).toBeGreaterThanOrEqual(13)
-  controls.wrappers.forEach(control => expect(control.attributes('aria-label')).toEqual(expect.any(String)))
+  controls.forEach(control => expect(control.attributes('aria-label')).toEqual(expect.any(String)))
   expect(wrapper.find('input[aria-label="ความกว้าง"]').exists()).toBe(true)
   expect(wrapper.find('input[aria-label="Width"]').exists()).toBe(true)
   expect(wrapper.find(`input[aria-label="${locale === 'en' ? 'Price' : 'ราคา'}"]`).exists()).toBe(true)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each([[Order, 'th'], [Order, 'en'], [ArtworkView, 'th'], [ArtworkView, 'en']])('artist modal header has a named close action (%p, %s)', async (component, locale) => {
@@ -30,7 +30,7 @@ test.each([[Order, 'th'], [Order, 'en'], [ArtworkView, 'th'], [ArtworkView, 'en'
   expect(close.attributes('type')).toBe('button')
   await close.trigger('click')
   expect(wrapper.emitted('update:show')).toEqual([[false]])
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each(['th', 'en'])('artist artwork fields and dismiss action have names (%s)', async locale => {
@@ -48,5 +48,5 @@ test.each(['th', 'en'])('artist artwork fields and dismiss action have names (%s
   await close.trigger('click')
   expect(wrapper.emitted('update:show')).toEqual([[false]])
   expect(wrapper.emitted('save')).toBeUndefined()
-  wrapper.destroy()
+  wrapper.unmount()
 })

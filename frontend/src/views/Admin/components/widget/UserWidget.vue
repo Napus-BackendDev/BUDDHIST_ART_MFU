@@ -66,8 +66,7 @@
         <div v-if="customRoleCards.length" class="custom-roles-strip mt-3 d-flex flex-wrap align-items-center">
             <span class="custom-roles-label mr-2">
                 {{ $i18n.locale === 'en' ? 'Additional Roles:' : 'บทบาทเพิ่มเติม:' }}
-            </span>
-            <button
+            </span> <button
                 v-for="card in customRoleCards"
                 :key="card.key"
                 type="button"
@@ -88,8 +87,9 @@ import { getSystemRoleKey, getRoleEnName, getRoleBadgeMeta } from '@/utils/roles
 
 export default {
     name: 'UserWidget',
+    emits: ['update:modelValue', 'update:currentRole'],
     props: {
-        value: {
+        modelValue: {
             type: String,
             default: 'All Status'
         },
@@ -150,7 +150,7 @@ export default {
     },
     methods: {
         updateFilter(status, role) {
-            this.$emit('input', status);
+            this.$emit('update:modelValue', status);
             this.$emit('update:currentRole', role);
         },
         isRoleActive(role) {

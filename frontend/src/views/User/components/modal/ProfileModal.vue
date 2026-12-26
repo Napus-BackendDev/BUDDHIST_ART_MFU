@@ -1,7 +1,7 @@
 <template>
   <CModal
     :title="$i18n.locale === 'en' ? 'Edit Profile' : 'แก้ไขโปรไฟล์'"
-    :show.sync="localShow"
+    v-model:show="localShow"
     :close-on-backdrop="!saving"
     :close-on-esc="!saving"
     size="lg"
@@ -59,6 +59,7 @@
 import { isValidPersonalEmail, isValidTelephone } from '@/utils/profileEmail'
 export default {
   name: 'ProfileModal',
+  emits: ['update:show', 'cancel', 'save'],
   props: {
     saving: { type: Boolean, default: false },
     saveError: { type: Boolean, default: false },
@@ -131,7 +132,7 @@ export default {
     display: block;
 }
 
-.custom-input-premium ::v-deep .form-control {
+.custom-input-premium :deep(.form-control) {
     border-radius: 10px;
     border: 1px solid #e2e8f0;
     padding: 0.75rem 1rem;
@@ -141,7 +142,7 @@ export default {
     height: auto;
 }
 
-.custom-input-premium ::v-deep .form-control:focus {
+.custom-input-premium :deep(.form-control:focus) {
     background-color: #ffffff;
     border-color: #d4af37;
     box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
@@ -174,12 +175,12 @@ export default {
 }
 
 @media (max-width: 767.98px) {
-    ::v-deep .modal-dialog {
+    :deep(.modal-dialog) {
         width: calc(100% - 1rem);
         margin: 0.5rem auto;
     }
 
-    ::v-deep .modal-body {
+    :deep(.modal-body) {
         max-height: calc(100dvh - 160px);
         overflow-y: auto;
         padding: 0.5rem !important;

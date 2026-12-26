@@ -1,4 +1,4 @@
-import {shallowMount} from '@vue/test-utils'
+import {shallowMount} from '../mount'
 import News from '@/views/page/News.vue'
 import HomeNews from '@/views/page/components/SectionNews.vue'
 import Featured from '@/views/page/components/SectionFeaturedHome.vue'
@@ -21,8 +21,8 @@ for(const [name,page] of pages)test.each(['th','en'])('%s failed-read state expo
  try{
   expect(w.find('[role="alert"]').exists()).toBe(true)
   expect(w.find('[role="alert"] button').text()).toBe(locale==='en'?'Try again':'ลองใหม่')
-  expect(w.find('cardnew-stub').exists()).toBe(false);expect(w.find('cardartworks-stub').exists()).toBe(false)
- }finally{w.destroy()}
+  expect(w.find('card-new-stub').exists()).toBe(false);expect(w.find('card-artworks-stub').exists()).toBe(false)
+ }finally{w.unmount()}
 })
 
 test('featured polling failure is caught, concurrent polling ignored, and later success clears its warning',async()=>{

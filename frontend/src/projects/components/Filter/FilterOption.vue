@@ -44,10 +44,11 @@
 
 import {mapGetters} from 'vuex'
 import Multiselect from 'vue-multiselect'
-import 'vue-multiselect/dist/vue-multiselect.min.css'
+import 'vue-multiselect/dist/vue-multiselect.css'
 
 export default {
   name: 'FilterOption',
+  emits: ['option'],
   components: {Multiselect},
   props: {
     caption: {
@@ -94,7 +95,7 @@ export default {
     this.onInit()
 
   },
-  beforeDestroy() {
+  beforeUnmount() {
 
   },
 
@@ -129,11 +130,9 @@ export default {
 
   watch: {
     objsLang(value){
-      console.log(value)
       this.onInit();
     },
     objsCampus(value) {
-      console.log(value)
       var lang = this.$store.getters['setting/lang']
       var items = [];
       value.filter(item => {

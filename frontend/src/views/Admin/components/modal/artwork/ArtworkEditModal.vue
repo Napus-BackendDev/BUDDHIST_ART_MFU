@@ -370,7 +370,7 @@
                         <label class="form-label">{{ $i18n.locale === 'en' ? 'Artwork Images (up to 5)' : 'ภาพผลงานศิลปะ (สูงสุด 5 รูป)' }}</label>
                         <ArtworkMultiImageUploader
                             ref="multiUploader"
-                            v-model="imageItems"
+                            v-model:items="imageItems"
                             :curation-mode="true"
                             input-id="admin-artwork-edit-multi-upload"
                         />
@@ -433,6 +433,7 @@ import { toArtworkImageItems, hasSelectedImages } from '@/utils/artworkImage';
 
 export default {
     name: 'ArtworkEditModal',
+    emits: ['update:show', 'save'],
     components: {
         ArtworkMultiImageUploader
     },
@@ -598,14 +599,14 @@ export default {
             return u ? (this.$i18n.locale === 'en' ? u.en : u.th) : (this.$i18n.locale === 'en' ? 'Unit' : 'หน่วย');
         },
         handleCategorySelect(id) {
-            this.$set(this.form, 'category', id);
+            this.form.category = id;
         },
         handleStorageSelect(id) {
-            this.$set(this.form, 'storage', id);
-            if (!this.isUniversityStorageSelected) this.$set(this.form, 'storageDetail', '');
+            this.form.storage = id;
+            if (!this.isUniversityStorageSelected) this.form.storageDetail = '';
         },
         handleSaleStatusSelect(id) {
-            this.$set(this.form.status, 'sale', id);
+            this.form.status.sale = id;
         },
         async fetchInitialData() {
             try {
@@ -842,7 +843,7 @@ export default {
     z-index: 10;
 }
 
-.custom-input-with-prefix ::v-deep .form-control {
+.custom-input-with-prefix :deep(.form-control) {
     padding-left: 2.2rem !important;
 }
 
@@ -860,8 +861,8 @@ export default {
     letter-spacing: 0.05em;
 }
 
-.custom-input ::v-deep .form-control,
-.custom-textarea ::v-deep .form-control {
+.custom-input :deep(.form-control),
+.custom-textarea :deep(.form-control) {
     border-radius: 12px;
     border: 1px solid #f1f5f9;
     padding: 0.85rem 1.25rem;
@@ -872,13 +873,13 @@ export default {
     color: #1e293b;
 }
 
-.custom-input ::v-deep .form-control::placeholder,
-.custom-textarea ::v-deep .form-control::placeholder {
+.custom-input :deep(.form-control::placeholder),
+.custom-textarea :deep(.form-control::placeholder) {
     color: #94a3b8;
 }
 
-.custom-input ::v-deep .form-control:focus,
-.custom-textarea ::v-deep .form-control:focus {
+.custom-input :deep(.form-control:focus),
+.custom-textarea :deep(.form-control:focus) {
     border-color: #3b82f633;
     background-color: #ffffff;
     box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.05);
@@ -900,7 +901,7 @@ export default {
     pointer-events: none;
 }
 
-.custom-input-with-prefix ::v-deep .form-control {
+.custom-input-with-prefix :deep(.form-control) {
     padding-left: 2.85rem !important;
     height: 52px !important;
     border-radius: 12px !important;
@@ -910,7 +911,7 @@ export default {
     transition: all 0.2s ease !important;
 }
 
-.custom-input-with-prefix ::v-deep .form-control:focus {
+.custom-input-with-prefix :deep(.form-control:focus) {
     background-color: #ffffff !important;
     border-color: #3b82f633 !important;
     box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.05) !important;
@@ -989,7 +990,7 @@ export default {
     margin-bottom: 0 !important;
 }
 
-.custom-input-searchable ::v-deep .form-control {
+.custom-input-searchable :deep(.form-control) {
     padding-left: 2.85rem !important;
     padding-right: 2.85rem !important;
     width: 100% !important;
@@ -1001,7 +1002,7 @@ export default {
     transition: all 0.2s ease !important;
 }
 
-.custom-input-searchable ::v-deep .form-control:focus {
+.custom-input-searchable :deep(.form-control:focus) {
     background-color: #ffffff !important;
     border-color: #3b82f633 !important;
     box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.05) !important;
@@ -1144,18 +1145,18 @@ export default {
     color: #64748b;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     border-radius: 20px;
     border: none;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     border-bottom: 1px solid #f1f5f9;
     padding: 1.5rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     border-top: 1px solid #f1f5f9;
     padding: 1.5rem 2.5rem;
 }
@@ -1211,19 +1212,19 @@ export default {
 }
 
 /* Learner artwork form layout, kept presentation-only for the Admin modal. */
-::v-deep .modal-dialog {
+:deep(.modal-dialog) {
     width: calc(100% - 2rem);
     max-width: 1100px;
     min-height: calc(100% - 2rem);
     margin: 1rem auto;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     max-height: calc(100vh - 2rem);
     display: flex;
 }
 
-::v-deep .modal-body {
+:deep(.modal-body) {
     flex: 1;
     min-height: 0;
     max-height: none;
@@ -1406,12 +1407,12 @@ export default {
     border-top: 1px solid #e8edf5;
 }
 
-.sale-settings-under-image ::v-deep .row {
+.sale-settings-under-image :deep(.row) {
     display: block;
     margin: 0;
 }
 
-.sale-settings-under-image ::v-deep [class*="col-"] {
+.sale-settings-under-image :deep([class*="col-"]) {
     width: 100%;
     max-width: 100%;
     flex: 0 0 100%;
@@ -1429,12 +1430,12 @@ export default {
     border-top: 1px solid #e8edf5;
 }
 
-.storage-location-row ::v-deep .row {
+.storage-location-row :deep(.row) {
     display: block;
     margin: 0;
 }
 
-.storage-location-row ::v-deep [class*="col-"] {
+.storage-location-row :deep([class*="col-"]) {
     width: 100%;
     max-width: 100%;
     flex: 0 0 100%;
@@ -1446,13 +1447,13 @@ export default {
 }
 
 .storage-location-row .custom-select-btn,
-.storage-location-row .custom-input ::v-deep .form-control {
+.storage-location-row .custom-input :deep(.form-control) {
     background: #ffffff !important;
     border-color: #e8edf5 !important;
 }
 
 .sale-settings-under-image .custom-select-btn,
-.sale-settings-under-image .custom-input-with-prefix ::v-deep .form-control {
+.sale-settings-under-image .custom-input-with-prefix :deep(.form-control) {
     background: #ffffff !important;
     border-color: #e8edf5 !important;
 }
@@ -1468,7 +1469,7 @@ export default {
     line-height: 1.5;
 }
 
-.image-tip ::v-deep svg,
+.image-tip :deep(svg),
 .image-tip > svg {
     flex: 0 0 auto;
     margin-top: 0.1rem;
@@ -1504,13 +1505,13 @@ export default {
 }
 
 @media (max-width: 767px) {
-    ::v-deep .modal-dialog {
+    :deep(.modal-dialog) {
         width: calc(100% - 1rem);
         min-height: calc(100% - 1rem);
         margin: 0.5rem auto;
     }
 
-    ::v-deep .modal-body {
+    :deep(.modal-body) {
         padding: 0.75rem 1rem;
     }
 

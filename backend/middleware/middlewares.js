@@ -1,48 +1,60 @@
+const logError = require('../helpers/logError');
 const express = require('express');
-const bodyParser = require("body-parser");
 const nocache = require("nocache");
 const nosniff = require("dont-sniff-mimetype");
 const xssFilter = require("x-xss-protection");
 const ienoopen = require("ienoopen");
 const compression = require("compression");
 const morgan = require("morgan");
-const sass = require("sass-middleware");
-const expressValidator = require('express-validator');
 const path = require("path");
-const cors = require('cors');
 
-const { corsOptions, ipCheckMiddleware } = require('../config/corsAndIP');
+const { ipCheckMiddleware, requireOwnSite } = require('../config/corsAndIP');
 const { createApiLimiter } = require('../config/rateLimit');
 
-// Import logger
-const loggerMiddleware = require('../config/logger');
+const { auditDenied, withoutLinks } = require('../helpers/auditLog');
 
 module.exports = function (app) {
 
     app.use(express.json({ limit: '10mb' }));
     app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
+    // Nothing the API sends may run as a page or be framed by another site (OWASP audit H-09).
+    app.use((req, res, next) => {
+        res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        next();
+    });
+
+    app.use('/api/v1', auditDenied);
+    app.use('/api', requireOwnSite);
     app.use(compression());
-    const protectionEnabled = process.env.DISABLE_IP_BLOCKING === 'false' ||
+    // DISABLE_IP_BLOCKING turns off only the address allowlist. The rate limiter is always on (OWASP audit F-17).
+    const allowlistEnabled = process.env.DISABLE_IP_BLOCKING === 'false' ||
         (process.env.NODE_ENV === 'production' && process.env.DISABLE_IP_BLOCKING !== 'true');
-    if (protectionEnabled) {
-        app.use('/api/v1', ipCheckMiddleware, createApiLimiter());
-    }
+    if (allowlistEnabled) app.use('/api/v1', ipCheckMiddleware);
+    app.use('/api/v1', createApiLimiter());
+    // A signed link works for whoever holds it, so it must not be written to the log.
+    // Query strings can hold names or email addresses. They are left out of both address fields.
+    // Misspelled links are logged too, because they answer 404, but without their signature.
+    const withoutQuery = value => withoutLinks(String(value || '').split('?')[0]) || undefined;
+    morgan.token('url', req => withoutQuery(req.originalUrl || req.url));
+    morgan.token('referrer', req => withoutQuery(req.headers.referer || req.headers.referrer));
+    const isMedia = req => /^(?:https?:\/\/[^/]*)?\/+api\/+v1\/+media\//i.test(req.originalUrl);
     if (process.env.NODE_ENV === 'production') {
-        app.use(morgan('combined')); // ใช้ log format ที่เหมาะสม
+        app.use(morgan('combined', { skip: isMedia })); // ใช้ log format ที่เหมาะสม
     } else {
-        app.use(morgan('dev')); // ใช้ log format สำหรับ development
+        app.use(morgan('dev', { skip: isMedia })); // ใช้ log format สำหรับ development
     }
 
-    app.use(expressValidator());
     app.disable("x-powered-by");
     app.use(ienoopen());
     app.use(nocache());
     app.use(nosniff());
     app.use(xssFilter());
 
-    // Order PDFs contain private buyer details. Serve them only through the
-    // authenticated, owner-checked order endpoints, never the static aliases.
+    // Everything under /account (slips, order PDFs, artwork, profile pictures) and the official signature
+    // is private. It leaves only through the order endpoints and the signed links of /api/v1/media.
     app.use((req, res, next) => {
         let pathname;
         try {
@@ -50,13 +62,14 @@ module.exports = function (app) {
         } catch (error) {
             return res.sendStatus(400);
         }
-        if (/^\/(?:uploads\/)?account\/User\/[^/]+\/(?:Invoice|Certificate)(?:\/|$)/i.test(pathname)) {
+        if (/^\/(?:uploads\/+)*(?:account|system[. ]*\/+signature)[. ]*(?:\/|$)/i.test(pathname)) {
             return res.sendStatus(404);
         }
         return next();
     });
 
     const staticOptions = {
+        dotfiles: 'deny',
         setHeaders: (res, filePath) => {
             if (/\.jfif$/i.test(filePath)) {
                 res.setHeader('Content-Type', 'image/jpeg');
@@ -64,19 +77,19 @@ module.exports = function (app) {
         }
     };
 
-    app.use(sass({ src: "./sass", dest: "./public/css", debug: true, outputStyle: "compressed" }));
     app.use(express.static(path.join(__dirname, "../public"), staticOptions));
-    app.use(express.static(path.join(__dirname, "../node_modules/bootstrap/dist")));
 
     // Serve uploads folder by aliasing it to the root public folder
     app.use('/uploads', express.static(path.join(__dirname, "../public"), staticOptions));
 
-    // การใช้งาน logger ใน Express
-    // app.use(loggerMiddleware);
-
     // Handle errors
     app.use((err, req, res, next) => {
-        console.error(err);
-        res.status(500).send({ message: "Internal Server Error" });
+        if (err.type === 'origin.blocked') return res.status(403).send({ message: "This address may not use the API." });
+        logError('[Request]', err);
+        // Unreadable or oversized bodies are the caller's mistake and keep their own status.
+        if (err.type && err.status >= 400 && err.status < 500) {
+            return res.status(err.status).send({ message: "The request could not be read." });
+        }
+        return res.status(500).send({ message: "Internal Server Error" });
     });
 };

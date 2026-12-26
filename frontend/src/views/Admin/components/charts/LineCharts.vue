@@ -25,7 +25,7 @@
 </template>
 
 <script>
-import { CChartLine } from '@coreui/vue-chartjs'
+import { CChartLine } from '@/coreui/charts'
 import { mapState } from 'vuex'
 
 export default {

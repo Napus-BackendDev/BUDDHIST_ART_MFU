@@ -1,4 +1,5 @@
-import { shallowMount } from '@vue/test-utils'
+import { h } from 'vue'
+import { shallowMount } from '../mount'
 import {
   MAX_NEWS_IMAGES,
   NEWS_GALLERY_PAGE_SIZE,
@@ -8,7 +9,7 @@ import {
 } from '@/utils/newsImages'
 
 jest.doMock('@/service/api', () => ({ __esModule: true, default: {} }))
-jest.doMock('vue-quill-editor', () => ({ quillEditor: { render: h => h('div') } }))
+jest.doMock('@/components/RichTextEditor.vue', () => ({ __esModule: true, default: { render: () => h('div') } }))
 jest.doMock('quill/dist/quill.snow.css', () => ({}))
 
 const NewsCreateModal = require('@/views/Admin/components/modal/news/NewsCreateModal.vue').default
@@ -81,7 +82,7 @@ test('NewsCreateModal and NewsEditModal clamp uploads at 12 and warn on overflow
     createW.vm.handleMultipleFileUpload({ target: { files: fourteenFiles, value: 'x' } })
     expect(createW.vm.form.images).toHaveLength(12)
     expect(createW.vm.imageLimitWarning).toContain('12')
-    createW.destroy()
+    createW.unmount()
 
     const editW = shallowMount(NewsEditModal, {
       propsData: { show: true, news: { _id: 'n1', title: [], description: [], images: ['e1.jpg', 'e2.jpg', 'e3.jpg'] } },
@@ -92,7 +93,7 @@ test('NewsCreateModal and NewsEditModal clamp uploads at 12 and warn on overflow
     expect(editW.vm.form.images).toHaveLength(9)
     expect(editW.vm.totalImagesCount).toBe(12)
     expect(editW.vm.imageLimitWarning).toContain('12')
-    editW.destroy()
+    editW.unmount()
   } finally {
     global.FileReader = origFileReader
   }

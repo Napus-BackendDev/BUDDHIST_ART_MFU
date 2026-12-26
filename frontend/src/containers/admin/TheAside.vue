@@ -7,10 +7,10 @@
     overlaid
     size="lg"
   >
-    <CSidebarClose @click.native="$store.commit('toggle', 'asideShow')"/>
+    <CSidebarClose @click="$store.commit('toggle', 'asideShow')"/>
     <CTabs tabs class="nav-underline nav-underline-primary">
       <CTab active>
-        <template slot="title">
+        <template #title>
           <CIcon name="cil-list"/>
         </template>
         <CListGroup class="list-group-accent">
@@ -27,7 +27,7 @@
             <div class="c-avatar float-right">
               <img 
                 class="c-avatar-img" 
-                src="img/avatars/7.jpg" 
+                src="/img/avatars/7.jpg" 
                 alt="admin@bootstrapmaster.com"
               >
             </div>
@@ -45,7 +45,7 @@
             <div class="c-avatar float-right">
               <img 
                 class="c-avatar-img" 
-                src="img/avatars/4.jpg" 
+                src="/img/avatars/4.jpg" 
                 alt="admin@bootstrapmaster.com"
               >
             </div>
@@ -81,35 +81,35 @@
               <div class="c-avatar c-avatar-xs">
                 <img 
                   class="c-avatar-img" 
-                  src="img/avatars/2.jpg" 
+                  src="/img/avatars/2.jpg" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
               <div class="c-avatar c-avatar-xs">
                 <img 
                   class="c-avatar-img" 
-                  src="img/avatars/3.jpg" 
+                  src="/img/avatars/3.jpg" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
               <div class="c-avatar c-avatar-xs">
                 <img 
                   class="c-avatar-img" 
-                  src="img/avatars/4.jpg" 
+                  src="/img/avatars/4.jpg" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
               <div class="c-avatar c-avatar-xs">
                 <img 
                   class="c-avatar-img" 
-                  src="img/avatars/5.jpg" 
+                  src="/img/avatars/5.jpg" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
               <div class="c-avatar c-avatar-xs">
                 <img 
                   class="c-avatar-img" 
-                  src="img/avatars/6.jpg" 
+                  src="/img/avatars/6.jpg" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
@@ -141,49 +141,49 @@
             <div class="c-avatars-stack mt-2">
               <div class="c-avatar c-avatar-xs">
                 <img 
-                  src="img/avatars/2.jpg" 
+                  src="/img/avatars/2.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
               <div class="c-avatar c-avatar-xs">
                 <img 
-                  src="img/avatars/3.jpg" 
+                  src="/img/avatars/3.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
               <div class="c-avatar c-avatar-xs">
                 <img 
-                  src="img/avatars/4.jpg" 
+                  src="/img/avatars/4.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
               <div class="c-avatar c-avatar-xs">
                 <img 
-                  src="img/avatars/5.jpg" 
+                  src="/img/avatars/5.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
               <div class="c-avatar c-avatar-xs">
                 <img 
-                  src="img/avatars/6.jpg" 
+                  src="/img/avatars/6.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
               <div class="c-avatar c-avatar-xs">
                 <img 
-                  src="img/avatars/7.jpg" 
+                  src="/img/avatars/7.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
               </div>
               <div class="c-avatar c-avatar-xs">
                 <img 
-                  src="img/avatars/8.jpg" 
+                  src="/img/avatars/8.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
@@ -193,7 +193,7 @@
         </CListGroup>
       </CTab>
       <CTab>
-        <template slot="title">
+        <template #title>
           <CIcon name="cil-speech"/>
         </template>
         <div class="p-3">
@@ -201,7 +201,7 @@
             <div class="py-3 pb-5 mr-3 float-left">
               <div class="c-avatar">
                 <img 
-                  src="img/avatars/7.jpg" 
+                  src="/img/avatars/7.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
@@ -222,7 +222,7 @@
             <div class="py-3 pb-5 mr-3 float-left">
               <div class="c-avatar">
                 <img 
-                  src="img/avatars/7.jpg" 
+                  src="/img/avatars/7.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
@@ -243,7 +243,7 @@
             <div class="py-3 pb-5 mr-3 float-left">
               <div class="c-avatar">
                 <img 
-                  src="img/avatars/7.jpg" 
+                  src="/img/avatars/7.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
@@ -264,7 +264,7 @@
             <div class="py-3 pb-5 mr-3 float-left">
               <div class="c-avatar">
                 <img 
-                  src="img/avatars/7.jpg" 
+                  src="/img/avatars/7.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
@@ -285,7 +285,7 @@
             <div class="py-3 pb-5 mr-3 float-left">
               <div class="c-avatar">
                 <img 
-                  src="img/avatars/7.jpg" 
+                  src="/img/avatars/7.jpg" 
                   class="c-avatar-img" 
                   alt="admin@bootstrapmaster.com"
                 >
@@ -304,7 +304,7 @@
         </div>
       </CTab>
       <CTab>
-        <template slot="title">
+        <template #title>
           <CIcon name="cil-settings"/>
         </template>
         <div class="p-3">

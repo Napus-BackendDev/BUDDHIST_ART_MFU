@@ -68,7 +68,7 @@ describe('Frontend RBAC permissions helper', () => {
 
     window.localStorage.setItem('objs', JSON.stringify({
       role: 'Reviewer',
-      xAccessToken: 'tok-123',
+      sessionId: 'tok-123',
       permissions: buildDefaultPermissions('none'),
     }))
     saveSessionPermissions('Reviewer', { ...buildDefaultPermissions('none'), orders: 'view' })

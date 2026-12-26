@@ -1,9 +1,4 @@
-const escapeHtml = (value) => String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+const escapeHtml = require('../../../helpers/escapeHtml');
 
 const formatBaht = (value) => `฿${Number(value || 0).toLocaleString()}`;
 
@@ -104,7 +99,7 @@ module.exports = function confirmationOrderMailTemplate({ buyerName, orderId, ar
                 <p>${paymentReceived ? 'เราได้รับหลักฐานการชำระเงินของท่านเรียบร้อยแล้ว' : 'เราได้รับคำสั่งซื้อ/จองผลงานของท่านเรียบร้อยแล้ว'}</p>
             </div>
             <div class="content">
-                <p>เรียน คุณ <strong>${buyerName}</strong>,</p>
+                <p>เรียน คุณ <strong>${escapeHtml(buyerName)}</strong>,</p>
                 <p>การจองผลงานสร้างสรรค์ของท่านเสร็จสมบูรณ์แล้ว ขณะนี้ระบบกำลังบันทึกรายการสำหรับผลงานดังต่อไปนี้:</p>
                 <p style="margin: 0; font-size: 13px; color: #777777;">รหัสใบสั่งซื้อ: ${escapeHtml(orderId)}</p>
 
@@ -124,7 +119,7 @@ module.exports = function confirmationOrderMailTemplate({ buyerName, orderId, ar
                 </table>
 
                 <div style="text-align: center; margin: 30px 0;">
-                    <span class="status-badge">${paymentReceived ? 'ได้รับหลักฐานการชำระเงิน' : 'ยืนยันคำสั่งจองสำเร็จ'} - ${orderDate}</span>
+                    <span class="status-badge">${paymentReceived ? 'ได้รับหลักฐานการชำระเงิน' : 'ยืนยันคำสั่งจองสำเร็จ'} - ${escapeHtml(orderDate)}</span>
                 </div>
 
                 <p>${paymentReceived ? 'เจ้าหน้าที่จะตรวจสอบหลักฐานการชำระเงินและแจ้งผลทางอีเมล ใบยืนยันการจองและหลักฐานการชำระเงินแนบมากับอีเมลฉบับนี้' : 'กรุณาดำเนินการชำระเงินและอัปโหลดหลักฐานการโอนเงินภายใน 24 ชั่วโมง เพื่อป้องกันรายการจองหมดอายุ'} หากท่านมีข้อสงสัยหรือต้องการความช่วยเหลือเพิ่มเติม สามารถติดต่อทีมงานได้โดยตรงด้วยการตอบกลับอีเมลฉบับนี้</p>

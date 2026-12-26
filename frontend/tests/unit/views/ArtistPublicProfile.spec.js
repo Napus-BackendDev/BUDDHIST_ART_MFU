@@ -1,5 +1,5 @@
-import { createLocalVue, mount } from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, mount } from '../mount'
+import Coreui from '@/coreui'
 import Header from '@/views/Artist/components/ArtistProfileHeader.vue'
 import Profile from '@/views/Artist/Profile.vue'
 
@@ -41,5 +41,5 @@ test.each([true, false])('public=%s keeps owner actions and private phone separa
   expect(wrapper.text().includes('QA-PRIVATE-PHONE')).toBe(!isPublic)
   expect(wrapper.text().includes('Edit Profile')).toBe(!isPublic)
   expect(wrapper.text().includes('Express your unique artistic vision')).toBe(!isPublic)
-  wrapper.destroy()
+  wrapper.unmount()
 })

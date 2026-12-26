@@ -9,10 +9,10 @@
         <SubmissionWidget v-model="filters.quickRange" />
         <SubmissionFilter v-model="filters" />
         <SubmissionTable ref="submissionTable" :filters="filters" :read-only="!canEdit" @view="handleView" @edit="handleEdit" @delete="handleDelete" />
-        <SubmissionCreateModal :show.sync="showCreateModal" :saving="saving" :error="saveError" @save="handleSave" />
-        <SubmissionCreateChoiceModal :show.sync="showChoiceModal" :error="importError" :import-summary="importSummary" :importing="importing || importReading" @manual="handleChoiceManual" @import="handleChoiceImport" @confirm-import="confirmSubmissionImport" @artwork-import="openArtworkImport()" @download-template="downloadTemplate" @download-artwork-template="$refs.artworkImport.downloadTemplate()" />
-        <ArtworkImportModal ref="artworkImport" :show.sync="showArtworkImportModal" :submissions="submissions" :initial-file="artworkImportFile" @imported="handleArtworkImported" />
-        <SubmissionEditModal :show.sync="showEditModal" :submissionData="selectedSubmission" :saving="saving" :error="saveError" @update="handleUpdate" />
+        <SubmissionCreateModal v-model:show="showCreateModal" :saving="saving" :error="saveError" @save="handleSave" />
+        <SubmissionCreateChoiceModal v-model:show="showChoiceModal" :error="importError" :import-summary="importSummary" :importing="importing || importReading" @manual="handleChoiceManual" @import="handleChoiceImport" @confirm-import="confirmSubmissionImport" @artwork-import="openArtworkImport()" @download-template="downloadTemplate" @download-artwork-template="$refs.artworkImport.downloadTemplate()" />
+        <ArtworkImportModal ref="artworkImport" v-model:show="showArtworkImportModal" :submissions="submissions" :initial-file="artworkImportFile" @imported="handleArtworkImported" />
+        <SubmissionEditModal v-model:show="showEditModal" :submissionData="selectedSubmission" :saving="saving" :error="saveError" @update="handleUpdate" />
     </div>
 </template>
 
@@ -26,6 +26,7 @@ import SubmissionCreateChoiceModal from './components/modal/submission/Submissio
 import SubmissionEditModal from './components/modal/submission/SubmissionEditModal.vue'
 import ArtworkImportModal from './components/modal/submission/ArtworkImportModal.vue'
 import * as XLSX from 'xlsx';
+import { excelBytes, excelFileError, importedRow, safeSheet } from '@/utils/excelFile'
 import { hasTabPermission } from '@/utils/permissions';
 
 export default {
@@ -169,15 +170,17 @@ export default {
                     : 'กำลังโหลดข้อมูลอ้างอิง กรุณารอสักครู่แล้วลองใหม่อีกครั้ง';
                 return;
             }
+            this.importError = excelFileError(file, this.$i18n.locale);
+            if (this.importError) return;
             this.importReading = true;
             const reader = new FileReader();
             reader.onload = async (e) => {
                 try {
-                    const data = new Uint8Array(e.target.result);
+                    const data = excelBytes(e.target.result, this.$i18n.locale);
                     const workbook = XLSX.read(data, { type: 'array', cellDates: true });
                     const firstSheetName = workbook.SheetNames[0];
                     const worksheet = workbook.Sheets[firstSheetName];
-                    const results = XLSX.utils.sheet_to_json(worksheet);
+                    const results = XLSX.utils.sheet_to_json(worksheet).map(importedRow);
 
                     if (results.length && Object.keys(results[0]).some(key => key.trim() === 'รหัสประจำตัว')) {
                         this.openArtworkImport(file);
@@ -384,7 +387,7 @@ export default {
             const data = [[
                 "SubmissionTitleThai", "SubmissionTitleEng", "CourseLevel", "AcademicYear", "SubmissionStartDate", "SubmissionEndDate", "AssignmentTitleThai", "AssignmentTitleEng", "AssignmentStartDate", "AssignmentEndDate", "ArtistStudentID", "ArtworkTitleThai", "ArtworkTitleEng", "ArtworkDescriptionThai", "ArtworkDescriptionEng", "Technique", "Size", "Price", "Category", "EmbeddedImage"
             ]];
-            const worksheet = XLSX.utils.aoa_to_sheet(data);
+            const worksheet = safeSheet(XLSX.utils.aoa_to_sheet(data));
             const workbook = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(workbook, worksheet, "Submission_Template");
 
@@ -529,12 +532,12 @@ export default {
     width: 100%;
 }
 
-::v-deep .custom-search-cinput .form-group {
+:deep(.custom-search-cinput .form-group) {
     margin-bottom: 0 !important;
     width: 100%;
 }
 
-::v-deep .custom-search-cinput .form-control {
+:deep(.custom-search-cinput .form-control) {
     border: none;
     outline: none;
     background: transparent;
@@ -545,7 +548,7 @@ export default {
     padding: 0;
 }
 
-::v-deep .custom-search-cinput .form-control::placeholder {
+:deep(.custom-search-cinput .form-control::placeholder) {
     color: #a0aec0;
 }
 

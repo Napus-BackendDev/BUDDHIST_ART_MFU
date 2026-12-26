@@ -1,14 +1,13 @@
-import CoreuiVue from '@coreui/vue'
+import CoreuiVue from '@/coreui'
 import TheHeader from '@/containers/TheHeader'
-import Vuex from 'vuex'
-import { shallowMount, createLocalVue } from '@vue/test-utils';
+import { createStore } from 'vuex'
+import { shallowMount, createLocalVue } from '../mount';
 
 const localVue = createLocalVue()
 localVue.use(CoreuiVue)
 
-localVue.use(Vuex)
 
-const store = new Vuex.Store({
+const store = createStore({
   state: {
     sidebarShow: 'responsive',
     sidebarMinimize: false,

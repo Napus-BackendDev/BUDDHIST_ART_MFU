@@ -143,21 +143,21 @@
                         </CDataTable>
                     </div>
 
-                    <TablePaginationFooter :total="filteredItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="submissions" noun-th="รายการ" />
+                    <TablePaginationFooter :total="filteredItems.length" v-model:active-page="activePage" v-model:items-per-page="itemsPerPage" noun-en="submissions" noun-th="รายการ" />
                 </CCard>
             </div>
         </div>
 
         <!-- Submission Review Modal (Placed outside for reliability) -->
         <SubmissionReviewModal 
-            :show.sync="modalShow" 
+            v-model:show="modalShow" 
             :artwork="selectedItem"
             :isUpdating="isUpdating"
             :readOnly="readOnly"
             @update-status="handleAction"
             @save-review="handleSaveReview"
         />
-        <CModal class="admin-modal" :show.sync="locationModalShow" :title="$i18n.locale === 'en' ? 'Exact artwork location' : 'ระบุตำแหน่งจัดเก็บงานศิลปะ'" centered>
+        <CModal class="admin-modal" v-model:show="locationModalShow" :title="$i18n.locale === 'en' ? 'Exact artwork location' : 'ระบุตำแหน่งจัดเก็บงานศิลปะ'" centered>
             <div class="form-group location-select-group">
                 <label>{{ $i18n.locale === 'en' ? 'Building, room, shelf or cabinet' : 'อาคาร ห้อง ชั้นวาง หรือตู้จัดเก็บ' }}</label>
                 <Multiselect
@@ -191,10 +191,11 @@ import { statusBadgeMixin } from '@/mixins/statusBadgeMixin'
 import SubmissionReviewModal from '../modal/submission/SubmissionReviewModal.vue'
 import TablePaginationFooter from './TablePaginationFooter.vue'
 import Multiselect from 'vue-multiselect'
-import 'vue-multiselect/dist/vue-multiselect.min.css'
+import 'vue-multiselect/dist/vue-multiselect.css'
 
 export default {
     name: 'AssignmentTable',
+    emits: ['delete', 'update-location', 'save-review', 'update-status'],
     mixins: [statusBadgeMixin],
     components: {
         SubmissionReviewModal,
@@ -427,12 +428,12 @@ export default {
 .storage-edit-btn { flex:0 0 30px; width:30px; height:30px; border:1px solid #dfd6d1; border-radius:8px; color:#8f2419; background:#fff; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s ease; }
 .storage-edit-btn:hover { background:#f9efec; border-color:#8f2419; box-shadow:0 4px 10px rgba(143,36,25,0.12); }
 .location-select-group { margin-bottom: 0; }
-.location-select-group ::v-deep .multiselect__tags { min-height: 44px; padding: 11px 40px 8px 14px; border: 1px solid #d8dee8; border-radius: 8px; }
-.location-select-group ::v-deep .multiselect__input,
-.location-select-group ::v-deep .multiselect__single { margin-bottom: 0; font-size: 14px; }
-.location-select-group ::v-deep .multiselect__option--highlight,
-.location-select-group ::v-deep .multiselect__option--highlight::after { background: #8f2419; }
-.location-select-group ::v-deep .multiselect__tag { background: #8f2419; }
+.location-select-group :deep(.multiselect__tags) { min-height: 44px; padding: 11px 40px 8px 14px; border: 1px solid #d8dee8; border-radius: 8px; }
+.location-select-group :deep(.multiselect__input),
+.location-select-group :deep(.multiselect__single) { margin-bottom: 0; font-size: 14px; }
+.location-select-group :deep(.multiselect__option--highlight),
+.location-select-group :deep(.multiselect__option--highlight::after) { background: #8f2419; }
+.location-select-group :deep(.multiselect__tag) { background: #8f2419; }
 
 .detail-image {
     max-height: 250px;
@@ -739,11 +740,11 @@ export default {
     line-height: 1.2;
 }
 
-::v-deep .table td {
+:deep(.table td) {
     vertical-align: middle;
 }
 
-::v-deep tr:hover td {
+:deep(tr:hover td) {
     background-color: #f8f9fa;
     cursor: pointer;
 }

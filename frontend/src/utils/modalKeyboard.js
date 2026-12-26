@@ -1,3 +1,5 @@
+import { CModal } from '@/coreui'
+
 // CoreUI 3.2.11 compares numeric keyCode with the string '27'.
 // Extend the registered component so every application modal shares the fix.
 export function trapFocusTab(event, dialog) {
@@ -19,11 +21,11 @@ export function trapFocusTab(event, dialog) {
   }
 }
 
-export default function installModalKeyboard(Vue) {
-  const BaseModal = Vue.component('CModal')
+export default function installModalKeyboard(app) {
   const opened = []
-  Vue.component('CModal', {
-    extends: BaseModal,
+  app.component('CModal', {
+    name: 'CModal',
+    extends: CModal,
     mounted() {
       if (this.visible) this.captureModalFocus()
     },
@@ -33,7 +35,7 @@ export default function installModalKeyboard(Vue) {
         else this.restoreModalFocus()
       }
     },
-    beforeDestroy() {
+    beforeUnmount() {
       window.removeEventListener('keydown', this.hideEsc)
       this.restoreModalFocus()
     },
@@ -53,7 +55,7 @@ export default function installModalKeyboard(Vue) {
           dialog.setAttribute('aria-modal', 'true')
           const title = dialog.querySelector('.modal-title')
           if (title && title.textContent.trim()) {
-            if (!title.id) title.id = `app-modal-title-${this._uid}`
+            if (!title.id) title.id = `app-modal-title-${this.$.uid}`
             dialog.setAttribute('aria-labelledby', title.id)
           }
           dialog.focus()

@@ -143,9 +143,12 @@
 
 <script>
 import { orderDocumentUrl } from '@/utils/orderDocuments'
-import { CChartBar } from '@coreui/vue-chartjs';
+import { CChartBar } from '@/coreui/charts';
 import * as XLSX from 'xlsx';
+import { appPage, plainText, safeSheet } from '@/utils/excelFile'
+import { safeExternalUrl } from '@/utils/externalUrl'
 import moment from 'moment';
+import Service from '@/service/api';
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 
 export default {
@@ -160,7 +163,7 @@ export default {
       artworks: [],
       orders: [],
       users: [],
-      fallbackImage: 'https://via.placeholder.com/64/f5f1ed/7a3028?text=Art'
+      fallbackImage: '/img/artwork-placeholder.svg'
     };
   },
   computed: {
@@ -446,17 +449,10 @@ export default {
       return '';
     },
     async refreshCertificates(orders) {
-      const token = this.$store && this.$store.state ? this.$store.state.xAccessToken : '';
       const approvedOrders = orders.filter(order => this.isApprovedOrder(order) && order._id);
       await Promise.all(approvedOrders.map(async order => {
         try {
-          const response = await fetch(`${this.apiBaseUrl()}/api/v1/order/certificate/${order._id}`, {
-            headers: token ? {
-              'X-Access-Token': token,
-              Authorization: `Bearer ${token}`
-            } : {}
-          });
-          if (!response.ok) throw new Error(`Certificate refresh returned HTTP ${response.status}`);
+          await Service.order('certificate', order._id);
         } catch (error) {
           console.warn(`Certificate refresh failed for order ${order._id}:`, error);
         }
@@ -468,7 +464,8 @@ export default {
       return {
         f: `IMAGE("${url}","${alt}",0)`,
         v: '',
-        l: { Target: image.url, Tooltip: alt }
+        // The picture link expires; the page behind the cell does not.
+        l: { Target: image.page || image.url, Tooltip: String(image.alt || 'Image') }
       };
     },
     fitColumns(worksheet, rows, headers, imageKeys, linkKeys) {
@@ -503,22 +500,22 @@ export default {
         linkKeys.forEach(key => { if (!(key in cleanRow)) cleanRow[key] = ''; });
         return cleanRow;
       }) : [{ Message: this.isEnglish ? 'No data' : 'ไม่มีข้อมูล' }];
-      const worksheet = XLSX.utils.json_to_sheet(dataRows);
+      const worksheet = safeSheet(XLSX.utils.json_to_sheet(dataRows));
       const headers = Object.keys(dataRows[0]);
       const columnIndex = new Map(headers.map((header, index) => [header, index]));
 
       rows.forEach((row, rowIndex) => {
         (row.__images || []).forEach(image => {
           const column = columnIndex.get(image.key);
-          if (!image.url || column === undefined) return;
+          if (!safeExternalUrl(image.url) || column === undefined) return;
           worksheet[XLSX.utils.encode_cell({ r: rowIndex + 1, c: column })] = this.imageFormulaCell(image);
         });
         (row.__links || []).forEach(link => {
           const column = columnIndex.get(link.key);
-          if (!link.url || column === undefined) return;
+          if (!safeExternalUrl(link.url) || column === undefined) return;
           worksheet[XLSX.utils.encode_cell({ r: rowIndex + 1, c: column })] = {
             t: 's',
-            v: link.label || 'Open file',
+            v: plainText(link.label || 'Open file'),
             l: { Target: link.url, Tooltip: link.label || 'Open file' }
           };
         });
@@ -549,6 +546,7 @@ export default {
             __images: artworks.filter(artwork => artwork && artwork.image).map((artwork, index) => ({
               key: `ArtworkImage${index + 1}`,
               url: this.absoluteAssetUrl(artwork.image),
+              page: appPage(`/admin/submissions/${submission._id}/assignment/${assignment._id}`),
               alt: this.translatedName(artwork) || `Artwork ${index + 1}`
             }))
           });
@@ -572,6 +570,7 @@ export default {
         __images: artwork.image ? [{
           key: 'ArtworkImage',
           url: this.absoluteAssetUrl(artwork.image),
+          page: appPage(`/artwork/${artwork._id}`),
           alt: this.translatedName(artwork) || artwork.artworkCode || 'Artwork'
         }] : []
       }));
@@ -587,9 +586,10 @@ export default {
         const images = artworks.filter(artwork => artwork && artwork.image).map((artwork, index) => ({
           key: `ArtworkImage${index + 1}`,
           url: this.absoluteAssetUrl(artwork.image),
+          page: appPage(`/artwork/${artwork._id}`),
           alt: this.translatedName(artwork) || `Artwork ${index + 1}`
         }));
-        if (order.image) images.push({ key: 'PaymentSlipImage', url: this.absoluteAssetUrl(order.image), alt: 'Payment slip' });
+        if (order.image) images.push({ key: 'PaymentSlipImage', url: this.absoluteAssetUrl(order.image), page: orderDocumentUrl(order, 'slip'), alt: 'Payment slip' });
         return {
           OrderNumber: order.orderNumber || this.shortId(order._id),
           Customer: order.contact && order.contact.name || '',
@@ -664,7 +664,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .record-pill, .category-chip, .status-chip { display: inline-flex; padding: .32rem .7rem; white-space: nowrap; border-radius: 999px; font-size: .75rem; font-weight: 700; }
 .record-pill { color: #7a3028; background: #f8ece8; }
 .chart-wrap { position: relative; height: 330px; padding: 1.2rem 1.35rem 1.35rem; }
-.chart-wrap >>> div, .chart-wrap >>> canvas { width: 100% !important; height: 100% !important; }
+.chart-wrap :deep(div), .chart-wrap :deep(canvas) { width: 100% !important; height: 100% !important; }
 .chart-empty { display: grid; place-items: center; height: 330px; color: var(--muted); }
 .cohort-summary dl { margin: 0; padding: .7rem 1.4rem 1.4rem; }
 .cohort-summary dl div { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0; border-bottom: 1px dashed #e8e2de; }
@@ -672,9 +672,9 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .cohort-summary dt { color: #606977; font-weight: 600; }
 .cohort-summary dd { margin: 0; color: var(--wine); font-size: 1.1rem; font-weight: 800; }
 .table-responsive { padding: .25rem 1rem 1rem; }
-.analytics-card >>> table { min-width: 850px; }
-.analytics-card >>> thead th { color: #6d7481; background: #faf9f8; border: 0; font-size: .72rem; letter-spacing: .035em; text-transform: uppercase; }
-.analytics-card >>> tbody td { vertical-align: middle; border-color: #f0ece9; color: #4c5564; }
+.analytics-card :deep(table) { min-width: 850px; }
+.analytics-card :deep(thead th) { color: #6d7481; background: #faf9f8; border: 0; font-size: .72rem; letter-spacing: .035em; text-transform: uppercase; }
+.analytics-card :deep(tbody td) { vertical-align: middle; border-color: #f0ece9; color: #4c5564; }
 .analytics-card td small { display: block; margin-top: .2rem; color: #9299a4; }
 .artwork-thumb { width: 52px; height: 52px; object-fit: cover; border: 1px solid #eee7e2; border-radius: 11px; }
 .category-chip { color: #6b514a; background: #f4efec; }

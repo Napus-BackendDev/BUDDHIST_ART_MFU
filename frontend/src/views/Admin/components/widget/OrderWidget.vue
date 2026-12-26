@@ -1,8 +1,8 @@
 <template>
     <CRow class="mb-4">
         <!-- Total Orders -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'All Status')" style="cursor: pointer;">
-            <CCard :class="['widget-card', { 'active-widget': value === 'All Status' }]">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'All Status')" style="cursor: pointer;">
+            <CCard :class="['widget-card', { 'active-widget': modelValue === 'All Status' }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
                         <div class="widget-title">{{ $i18n.locale === 'en' ? 'Total Orders' : 'คำสั่งซื้อทั้งหมด' }}</div>
@@ -16,8 +16,8 @@
         </CCol>
 
         <!-- Completed Orders -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'Completed')" style="cursor: pointer;">
-            <CCard :class="['widget-card', { 'active-widget': value === 'Completed' }]">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'Completed')" style="cursor: pointer;">
+            <CCard :class="['widget-card', { 'active-widget': modelValue === 'Completed' }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
                         <div class="widget-title">{{ $i18n.locale === 'en' ? 'Approved' : 'อนุมัติ' }}</div>
@@ -31,8 +31,8 @@
         </CCol>
 
         <!-- Pending Orders -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'Pending')" style="cursor: pointer;">
-            <CCard :class="['widget-card', { 'active-widget': value === 'Pending' }]">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'Pending')" style="cursor: pointer;">
+            <CCard :class="['widget-card', { 'active-widget': modelValue === 'Pending' }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
                         <div class="widget-title">{{ $i18n.locale === 'en' ? 'Pending' : 'รอดำเนินการ' }}</div>
@@ -46,8 +46,8 @@
         </CCol>
 
         <!-- Artworks Sold -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'Completed')" style="cursor: pointer;">
-            <CCard :class="['widget-card', { 'active-widget': value === 'Completed' }]">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'Completed')" style="cursor: pointer;">
+            <CCard :class="['widget-card', { 'active-widget': modelValue === 'Completed' }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
                         <div class="widget-title">{{ $i18n.locale === 'en' ? 'Artworks Sold' : 'งานศิลปะที่ขายออกไปแล้ว' }}</div>
@@ -68,9 +68,10 @@ import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 
 export default {
     name: 'OrderWidget',
+    emits: ['update:modelValue'],
     mixins: [statusBadgeMixin],
     props: {
-        value: {
+        modelValue: {
             type: String,
             default: 'All Status'
         },

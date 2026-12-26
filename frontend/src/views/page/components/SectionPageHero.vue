@@ -11,11 +11,9 @@
             <h1 class="hero-title text-uppercase mb-0">
               <span class="hero-title-line">
                 {{ titleLead }}<template v-if="!highlightNewLine"> <span class="text-highlight">{{ titleHighlight }}</span></template>
-              </span>
-              <span v-if="highlightNewLine" class="hero-title-line text-highlight mt-1">
+              </span> <span v-if="highlightNewLine" class="hero-title-line text-highlight mt-1">
                 {{ titleHighlight }}
-              </span>
-              <span v-if="titleSubline" class="hero-title-line hero-title-university">
+              </span> <span v-if="titleSubline" class="hero-title-line hero-title-university">
                 {{ titleSubline }}
               </span>
             </h1>

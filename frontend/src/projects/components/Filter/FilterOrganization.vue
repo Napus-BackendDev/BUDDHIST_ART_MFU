@@ -106,13 +106,14 @@
 
 import {mapGetters} from 'vuex'
 import Multiselect from 'vue-multiselect'
-import 'vue-multiselect/dist/vue-multiselect.min.css'
+import 'vue-multiselect/dist/vue-multiselect.css'
 import moment from "moment";
 
 import optionsMixin from '@/mixins/optionsMixin'
 
 export default {
   name: 'FilterOrganization',
+  emits: ['option'],
   mixins: [optionsMixin], // ✅ ใช้ mixin ที่เราสร้างไว้
   components: {Multiselect},
   props: {
@@ -164,7 +165,7 @@ export default {
     this.onInit()
 
   },
-  beforeDestroy() {
+  beforeUnmount() {
 
   },
 
@@ -191,7 +192,6 @@ export default {
 
     selectStyle(opt) {
       this.select = opt;
-      console.log(opt)
     }
   },
 

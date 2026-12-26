@@ -1,12 +1,17 @@
+const logError = require('../helpers/logError');
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const { promisify } = require("util");
 const mongoose = require("mongoose");
 const mfuDrive = require("../helpers/mfuDrive");
 const { isAdmin, isSelf } = require('./userAccessMiddleware');
+const { reencode } = require('../helpers/safeImage');
+const { restoreBody } = require('../helpers/mediaLinks');
 
 module.exports = function uploadImage(folderType, fieldName = "image", isMultiple = false, maxFiles = 10, authorizeUpload = null) {
-  const storage = multer.diskStorage({
+  // multer's own disk storage chooses the folder and name; the file itself is written below.
+  const naming = multer.diskStorage({
     destination: function (req, file, cb) {
       // Helper function to sanitize text for folders
       const sanitize = (text) => {
@@ -19,7 +24,7 @@ module.exports = function uploadImage(folderType, fieldName = "image", isMultipl
           value = enVal || thVal || text[0]?.value || "";
         }
         // Cap length: Thai is 3 bytes/char and Linux/WebDAV reject path parts over 255 bytes.
-        return Array.from(String(value).trim().replace(/\s+/g, "_").replace(/[/\\?%*:|"<>]/g, "")).slice(0, 60).join("");
+        return Array.from(String(value).trim().replace(/\s+/g, "_").replace(/[/\\?%*:|"<>\0]/g, "").replace(/\.{2,}/g, "").replace(/^\.+|\.+$/g, "")).slice(0, 60).join("");
       };
 
       // Internal async function to resolve path
@@ -45,7 +50,7 @@ module.exports = function uploadImage(folderType, fieldName = "image", isMultipl
               if (doc && doc.artist) {
                 const artistName = sanitize(doc.artist.name);
                 const studentId = doc.artist.studentId || doc.artist._id;
-                const artworkTitle = sanitize(doc.title);
+                const artworkTitle = sanitize(doc.title) || 'Untitled';
                 // Structure: Artist/[ID]_[Name]/Artwork/[Title]/
                 relativePath = `../public/account/Artist/${studentId}_${artistName}/Artwork/${artworkTitle}/`;
                 file.customFilename = artworkTitle;
@@ -60,9 +65,9 @@ module.exports = function uploadImage(folderType, fieldName = "image", isMultipl
                   : doc.artist;
                 const artistName = sanitize(artist?.name || "Artist");
                 const studentId = artist?.studentId || artist?._id || "unknown";
-                const subTitle = sanitize(doc.title);
-                const assignTitle = sanitize(req.body.assignmentTitle || "General");
-                const artworkTitle = sanitize(req.body.artworkTitle || "Submission_Work");
+                const subTitle = sanitize(doc.title) || "Submission";
+                const assignTitle = sanitize(req.body.assignmentTitle) || "General";
+                const artworkTitle = sanitize(req.body.artworkTitle) || "Submission_Work";
 
                 // Structure: Artist/[ID]_[Name]/Submission/[SubTitle]/[AssignTitle]/
                 relativePath = `../public/account/Artist/${studentId}_${artistName}/Submission/${subTitle}/${assignTitle}/`;
@@ -104,7 +109,7 @@ module.exports = function uploadImage(folderType, fieldName = "image", isMultipl
           }
           cb(null, folderPath);
         } catch (err) {
-          console.error(`[UploadMiddleware] Error:`, err);
+          logError(`[UploadMiddleware] Error:`, err);
           cb(null, path.join(__dirname, `../public/system/doc/`));
         }
       };
@@ -135,6 +140,35 @@ module.exports = function uploadImage(folderType, fieldName = "image", isMultipl
       }
     },
   });
+
+  // Files are at most 10 MB, so each one is decoded and written again in memory first.
+  // Only the clean picture is ever written under public/ (OWASP audit F-16).
+  const storage = {
+    _handleFile(req, file, cb) {
+      const chunks = [];
+      file.stream.on('data', chunk => chunks.push(chunk));
+      file.stream.on('error', cb);
+      file.stream.on('end', async () => {
+        if (file.stream.truncated) return cb(null, {}); // multer reports the size limit itself
+        try {
+          const image = await reencode(Buffer.concat(chunks), path.extname(file.originalname));
+          const destination = await promisify(naming.getDestination)(req, file);
+          const filename = await promisify(naming.getFilename)(req, file);
+          const filePath = path.join(destination, filename);
+          await fs.promises.writeFile(filePath, image.buffer);
+          return cb(null, { destination, filename, path: filePath, size: image.buffer.length, mimetype: image.mimetype });
+        } catch (error) {
+          return cb(error);
+        }
+      });
+    },
+    _removeFile(req, file, cb) {
+      const filePath = file.path;
+      delete file.path;
+      if (!filePath) return cb(null);
+      return fs.unlink(filePath, () => cb(null));
+    }
+  };
 
   const validateFile = (req, file, cb) => {
     // Multipart identity must precede the file, as in the existing profile forms.
@@ -181,6 +215,7 @@ module.exports = function uploadImage(folderType, fieldName = "image", isMultipl
       }
       if (err && [400, 403, 404, 409].includes(err.status)) return res.status(err.status).json({ code: String(err.status) + '00', message: err.message });
       if (err) return next(err);
+      restoreBody(req);
       if (!mfuDrive.isEnabled()) return next();
 
       try {
@@ -190,10 +225,7 @@ module.exports = function uploadImage(folderType, fieldName = "image", isMultipl
 
         for (const file of files) {
           const relativePath = mfuDrive.relativePathFromPublicFolder(file.destination, file.filename);
-          const driveMimeType = (/^image\/(jfif|pjpeg)$/i.test(file.mimetype || '') || /^\.jfif$/i.test(path.extname(file.filename || '')))
-            ? 'image/jpeg'
-            : file.mimetype;
-          const uploaded = await mfuDrive.uploadLocalFile(relativePath, file.path, driveMimeType);
+          const uploaded = await mfuDrive.uploadLocalFile(relativePath, file.path, file.mimetype);
           file.mfuDrivePath = uploaded.relativePath;
           file.mfuDriveUrl = uploaded.url;
         }

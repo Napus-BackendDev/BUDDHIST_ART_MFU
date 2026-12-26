@@ -1,22 +1,25 @@
+import { imageFileIssue } from '@/utils/imageFile'
+
 export const MAX_NEWS_IMAGES = 12
 export const NEWS_GALLERY_PAGE_SIZE = 6
 export const NEWS_UPLOAD_BATCH_MAX_BYTES = 12 * 1024 * 1024
 
-const IMAGE_EXTENSION_RE = /\.(jpeg|jpg|jfif|png|gif|webp)$/i
-
+// Some systems report no type for .jfif files. The upload sends those as JPEG (see asUploadableImage).
 export function isNewsImageFile(file) {
     if (!file) return false
-    const type = String(file.type || '')
-    if (/^image\//i.test(type)) return true
-    return IMAGE_EXTENSION_RE.test(String(file.name || ''))
+    return !imageFileIssue(file.type ? file : { name: file.name, size: file.size, type: 'image/jpeg' })
 }
+
+export const asUploadableImage = file => (file.type || typeof File === 'undefined'
+    ? file : new File([file], file.name, { type: 'image/jpeg' }))
 
 export function takeAllowedNewsFiles(fileList, existingCount = 0, draftCount = 0, maxImages = MAX_NEWS_IMAGES) {
     const valid = Array.from(fileList || []).filter(isNewsImageFile)
     const remaining = Math.max(0, maxImages - existingCount - draftCount)
     return {
         accepted: valid.slice(0, remaining),
-        rejectedCount: Math.max(0, valid.length - remaining)
+        rejectedCount: Math.max(0, valid.length - remaining),
+        invalidCount: Array.from(fileList || []).length - valid.length
     }
 }
 

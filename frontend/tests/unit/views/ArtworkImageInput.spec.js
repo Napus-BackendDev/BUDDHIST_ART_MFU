@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { mount } from '../mount'
 import Edit from '@/views/Admin/components/modal/artwork/ArtworkEditModal.vue'
 import Create from '@/views/Admin/components/modal/artwork/ArtworkCreateModal.vue'
 import ArtworkMultiImageUploader from '@/components/ArtworkMultiImageUploader.vue'
@@ -46,8 +46,8 @@ describe('Artwork multi-image upload inputs (Item 1: up to 5 images, max 10 MB, 
     expect(editInput.element.multiple).toBe(true)
     expect(editInput.element.id).not.toBe(createInput.element.id)
 
-    editWrapper.destroy()
-    createWrapper.destroy()
+    editWrapper.unmount()
+    createWrapper.unmount()
   })
 
   test('retains previous valid items when newly selected file fails decoding or validation', async () => {
@@ -66,10 +66,10 @@ describe('Artwork multi-image upload inputs (Item 1: up to 5 images, max 10 MB, 
     expect(wrapper.vm.errorMessage).toContain('Invalid image')
     expect(wrapper.vm.processing).toBe(false)
     expect(wrapper.vm.items).toHaveLength(1)
-    expect(wrapper.emitted('input')).toBeFalsy()
+    expect(wrapper.emitted('update:items')).toBeFalsy()
 
     spy.mockRestore()
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   test('rejects unsupported MIME (> 10MB or SVG) before updating list and caps at 5 images', async () => {
@@ -85,18 +85,18 @@ describe('Artwork multi-image upload inputs (Item 1: up to 5 images, max 10 MB, 
 
     expect(wrapper.vm.errorMessage).toMatch(/PNG, JPG, JPEG, JFIF, or WEBP/i)
     expect(event.target.value).toBe('')
-    expect(wrapper.emitted('input')).toBeFalsy()
+    expect(wrapper.emitted('update:items')).toBeFalsy()
 
     const spy = jest.spyOn(artworkImage, 'readArtworkImage').mockResolvedValue('data:image/jpeg;base64,ok')
     const validFiles = Array.from({ length: 6 }, (_, i) => new File(['img'], `p-${i}.jfif`, { type: 'image/jpeg' }))
     await wrapper.vm.onFilesSelected({ target: { files: validFiles, value: 'ok' } })
 
-    const emitted = wrapper.emitted('input')
+    const emitted = wrapper.emitted('update:items')
     expect(emitted).toBeTruthy()
     expect(emitted[0][0]).toHaveLength(5)
     expect(wrapper.vm.errorMessage).toMatch(/Max 5/i)
 
     spy.mockRestore()
-    wrapper.destroy()
+    wrapper.unmount()
   })
 })

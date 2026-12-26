@@ -34,7 +34,7 @@
                     <p class="news-summary text-muted mb-4">{{ getNewsSummary(news) }}</p>
 
                     <div class="mt-auto">
-                        <router-link class="read-more-btn" :to="{ name: 'NewsDetail', params: { id: news._id } }" :aria-label="($i18n.locale === 'en' ? 'Read article: ' : 'อ่านข่าว: ') + getName($i18n.locale, news.title)" @click.native.stop>
+                        <router-link class="read-more-btn" :to="{ name: 'NewsDetail', params: { id: news._id } }" :aria-label="($i18n.locale === 'en' ? 'Read article: ' : 'อ่านข่าว: ') + getName($i18n.locale, news.title)" @click.stop>
                             <span>{{ isHome ? ($i18n.locale === 'en' ? 'Read More' : 'อ่านต่อ') : ($i18n.locale === 'en' ? 'Read Article' : 'อ่านบทความ') }}</span>
                             <CIcon name="cil-arrow-right" class="ml-2 arrow-icon" />
                         </router-link>

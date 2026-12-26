@@ -1,139 +1,97 @@
-const Order = require('../../Order/controller/order');
-const Artwork = require('../../Artwork/controller/artwork');
-const User = require('../../User/controller/user');
+const logError = require('../../../../helpers/logError');
+const Order = require('../../Order/models/order.model');
+const Artwork = require('../../Artwork/models/artwork.model');
+const Category = require('../../Artwork/models/category.model');
+const User = require('../../User/models/user.model');
+const Status = require('../../Settings/models/status.model');
 const ResMessage = require("../../Settings/service/message");
+
+const PENDING_NAMES = ['Pending', 'รอการตรวจสอบ', 'รออนุมัติ'];
+// Only what the "Pending Approval" card shows; never contact data, remarks or storage details.
+const PENDING_FIELDS = 'title image artist status artworkCode courseLevel submissionArtworkId createdAt updatedAt';
+
+const englishTitle = doc => {
+    const title = doc && doc.title;
+    if (Array.isArray(title)) return title.find(item => item && item.key === 'en')?.value;
+    return typeof title === 'string' ? title : undefined;
+};
+
+// Turn { _id: <reference id>, count } groups into { _id: <English name>, count }.
+const nameGroups = (groups, docs, fallback) => {
+    const names = new Map(docs.map(doc => [String(doc._id), englishTitle(doc)]));
+    const totals = {};
+    groups.forEach(({ _id, count }) => {
+        const name = names.get(String(_id)) || fallback;
+        totals[name] = (totals[name] || 0) + count;
+    });
+    return Object.entries(totals).map(([name, count]) => ({ _id: name, count }));
+};
+
+const countBy = field => Artwork.aggregate([{ $group: { _id: `$${field}`, count: { $sum: 1 } } }]);
+
+const serverTimezone = date => {
+    const minutes = -date.getTimezoneOffset();
+    const pad = value => String(value).padStart(2, '0');
+    return `${minutes < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(minutes) / 60))}:${pad(Math.abs(minutes) % 60)}`;
+};
+
+async function orderAnalytics(now) {
+    const [year, month, day] = [now.getFullYear(), now.getMonth(), now.getDate()];
+    const timezone = serverTimezone(now);
+    const count = (from, to, operator) => Order.aggregate([
+        { $match: { createdAt: { $gte: from, $lt: to } } },
+        { $group: { _id: { [operator]: { date: '$createdAt', timezone } }, count: { $sum: 1 } } }
+    ]);
+    const fill = (length, groups, offset) => {
+        const slots = new Array(length).fill(0);
+        groups.forEach(group => { slots[group._id - offset] = group.count; });
+        return slots;
+    };
+    const [months, days, hours] = await Promise.all([
+        count(new Date(year, 0, 1), new Date(year + 1, 0, 1), '$month'),
+        count(new Date(year, month, 1), new Date(year, month + 1, 1), '$dayOfMonth'),
+        count(new Date(year, month, day), new Date(year, month, day + 1), '$hour')
+    ]);
+    return { year: fill(12, months, 1), month: fill(31, days, 1), day: fill(24, hours, 0) };
+}
 
 exports.onGetStats = async function (request, response) {
     try {
-        const artworks = await Artwork.onQuerys({});
-        const users = await User.onQuerys({});
-        const orders = await Order.onQuerys({});
+        const [artworks, users, orders, statuses, categories, statusGroups, categoryGroups, analytics] = await Promise.all([
+            Artwork.countDocuments({}),
+            User.countDocuments({}),
+            Order.countDocuments({}),
+            Status.find({}).select('code title').lean(),
+            Category.find({}).select('title').lean(),
+            countBy('status.approval'),
+            countBy('category'),
+            orderAnalytics(new Date())
+        ]);
 
-        // 1. Calculate Summary
-        const summary = {
-            artworks: artworks ? artworks.length : 0,
-            users: users ? users.length : 0,
-            orders: orders ? orders.length : 0
-        };
+        const pendingStatusIds = statuses
+            .filter(status => status.code === 'PENDING' || PENDING_NAMES.includes(englishTitle(status)))
+            .map(status => status._id);
+        const pendingArtworks = await Artwork.find({ 'status.approval': { $in: pendingStatusIds } })
+            .select(PENDING_FIELDS)
+            .sort({ createdAt: -1 })
+            .populate([
+                { path: 'artist', select: 'name image' },
+                { path: 'status.approval' },
+                { path: 'status.sale' }
+            ])
+            .lean();
 
-        // 2. Calculate Chart Data for Artwork Status
-        const statusCount = {};
-        if (artworks) {
-            artworks.forEach(art => {
-                let statusName = 'Pending';
-                
-                // Extract status based on typical patterns in this project
-                if (art.status) {
-                    const statusObj = art.status.approval || art.status;
-                    if (statusObj && statusObj.title) {
-                        const title = statusObj.title;
-                        if (Array.isArray(title)) {
-                            const en = title.find(t => t.key === 'en');
-                            if (en) statusName = en.value;
-                        } else if (typeof title === 'string') {
-                            statusName = title;
-                        }
-                    }
-                }
-                
-                statusCount[statusName] = (statusCount[statusName] || 0) + 1;
-            });
-        }
-        const statusCharts = Object.keys(statusCount).map(k => ({ _id: k, count: statusCount[k] }));
-
-        // 3. Calculate Chart Data for Artwork Category
-        const categoryCount = {};
-        if (artworks) {
-            artworks.forEach(art => {
-                let catName = 'Unknown';
-                if (art.category && art.category.title) {
-                    const title = art.category.title;
-                    if (Array.isArray(title)) {
-                        const en = title.find(t => t.key === 'en');
-                        if (en) catName = en.value;
-                    } else if (typeof title === 'string') {
-                        catName = title;
-                    }
-                }
-                categoryCount[catName] = (categoryCount[catName] || 0) + 1;
-            });
-        }
-        const categoryCharts = Object.keys(categoryCount).map(k => ({ _id: k, count: categoryCount[k] }));
-
-        // 4. Calculate Order Analytics
-        const now = new Date();
-        const currentYear = now.getFullYear();
-        const currentMonth = now.getMonth();
-        const currentDate = now.getDate();
-
-        const orderAnalytics = {
-            year: new Array(12).fill(0),
-            month: new Array(31).fill(0),
-            day: new Array(24).fill(0)
-        };
-
-        if (orders) {
-            orders.forEach(order => {
-                const date = order.createdAt ? new Date(order.createdAt) : null;
-                if (!date) return;
-
-                const orderYear = date.getFullYear();
-                const orderMonth = date.getMonth();
-                const orderDate = date.getDate();
-                const orderHour = date.getHours();
-
-                // 4.1 Year (Orders per month in current year)
-                if (orderYear === currentYear) {
-                    orderAnalytics.year[orderMonth] += 1;
-                }
-
-                // 4.2 Month (Orders per day in current month)
-                if (orderYear === currentYear && orderMonth === currentMonth) {
-                    // Day of month is 1-indexed (1-31), array is 0-indexed (0-30)
-                    orderAnalytics.month[orderDate - 1] += 1;
-                }
-
-                // 4.3 Day (Orders per hour today)
-                if (orderYear === currentYear && orderMonth === currentMonth && orderDate === currentDate) {
-                    orderAnalytics.day[orderHour] += 1;
-                }
-            });
-        }
-
-        // 5. Get Pending Artworks (all pending items sorted newest first so tabs can separate 00 vs 06)
-        let pendingArtworks = [];
-        if (artworks) {
-            pendingArtworks = artworks.filter(art => {
-                if (!art.status) return false;
-                const statusObj = art.status.approval || art.status;
-                if (statusObj.code === 'PENDING') return true;
-                if (!statusObj || !statusObj.title) return false;
-                
-                const title = statusObj.title;
-                if (Array.isArray(title)) {
-                    const en = title.find(t => t.key === 'en');
-                    return en && (en.value === 'Pending' || en.value === 'รอการตรวจสอบ' || en.value === 'รออนุมัติ');
-                } else if (typeof title === 'string') {
-                    return title === 'Pending' || title === 'รอการตรวจสอบ' || title === 'รออนุมัติ';
-                }
-                return false;
-            }).sort((a, b) => new Date(b.createdAt || b.updatedAt || 0) - new Date(a.createdAt || a.updatedAt || 0));
-        }
-
-        // Construct final document
-        const doc = {
-            summary,
+        return ResMessage.sendResponse(response, 0, 20000, {
+            summary: { artworks, users, orders },
             charts: {
-                status: statusCharts,
-                category: categoryCharts,
-                orderAnalytics: orderAnalytics
+                status: nameGroups(statusGroups, statuses, 'Pending'),
+                category: nameGroups(categoryGroups, categories, 'Unknown'),
+                orderAnalytics: analytics
             },
             pendingArtworks
-        };
-
-        return ResMessage.sendResponse(response, 0, 20000, doc);
+        });
     } catch (err) {
-        console.error("Dashboard error:", err);
+        logError("Dashboard error:", err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };

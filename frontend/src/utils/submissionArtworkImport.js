@@ -23,10 +23,21 @@ function field(row, names) {
   return ''
 }
 
+const IMAGE_HOSTS = /^(drive\.google\.com|drive\.usercontent\.google\.com|lh\d+\.googleusercontent\.com|mfudrive\.mfu\.ac\.th)$/
+
+/** True for an https address the server accepts as a picture source. */
+export function isImageHost(value) {
+  try {
+    const url = new URL(text(value))
+    return url.protocol === 'https:' && IMAGE_HOSTS.test(url.hostname)
+  } catch (_) { return false }
+}
+
 export function imageLink(value) {
   try {
     const url = new URL(text(value))
-    if (!['https:', 'http:'].includes(url.protocol)) return ''
+    // The server accepts and fetches pictures from these two services only.
+    if (!isImageHost(url.href)) return ''
     if (url.hostname === 'drive.google.com') {
       const id = url.searchParams.get('id') || (url.pathname.match(/\/file\/d\/([^/]+)/) || [])[1]
       return id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w1600` : ''

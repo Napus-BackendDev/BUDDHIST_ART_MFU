@@ -4,7 +4,7 @@
         add-content-classes="test"
         :title="message.title"
         color="danger"
-        :show.sync="message.status"
+        v-model:show="message.status"
         :centered="true"
         :close-on-backdrop="false"
     >
@@ -81,7 +81,7 @@ export default {
   created() {
   },
 
-  beforeDestroy() {
+  beforeUnmount() {
 
   },
 
@@ -121,7 +121,6 @@ export default {
 
       this.$store.commit("dialog/dialog",objs)
 
-      // console.log(12,values)
 
       this.$store.commit("dialog/isCode",values)
     }

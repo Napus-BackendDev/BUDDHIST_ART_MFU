@@ -53,7 +53,7 @@ export default {
     async checkLoginStatus() {
       try {
         const objs = JSON.parse(localStorage.getItem('objs'));
-        if (objs && objs.xAccessToken) {
+        if (objs && objs.sessionId) {
           this.userRole = (objs.role || 'admin').toLowerCase();
           const userId = objs.accounts;
           
@@ -82,9 +82,7 @@ export default {
       }
     },
     logout() {
-      localStorage.removeItem('objs');
-      this.$store.commit('auth/showSignInModal', false);
-      window.location.href = '/';
+      this.$store.dispatch('auth/logout');
     }
   }
 }

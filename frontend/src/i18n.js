@@ -1,17 +1,16 @@
-import Vue from 'vue'
-import VueI18n from 'vue-i18n'
+import { createI18n } from 'vue-i18n'
 
 import en from './store/lang/en'
 import th from './store/lang/th'
 
-Vue.use(VueI18n)
-//
 const messages = {
   en: en,
   th: th
 }
 
-export default new VueI18n({
+export default createI18n({
+  legacy: true,
+  globalInjection: true,
   locale: localStorage.getItem('lang') || 'th',
   fallbackLocale: 'th',
   messages,

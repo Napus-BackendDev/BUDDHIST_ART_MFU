@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount } from '../mount'
 import Queue from '@/views/Admin/components/post_term/PostTermSaleQueue.vue'
 
 test('post-term decisions are native buttons with selection state and labelled fields', async () => {
@@ -18,5 +18,5 @@ test('post-term decisions are native buttons with selection state and labelled f
   expect(wrapper.find('#post-term-contact-method').element.tagName).toBe('SELECT')
   expect(wrapper.find('label[for="post-term-note"]').exists()).toBe(true)
   expect(wrapper.find('#post-term-note').element.tagName).toBe('TEXTAREA')
-  wrapper.destroy()
+  wrapper.unmount()
 })

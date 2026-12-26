@@ -1,6 +1,6 @@
-import Vue from 'vue'
-import {createLocalVue,mount} from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { reactive } from 'vue'
+import {createLocalVue,mount} from '../mount'
+import Coreui from '@/coreui'
 import Profile from '@/views/User/index.vue'
 import Editor from '@/views/User/components/modal/ProfileModal.vue'
 const form=()=>({_id:'qa-customer',nameTh:'QA Buyer',nameEn:'QA Buyer',personalEmail:'qa@example.test',telephone:'',bill:'original QA billing',shipping:'',image:''})
@@ -19,9 +19,9 @@ test('repeated save clicks while a request is pending do not send duplicate prof
  const pending=Profile.methods.handleSave.call(vm,form()),duplicate=Profile.methods.handleSave.call(vm,form()),count=dispatch.mock.calls.length,busy=vm.savingProfile;resolvers.forEach(resolve=>resolve({}));await Promise.all([pending,duplicate]);expect(count).toBe(1);expect(busy).toBe(true);expect(vm.savingProfile).toBe(false)
 })
 test('the profile editor keeps its draft, localizes save failure, and blocks closing/saving while busy',async()=>{
- const localVue=createLocalVue();localVue.use(Coreui);const locale=Vue.observable({locale:'th'})
+ const localVue=createLocalVue();localVue.use(Coreui);const locale=reactive({locale:'th'})
  const w=mount(Editor,{localVue,attachToDocument:true,propsData:{show:true,form:form(),saveError:false},mocks:{$i18n:locale},stubs:{CModal:{template:'<div><slot/><slot name="footer"/></div>'}}})
- try{await w.setProps({saveError:true});await w.vm.$nextTick();expect(document.activeElement).toBe(w.find('[role="alert"]').element);expect(w.find('[role="alert"]').text()).toContain('บันทึกโปรไฟล์ไม่สำเร็จ');await w.find('#buyer-profile-bill').setValue('QA retained draft');locale.locale='en';await w.vm.$nextTick();expect(w.find('[role="alert"]').text()).toContain('Could not save your profile');expect(w.vm.localForm.bill).toBe('QA retained draft');await w.setProps({saving:true});expect(w.findAll('button').wrappers.every(b=>b.attributes('disabled')!==undefined)).toBe(true);w.vm.handleSave();w.vm.handleCancel();w.vm.localShow=false;expect(w.emitted('save')).toBeUndefined();expect(w.emitted('cancel')).toBeUndefined();expect(w.emitted('update:show')).toBeUndefined()}finally{w.destroy()}
+ try{await w.setProps({saveError:true});await w.vm.$nextTick();expect(document.activeElement).toBe(w.find('[role="alert"]').element);expect(w.find('[role="alert"]').text()).toContain('บันทึกโปรไฟล์ไม่สำเร็จ');await w.find('#buyer-profile-bill').setValue('QA retained draft');locale.locale='en';await w.vm.$nextTick();expect(w.find('[role="alert"]').text()).toContain('Could not save your profile');expect(w.vm.localForm.bill).toBe('QA retained draft');await w.setProps({saving:true});expect(w.findAll('button').every(b=>b.attributes('disabled')!==undefined)).toBe(true);w.vm.handleSave();w.vm.handleCancel();w.vm.localShow=false;expect(w.emitted('save')).toBeUndefined();expect(w.emitted('cancel')).toBeUndefined();expect(w.emitted('update:show')).toBeUndefined()}finally{w.unmount()}
 })
 
 test('closing the profile editor through its header or Escape uses the same cancellation cleanup',()=>{

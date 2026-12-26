@@ -1,6 +1,6 @@
-import {shallowMount, createLocalVue} from '@vue/test-utils';
+import {shallowMount, createLocalVue} from '../../mount';
 import VueRouter from 'vue-router'
-import CoreuiVue from '@coreui/vue'
+import CoreuiVue from '@/coreui'
 import Compose from '@/views/apps/email/Compose'
 
 const localVue = createLocalVue()

@@ -1,4 +1,4 @@
-import {shallowMount} from '@vue/test-utils'
+import {shallowMount} from '../../mount'
 import Detail from '@/views/page/ArtworkDetail.vue'
 
 const id='6ad20f9871c478273a1e57b7'
@@ -64,5 +64,5 @@ test.each(['th','en'])('read-error view provides localized Retry without declari
  try{
   expect(w.find('[role="alert"] button').text()).toBe(locale==='en'?'Try again':'ลองใหม่')
   expect(w.find('.not-found-premium').exists()).toBe(false)
- }finally{w.destroy()}
+ }finally{w.unmount()}
 })

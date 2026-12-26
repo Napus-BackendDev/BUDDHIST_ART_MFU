@@ -1,11 +1,12 @@
+import { h } from 'vue'
 import Profile from '@/views/User/index.vue'
 import Orders from '@/views/User/order.vue'
 import Container from '@/containers/page/TheContainer.vue'
 import OrderModal from '@/views/User/components/modal/OrderModal.vue'
 import ArtistProfile from '@/views/Artist/Profile.vue'
 import {statusBadgeMixin} from '@/mixins/statusBadgeMixin'
-import { mount, createLocalVue } from '@vue/test-utils'
-import VueRouter from 'vue-router'
+import { mount, createLocalVue } from '../mount'
+import { createMemoryHistory, createRouter } from 'vue-router'
 
 const context=(code,locale)=>({userId:'buyer',allOrders:[{_id:'123456789012345678901234',user:'buyer',createdAt:new Date().toISOString(),status:{code,title:[{key:'en',value:'Renamed status'}]},artwork:[],image:''}],$i18n:{locale},getName:statusBadgeMixin.methods.getName,calculateTimeLeft:()=>'-'})
 
@@ -45,8 +46,8 @@ test('payment reminder disappears at its deadline without a route change or relo
  const clock = jest.spyOn(Date, 'now').mockImplementation(() => now)
  const order = context('RESERVED', 'en').allOrders[0]
  order.createdAt = new Date(now - 24 * 3600000 + 1000).toISOString()
- const localVue = createLocalVue(); localVue.use(VueRouter)
- const router = new VueRouter({mode:'abstract',routes:[{path:'/contact',component:{render:h=>h('div')}}]}); router.push('/contact')
+ const localVue = createLocalVue(); 
+ const router = createRouter({history: createMemoryHistory(),routes:[{path:'/contact',component:{render:()=>h('div')}}]}); router.push('/contact')
  const wrapper = mount({...Container, methods: {...Container.methods, getName: statusBadgeMixin.methods.getName}}, {
   localVue,router,
   mocks: {$i18n: {locale:'en'}, $store: {state:{darkMode:false}, getters: {'auth/userId':'buyer','order/orders':[order]}, dispatch:jest.fn().mockResolvedValue({})}},
@@ -58,7 +59,7 @@ test('payment reminder disappears at its deadline without a route change or relo
   jest.advanceTimersByTime(2000)
   await wrapper.vm.$nextTick()
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
- } finally {wrapper.destroy(); clock.mockRestore(); jest.useRealTimers()}
+ } finally {wrapper.unmount(); clock.mockRestore(); jest.useRealTimers()}
 })
 
 test('opening order details refreshes its clock immediately and releases the timer on destruction', () => {
@@ -69,7 +70,7 @@ test('opening order details refreshes its clock immediately and releases the tim
  try {
   OrderModal.methods.startTimer.call(vm)
   expect(vm.now).toBe(current)
-  OrderModal.beforeDestroy.call(vm)
+  OrderModal.beforeUnmount.call(vm)
   expect(jest.getTimerCount()).toBe(0)
  } finally {OrderModal.methods.stopTimer.call(vm);clock.mockRestore();jest.useRealTimers()}
 })

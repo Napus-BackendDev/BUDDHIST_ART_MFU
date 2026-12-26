@@ -89,13 +89,14 @@
             </CDataTable>
         </div>
 
-        <TablePaginationFooter :total="filteredItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="submissions" noun-th="รายการส่งงาน" />
+        <TablePaginationFooter :total="filteredItems.length" v-model:active-page="activePage" v-model:items-per-page="itemsPerPage" noun-en="submissions" noun-th="รายการส่งงาน" />
     </CCard>
 </template>
 
 <script>
 import moment from 'moment'
 import * as XLSX from 'xlsx';
+import { safeSheet } from '@/utils/excelFile'
 import { mapGetters } from 'vuex'
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 import TablePaginationFooter from './TablePaginationFooter.vue';
@@ -103,6 +104,7 @@ import { submissionProgress } from '@/utils/submissionReview';
 
 export default {
     name: 'SubmissionTable',
+    emits: ['view', 'edit', 'delete'],
     components: { TablePaginationFooter },
     mixins: [statusBadgeMixin],
     props: {
@@ -264,7 +266,7 @@ export default {
                 }
             });
 
-            const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+            const ws = safeSheet(XLSX.utils.aoa_to_sheet([headers, ...rows]));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Submissions');
             return wb;

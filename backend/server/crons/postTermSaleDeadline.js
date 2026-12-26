@@ -1,3 +1,4 @@
+const logError = require('../../helpers/logError');
 const cron = require('node-cron');
 const { runJob } = require('../Project/Artwork/service/postTermSale');
 
@@ -11,7 +12,7 @@ module.exports = function startPostTermSaleJob() {
                 console.log(`[PostTermSale Cron] transitioned=${result.transitioned} reminded=${result.reminded}`);
             }
         } catch (error) {
-            console.error('[PostTermSale Cron] Error:', error);
+            logError('[PostTermSale Cron] Error:', error);
         }
     });
 };

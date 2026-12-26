@@ -13,7 +13,7 @@
                             </div>
                         </div>
                         
-                        <div class="card-img-bg" :style="{ backgroundImage: 'url(' + String.fromCharCode(34) + (artworkImageUrl(art) || 'https://via.placeholder.com/800x800?text=No+Image') + String.fromCharCode(34) + ')' }"></div>
+                        <div class="card-img-bg" :style="{ backgroundImage: 'url(' + String.fromCharCode(34) + (artworkImageUrl(art) || '/img/artwork-placeholder.svg') + String.fromCharCode(34) + ')' }"></div>
 
                         <!-- Status Overlays (Private Only) -->
                         <div v-if="!isPublic && isPending(art)" class="status-overlay pending-overlay">
@@ -46,7 +46,7 @@
                         <div class="art-details">
                             <h4 class="art-title text-truncate" :title="getName(currentLocale, art)">
                                 <span v-if="art._isSubmissionWork">{{ getName(currentLocale, art) }}</span>
-                                <router-link v-else class="artwork-detail-link" :to="`/artwork/${art._id}`" @click.native.stop>{{ getName(currentLocale, art) }}</router-link>
+                                <router-link v-else class="artwork-detail-link" :to="`/artwork/${art._id}`" @click.stop>{{ getName(currentLocale, art) }}</router-link>
                             </h4>
                             <p class="art-artist text-truncate mb-2">
                                 <span>{{ currentLocale === 'en' ? 'By ' : 'โดย ' }}</span> 
@@ -72,8 +72,7 @@
                                     @click.stop="navigateToCategory(art)"
                                 >
                                     {{ getCategoryLabel(art) }}
-                                </button>
-                                <span class="art-technique text-truncate" v-if="art.technique && getName(currentLocale, art.technique)">
+                                </button> <span class="art-technique text-truncate" v-if="art.technique && getName(currentLocale, art.technique)">
                                     {{ getName(currentLocale, art.technique) }}
                                 </span>
                             </div>
@@ -158,7 +157,7 @@
 
         <!-- Clean & Prominent Added to Cart Success Modal -->
         <CModal
-            :show.sync="showAddedModal"
+            v-model:show="showAddedModal"
             centered
             class="cart-alert-modal"
             :closeOnBackdrop="true"
@@ -204,6 +203,7 @@ import { isArtworkPurchasable, isArtworkArchived, formatArtworkCohortTag, getArt
 import { artworkImageUrl } from '@/utils/submissionArtworkImport';
 export default {
     name: 'CardArtwork',
+    emits: ['edit', 'delete'],
     props: {
         artworks: {
             type: Array,
@@ -867,12 +867,12 @@ export default {
 }
 
 /* Clean & Prominent Cart Alert Modal */
-.cart-alert-modal ::v-deep .modal-dialog {
+.cart-alert-modal :deep(.modal-dialog) {
     max-width: 460px;
     margin: 1.75rem auto;
 }
 
-.cart-alert-modal ::v-deep .modal-content {
+.cart-alert-modal :deep(.modal-content) {
     border-radius: 28px;
     border: none;
     box-shadow: 0 25px 60px rgba(0, 0, 0, 0.18);
@@ -880,8 +880,8 @@ export default {
     overflow: hidden;
 }
 
-.cart-alert-modal ::v-deep .modal-header,
-.cart-alert-modal ::v-deep .modal-footer {
+.cart-alert-modal :deep(.modal-header),
+.cart-alert-modal :deep(.modal-footer) {
     display: none !important;
 }
 

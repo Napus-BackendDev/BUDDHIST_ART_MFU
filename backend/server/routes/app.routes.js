@@ -5,12 +5,16 @@ const orderRoutes = require("../Project/Order/order.routes");
 const userRoutes = require("../Project/User/user.routes");
 const submissionRoutes = require("../Project/Submission/submission.routes");
 const googleRoutes = require("../Project/Settings/google.routes");
+const mediaLinks = require("../../helpers/mediaLinks");
 const realtimeMutationEmitter = require("../../middleware/realtime");
 
 // const sync = require("../sync/mis");
 module.exports = function (app) {
 
   var path = "/api/v1";
+  // Files under /account are reachable only through signed links (OWASP audit F-08).
+  app.use(path + '/media', require('../Project/Media/media.routes'));
+  app.use(path, mediaLinks.signResponses, mediaLinks.restoreBody);
   app.use(path, realtimeMutationEmitter);
   app.use(path + '/google', googleRoutes);
   const qaLogin = require('../qa/qaLogin.routes');

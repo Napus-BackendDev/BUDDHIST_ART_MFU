@@ -1,5 +1,6 @@
+const escapeHtml = require('../../../helpers/escapeHtml');
+
 module.exports = function rejectedOrderMailTemplate({ buyerName, orderId, artworkTitle, reason }) {
-    const escapeHtml = value => String(value || '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
     buyerName = escapeHtml(buyerName);
     orderId = escapeHtml(orderId);
     artworkTitle = escapeHtml(artworkTitle);

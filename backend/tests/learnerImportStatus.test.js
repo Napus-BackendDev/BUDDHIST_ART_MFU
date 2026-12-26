@@ -17,7 +17,7 @@ beforeEach(() => {
 test.each([null,{_id:'existing',role:roleId,contact:{}}])('preserves explicit learner status and photo for a new or existing user: %p',async existing=>{
   User.findOne.mockReturnValue({populate:async()=>existing});
   const send=jest.fn();
-  await onCreate({body:[{studentId:'0012345678',role:roleId,status:'old-status',name:[],contact:{},image:'https://mfudrive.mfu.ac.th/s/test/download'}]},{send});
+  await onCreate({user:{role:'Admin'},body:[{studentId:'0012345678',role:roleId,status:'old-status',name:[],contact:{},image:'https://mfudrive.mfu.ac.th/s/test/download'}]},{send});
   expect(send).toHaveBeenCalledWith(expect.objectContaining({code:20000}));
   const saved=existing?User.findByIdAndUpdate.mock.calls[0][1].$set:User.create.mock.calls[0][0];
   expect(saved.status).toBe('old-status');
@@ -25,6 +25,6 @@ test.each([null,{_id:'existing',role:roleId,contact:{}}])('preserves explicit le
 });
 test('defaults to NewStudent only when no status is supplied',async()=>{
   User.findOne.mockReturnValue({populate:async()=>null});
-  await onCreate({body:[{studentId:'0012345678',role:roleId,name:[],contact:{}}]},{send:jest.fn()});
+  await onCreate({user:{role:'Admin'},body:[{studentId:'0012345678',role:roleId,name:[],contact:{}}]},{send:jest.fn()});
   expect(User.create.mock.calls[0][0].status).toBe('new-status');
 });

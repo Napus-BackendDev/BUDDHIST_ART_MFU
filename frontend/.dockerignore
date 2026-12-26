@@ -4,3 +4,11 @@ Dockerfile
 docker-compose.yml
 .git
 .gitignore
+# Environment files stay out of the image. The build needs the public values in .env.production.
+.env*
+!.env.production
+dist
+coverage
+tests
+*.log
+.idea

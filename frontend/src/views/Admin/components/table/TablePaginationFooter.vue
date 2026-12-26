@@ -19,6 +19,7 @@
 <script>
 export default {
   name: 'TablePaginationFooter',
+  emits: ['update:activePage', 'update:itemsPerPage'],
   props: {
     total: { type: Number, default: 0 }, activePage: { type: Number, default: 1 },
     itemsPerPage: { type: Number, default: 10 }, nounEn: { type: String, default: 'items' },

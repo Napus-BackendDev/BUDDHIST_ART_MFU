@@ -3,7 +3,7 @@
 ### ระบบบริหารจัดการและจำหน่ายผลงานศิลปะพุทธศิลปกรรม มหาวิทยาลัยแม่ฟ้าหลวง
 **Buddhist Art Management and Exhibition Platform — Mae Fah Luang University**
 
-[![Vue.js](https://img.shields.io/badge/Vue.js-2.6-4FC08D?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org/)
+[![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?style=flat-square&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![Socket.io](https://img.shields.io/badge/Socket.io-Realtime-010101?style=flat-square&logo=socket.io&logoColor=white)](https://socket.io/)
@@ -58,11 +58,11 @@
 ## 🛠 เทคโนโลยีที่ใช้ (Tech Stack)
 
 ### Frontend (ฝั่งผู้ใช้งานและระบบจัดการ)
-* **Core Framework:** [Vue.js 2.6](https://vuejs.org/)
-* **UI Component Framework:** [CoreUI Vue 3.0](https://coreui.io/vue/) (Bootstrap-based Design System)
-* **State Management:** [Vuex 3.x](https://vuex.vuejs.org/) (Modular Store: Artwork, Cart, Order, Submission, Realtime)
+* **Core Framework:** [Vue.js 3.5](https://vuejs.org/)
+* **UI Component Framework:** [CoreUI 3](https://coreui.io/) ใน `frontend/src/coreui/` (Bootstrap-based Design System)
+* **State Management:** [Vuex 4.x](https://vuex.vuejs.org/) (Modular Store: Artwork, Cart, Order, Submission, Realtime)
 * **Routing:** [Vue Router](https://router.vuejs.org/)
-* **Internationalization:** [Vue I18n](https://kazupon.github.io/vue-i18n/) (รองรับภาษาไทยและอังกฤษ)
+* **Internationalization:** [Vue I18n](https://vue-i18n.intlify.dev/) (รองรับภาษาไทยและอังกฤษ)
 * **Styling & Icons:** SCSS / CSS3 Vanilla Tokens, CoreUI Icons (`@coreui/icons`), Custom Minimal Action Buttons
 * **HTTP & Realtime Client:** Axios, Socket.io-client
 * **Utilities:** Moment.js (Date formatting & Quick range filters), Vue-Multiselect, Canvas API
@@ -121,9 +121,9 @@ BUDDHIST_ART_MFU/
 ## 🚀 การติดตั้งและเริ่มต้นใช้งาน (Getting Started)
 
 ### ความต้องการของระบบ (Prerequisites)
-* **Node.js:** v16.x หรือ v18.x
-* **NPM / PNPM / Yarn**
-* **MongoDB Database:** ติดตั้งแบบ Local หรือใช้งาน MongoDB Atlas Connection URI
+* **Node.js:** v22.12 ขึ้นไป (container ใช้ v24)
+* **npm** (ติดตั้งจาก `package-lock.json` เท่านั้น)
+* **MongoDB Database:** v4.2 ขึ้นไป ติดตั้งแบบ Local หรือใช้งาน MongoDB Atlas Connection URI
 
 ---
 
@@ -133,12 +133,12 @@ BUDDHIST_ART_MFU/
 # ไปยังโฟลเดอร์ backend
 cd backend
 
-# ติดตั้ง Dependencies
-npm install
+# ติดตั้ง Dependencies ตาม package-lock.json
+npm ci
 
 # สร้างไฟล์ .env และตั้งค่าตัวแปรระบบ (ดูตัวอย่างจาก .env.example)
 # PORT=3000
-# MONGODB_URI=mongodb://localhost:27017/buddhist_art_mfu
+# MONGODB=mongodb://localhost:27017/buddhist_art_mfu
 # JWT_SECRET=your_jwt_secret
 
 # รันเซิร์ฟเวอร์ Backend (Development Mode)
@@ -154,8 +154,8 @@ npm run serve:dev
 # ไปยังโฟลเดอร์ frontend
 cd frontend
 
-# ติดตั้ง Dependencies
-npm install
+# ติดตั้ง Dependencies ตาม package-lock.json
+npm ci
 
 # รันเซิร์ฟเวอร์ Frontend (Development Mode)
 npm run serve
@@ -163,6 +163,8 @@ npm run serve
 > เข้าใช้งานระบบผ่านเว็บเบราว์เซอร์ที่: `http://localhost:8080`
 
 ### Deploy (เซิร์ฟเวอร์ มฟล. `192.168.11.87`, โดเมน `bas.beta.mfu.ac.th`)
+**ก่อนขึ้นรุ่นที่มีการแก้ความปลอดภัยครั้งแรก** ทำรายการ "งานบนเซิร์ฟเวอร์" ใน [เอกสารผลการแก้ไข](docs/security/owasp-remediation-2026-12.md) ให้ครบก่อน
+
 ต้องต่อ MFU VPN ก่อน · เซิร์ฟเวอร์ใช้ Docker (`docker-compose.yml` ที่ root) · โฟลเดอร์ `/srv/buddhist-art`
 ```bash
 # 1) ส่งโค้ดของ commit ที่ต้องการขึ้นเซิร์ฟเวอร์ (ไม่ต้องมี token ของ GitLab บนเซิร์ฟเวอร์)

@@ -15,17 +15,9 @@ const port = cfg.host.port;
  */
 const server = http.createServer(app);
 
-const io = require('socket.io')(server, {
-    cors: {
-        // Reflect the requesting origin (works for localhost + the Vercel frontend).
-        // Required because credentials:true disallows a wildcard "*".
-        origin: true,
-        credentials: true
-    }
-});
+const io = require('./server/routes/socket').createRealtime(server);
 
 app.set('io', io);
-require('./server/routes/socket.js')(io);
 
 // Initialize Cron Jobs
 // A local demonstration using the production database must not duplicate its workers.

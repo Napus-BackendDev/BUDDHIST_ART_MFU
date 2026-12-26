@@ -1,6 +1,6 @@
 import Vue from 'vue'
-import { mount, shallowMount } from '@vue/test-utils';
-import CoreuiVue from '@coreui/vue'
+import { mount, shallowMount } from '../../mount';
+import CoreuiVue from '@/coreui'
 import ProgressBars from '@/views/base/ProgressBars'
 
 Vue.use(CoreuiVue)
@@ -31,7 +31,7 @@ describe('ProgressBars.vue', () => {
   })
   it('should be destroyed', () => {
     const wrapper = mount(ProgressBars)
-    wrapper.destroy()
+    wrapper.unmount()
   })
   it('should have methods', () => {
     expect(typeof ProgressBars.methods.clicked  ).toEqual('function')

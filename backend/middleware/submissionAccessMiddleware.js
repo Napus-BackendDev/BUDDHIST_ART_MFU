@@ -7,8 +7,10 @@ const isSubmissionEditor = req => canEditTab(req, 'submissions');
 const idOf = value => value && String(value._id || value);
 const isArtist = req => String(req.user?.role || '').trim().toLowerCase() === 'artist' && mongoose.isValidObjectId(req.user?.userId);
 const isMember = (req, doc) => isArtist(req) && (doc.artist || []).some(user => idOf(user) === String(req.user.userId));
+// Classmates see only approved work; work under review belongs to its artist and the staff (H-06).
+const isOwnWork = (req, doc, art) => isMember(req, doc) && idOf(art.owner) === String(req.user.userId);
 const fail = (status, message) => Object.assign(new Error(message), { status });
-const respond = (res, error, next) => error.status ? res.status(error.status).json({code:String(error.status)+'00',message:error.message}) : next(error);
+const respond = (res, error, next) => error.name === 'ValidationError' ? res.status(400).json({code:'40000',message:error.message}) : error.status ? res.status(error.status).json({code:String(error.status)+'00',message:error.message}) : next(error);
 const profile = user => !user || typeof user !== 'object' ? user : Object.fromEntries(['_id','name','image','bio'].filter(key=>user[key]!==undefined).map(key=>[key,user[key]]));
 
 const visible = (req, doc) => {
@@ -17,7 +19,7 @@ const visible = (req, doc) => {
     return { ...doc, artist:(doc.artist || []).map(profile), assignments:(doc.assignments || []).map(round => ({
         ...round, artist:undefined,
         isAssigned:member && (!round.artist?.length || round.artist.some(user=>idOf(user)===String(req.user.userId))),
-        artworks:(round.artworks || []).filter(art=>member || hasCode(art.status,STATUS_CODES.APPROVED)).map(art=>{
+        artworks:(round.artworks || []).filter(art=>isOwnWork(req,doc,art) || hasCode(art.status,STATUS_CODES.APPROVED)).map(art=>{
             const value={...art,owner:profile(art.owner)};
             if (!member || idOf(art.owner)!==String(req.user.userId)) {
                 for (const key of ['remark','rejectionReason','report','storage','storageDetail']) delete value[key];
@@ -67,4 +69,4 @@ const authorizeUpload = async req => {
     await workContext(req,req.body._id,req.body.assignmentId,req.body.artworkId);
     req.submissionUploadArtist=req.user.userId;
 };
-module.exports={isAdmin:isSubmissionEditor,canReadSubmissions,isSubmissionEditor,isMember,idOf,fail,respond,visible,workContext,explore,authorizeUpload};
+module.exports={isAdmin:isSubmissionEditor,canReadSubmissions,isSubmissionEditor,isMember,isOwnWork,idOf,fail,respond,visible,workContext,explore,authorizeUpload};

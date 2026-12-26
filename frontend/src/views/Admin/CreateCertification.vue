@@ -70,7 +70,7 @@
                         <div class="tool-group mb-4">
                             <label class="text-muted small font-weight-bold text-uppercase mb-2">{{ $i18n.locale === 'en' ? 'Background Image' : 'ภาพพื้นหลัง' }}</label>
                             <div class="custom-file file-upload-wrapper">
-                                <input type="file" class="custom-file-input" id="bgUpload" accept="image/*"
+                                <input type="file" class="custom-file-input" id="bgUpload" accept="image/jpeg,image/png,image/gif,image/webp,.jfif"
                                     @change="onBackgroundImageUpload">
                                 <label class="custom-file-label m-0 text-muted" for="bgUpload">{{ $i18n.locale === 'en' ? 'Choose image...' : 'เลือกรูปภาพ...' }}</label>
                             </div>
@@ -267,10 +267,6 @@ export default {
             transformerNode.getLayer().batchDraw();
         },
         saveCertificate() {
-            console.log("Saving Canvas config:", {
-                background: this.bgImage ? 'Image uploaded' : null,
-                elements: this.elements
-            })
             alert(this.$i18n.locale === 'en' ? "Certificate Template Saved Successfully!" : "บันทึกเทมเพลตใบรับรองเรียบร้อยแล้ว!");
         }
     }

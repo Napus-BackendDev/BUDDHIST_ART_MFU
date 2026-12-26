@@ -195,8 +195,7 @@
                     class="w-100 py-3 font-weight-bold btn-premium d-flex align-items-center justify-content-center"
                     :disabled="submitting"
                   >
-                    <CSpinner v-if="submitting" size="sm" class="mr-2" color="white" />
-                    <span>
+                    <CSpinner v-if="submitting" size="sm" class="mr-2" color="white" /> <span>
                       {{ submitting ? ($i18n.locale === 'en' ? 'Sending...' : 'กำลังส่งข้อความ...') : ($i18n.locale === 'en' ? 'Send Message' : 'ส่งข้อความ') }}
                     </span>
                   </CButton>

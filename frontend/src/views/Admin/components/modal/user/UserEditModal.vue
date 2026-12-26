@@ -89,8 +89,7 @@
                         <div class="d-flex align-items-center justify-content-between px-3 py-2 rounded border" style="background: #f8fafc; border-color: #e2e8f0 !important;">
                             <span class="small text-muted">
                                 {{ $i18n.locale === 'en' ? 'Active (Non-learner role)' : 'ใช้งานอยู่ (บัญชีบุคลากร / ผู้ใช้งานทั่วไป)' }}
-                            </span>
-                            <span class="badge badge-pill px-3 py-1" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
+                            </span> <span class="badge badge-pill px-3 py-1" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
                                 {{ $i18n.locale === 'en' ? 'Active' : 'ใช้งานอยู่' }}
                             </span>
                         </div>
@@ -216,13 +215,15 @@
 
 <script>
 import { buildOfficialEmail, isArtistRole } from '@/utils/officialEmail';
-import { dedupeRoles } from '@/utils/roles';
+import { dedupeRoles, getRoleEnName } from '@/utils/roles';
+import { isAdminSession } from '@/utils/permissions';
 import { COURSES, normalizeCourse } from '@/utils/courses';
 import MissingFieldsHint from '@/components/MissingFieldsHint.vue';
 import { missingLabels, dimensionsOk, priceOk } from '@/utils/missingFields';
 
 export default {
     name: 'UserEditModal',
+    emits: ['update:show', 'save'],
     components: { MissingFieldsHint },
     props: {
         show: {
@@ -264,7 +265,8 @@ export default {
             return this.form && String(this.form.roleNameEn).toLowerCase() === 'customer';
         },
         roleOptions() {
-            return dedupeRoles(this.roles);
+            const mayAssignAdmin = isAdminSession(this);
+            return dedupeRoles(this.roles).filter(role => mayAssignAdmin || getRoleEnName(role) !== 'Admin');
         },
         isArtist() {
             return this.form ? isArtistRole(this.form.roleNameEn) : false;
@@ -311,24 +313,24 @@ export default {
             return found ? found.name : this.form.statusName;
         },
         handleRoleSelect(role) {
-            this.$set(this.form, 'roleId', role._id);
-            this.$set(this.form, 'roleName', role.name);
-            this.$set(this.form, 'roleNameEn', role.nameEn);
+            this.form.roleId = role._id;
+            this.form.roleName = role.name;
+            this.form.roleNameEn = role.nameEn;
             // Non-Artist roles do not carry learner statuses or cohort courses
             if (!isArtistRole(role.nameEn)) {
-                this.$set(this.form, 'statusId', '');
-                this.$set(this.form, 'statusName', '');
-                this.$set(this.form, 'statusNameEn', '');
-                this.$set(this.form, 'course', '');
+                this.form.statusId = '';
+                this.form.statusName = '';
+                this.form.statusNameEn = '';
+                this.form.course = '';
             } else if (!this.form.statusId && Array.isArray(this.statuses) && this.statuses.length) {
                 const defaultLearnerStatus = this.statuses.find(s => String(s.nameEn || '').toLowerCase().includes('new')) || this.statuses[0];
                 if (defaultLearnerStatus) this.handleStatusSelect(defaultLearnerStatus);
             }
         },
         handleStatusSelect(status) {
-            this.$set(this.form, 'statusId', status._id);
-            this.$set(this.form, 'statusName', status.name);
-            this.$set(this.form, 'statusNameEn', status.nameEn);
+            this.form.statusId = status._id;
+            this.form.statusName = status.name;
+            this.form.statusNameEn = status.nameEn;
         },
         initForm() {
             const getNameFromML = (lang) => {
@@ -461,13 +463,13 @@ export default {
     margin-top: 0.4rem;
 }
 
-.official-email-readonly ::v-deep .form-control {
+.official-email-readonly :deep(.form-control) {
     background-color: #fff7ed;
     color: #475569;
     cursor: copy;
 }
 
-.custom-input ::v-deep .form-control {
+.custom-input :deep(.form-control) {
     border-radius: 12px;
     border: 1px solid #f1f5f9;
     padding: 0.85rem 1.25rem;
@@ -478,7 +480,7 @@ export default {
     color: #1e293b;
 }
 
-.custom-input ::v-deep .form-control:focus {
+.custom-input :deep(.form-control:focus) {
     border-color: #fb923c33; /* Orange focus for edit */
     background-color: #ffffff;
     box-shadow: 0 0 0 4px rgba(251, 146, 60, 0.05);
@@ -539,18 +541,18 @@ export default {
     transition: color 0.2s;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     border-radius: 24px;
     border: none;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     border-bottom: 1px solid #f1f5f9;
     padding: 1.5rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     border-top: 1px solid #f1f5f9;
     padding: 1.5rem 2.5rem;
 }

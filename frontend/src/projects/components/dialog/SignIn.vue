@@ -2,7 +2,7 @@
     <div>
         <CModal
             add-content-classes="border-0 shadow-premium overflow-hidden rounded-premium"
-            :show.sync="isAuthe"
+            v-model:show="isAuthe"
             :centered="true"
             :close-on-backdrop="true"
         >
@@ -68,7 +68,7 @@
         mounted() {
           if (this.isAuthe) this.initializeGoogleSignIn();
         },
-        beforeDestroy() {
+        beforeUnmount() {
           this.googleDisposed = true;
         },
         methods: {

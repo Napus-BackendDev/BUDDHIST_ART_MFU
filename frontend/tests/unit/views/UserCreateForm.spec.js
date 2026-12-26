@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount } from '../mount'
 import Creator from '@/views/Admin/components/modal/user/UserCreateModal.vue'
 import Choice from '@/views/Admin/components/modal/user/UserCreateChoiceModal.vue'
 import Editor from '@/views/Admin/components/modal/user/UserEditModal.vue'
@@ -15,7 +15,7 @@ test('customer validity uses only the visible name and personal email fields',as
  expect(payload.contact.studentEmail).toBeUndefined()
  expect(payload.password).toBeUndefined()
  expect(w.find('input[type="password"]').exists()).toBe(false)
- w.destroy()
+ w.unmount()
 })
 test('keeps the draft after emit so a failed request can retry; clears after closing',async()=>{
  const w=mountForm();await w.setData({form:{...w.vm.form,...customer,nameEn:'QA Customer',email:'qa-official@example.test'}})
@@ -24,7 +24,7 @@ test('keeps the draft after emit so a failed request can retry; clears after clo
  expect(w.vm.form.personalEmail).toBe(customer.personalEmail)
  await w.setProps({show:false})
  expect(w.vm.form.studentId).toBe('');expect(w.vm.form.password).toBeUndefined()
- w.destroy()
+ w.unmount()
 })
 test('artist still requires learner status and auto-generated official email',async()=>{
  const w=mountForm();await w.setData({form:{...w.vm.form,...customer,roleNameEn:'Artist',nameEn:'QA Artist'}})
@@ -32,12 +32,12 @@ test('artist still requires learner status and auto-generated official email',as
  await w.setData({form:{...w.vm.form,statusId:'qa-new'}})
  expect(Boolean(w.vm.isFormValid)).toBe(true)
  expect(w.vm.officialEmail).toBe('qa-manual-customer@lamduan.mfu.ac.th')
- w.destroy()
+ w.unmount()
 })
 test.each([['nameTh','   '],['personalEmail',''],['personalEmail','invalid-email']])('rejects missing or invalid visible customer %s',async(field,value)=>{
  const w=mountForm();await w.setData({form:{...w.vm.form,...customer,[field]:value}})
  expect(Boolean(w.vm.isFormValid)).toBe(false)
- w.destroy()
+ w.unmount()
 })
 test('manual and import choices are native buttons and manual emits once',async()=>{
  const w=shallowMount(Choice,{mocks:{$i18n:{locale:'en'}},stubs:{CModal:{template:'<div><slot/></div>'},CIcon:true}})
@@ -47,7 +47,7 @@ test('manual and import choices are native buttons and manual emits once',async(
  await buttons.at(0).trigger('click')
  expect(w.emitted('manual')).toHaveLength(1)
  expect(buttons.at(1).find('input').exists()).toBe(false)
- w.destroy()
+ w.unmount()
 })
 test('customer edit uses visible fields and remains open until the request succeeds',async()=>{
  const w=shallowMount(Editor,{propsData:{show:true},mocks:{$i18n:{locale:'en'}},stubs:{CModal:{template:'<div><slot/><slot name="footer"/></div>'},CIcon:true}})
@@ -56,7 +56,7 @@ test('customer edit uses visible fields and remains open until the request succe
  w.vm.handleSave()
  expect(w.emitted('save')[0][0].contact.studentEmail).toBeUndefined()
  expect(w.emitted('update:show')).toBeUndefined()
- w.destroy()
+ w.unmount()
 })
 test('custom role edit clears stale learner status and course on save',async()=>{
  const w=shallowMount(Editor,{propsData:{show:true},mocks:{$i18n:{locale:'th'}},stubs:{CModal:{template:'<div><slot/><slot name="footer"/></div>'},CIcon:true}})
@@ -82,5 +82,5 @@ test('custom role edit clears stale learner status and course on save',async()=>
  expect(payload.role).toBe('role-rev')
  expect(payload.status).toBeNull()
  expect(payload.course).toBe('')
- w.destroy()
+ w.unmount()
 })

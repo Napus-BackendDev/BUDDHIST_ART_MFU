@@ -28,13 +28,13 @@
             :show-cohort-filter="filters.source !== 'independent' && cohortFilterOptions.length > 0"
         />
         <AdminTable ref="adminTable" :filters="filters" :items="tabFilteredArtworks" :loadingItems="loadingItems" :loadingActions="loadingActions" :read-only="!canEdit" @view="handleViewArtwork" @edit="handleEditArtwork" @delete="handleDeleteArtwork" @approve="handleApproveArtwork" @reject="handleRejectArtwork"/>
-        <ArtworkCreateModal :show.sync="showCreateModal" :saving="saving" @save="handleSaveArtwork"/>
-        <ArtworkCreateChoiceModal :show.sync="showChoiceModal" :error="importError" :import-count="pendingImport.length" :importing="importing" @manual="handleChoiceManual" @import="handleChoiceImport" @confirm-import="confirmArtworkImport" @download-template="downloadTemplate"/>
-        <ArtworkViewModal :show.sync="showViewModal" :artwork="selectedArtwork" @edit="handleEditArtworkFromView"/>
-        <ArtworkEditModal :show.sync="showEditModal" :artwork="selectedArtwork" :saving="saving" @save="handleUpdateArtwork"/>
+        <ArtworkCreateModal v-model:show="showCreateModal" :saving="saving" @save="handleSaveArtwork"/>
+        <ArtworkCreateChoiceModal v-model:show="showChoiceModal" :error="importError" :import-count="pendingImport.length" :importing="importing" @manual="handleChoiceManual" @import="handleChoiceImport" @confirm-import="confirmArtworkImport" @download-template="downloadTemplate"/>
+        <ArtworkViewModal v-model:show="showViewModal" :artwork="selectedArtwork" @edit="handleEditArtworkFromView"/>
+        <ArtworkEditModal v-model:show="showEditModal" :artwork="selectedArtwork" :saving="saving" @save="handleUpdateArtwork"/>
 
         <!-- Rejection Reason Modal -->
-        <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Reject Artwork' : 'ปฏิเสธผลงานศิลปะ'" :show.sync="showRejectModal" color="danger" size="lg">
+        <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Reject Artwork' : 'ปฏิเสธผลงานศิลปะ'" v-model:show="showRejectModal" color="danger" size="lg">
             <div class="p-3">
                 <p class="text-muted mb-3">
                     {{ $i18n.locale === 'en' ? 'Please provide a reason for rejecting this artwork. This message will be sent to the artist via email.' : 'กรุณาระบุเหตุผลในการปฏิเสธผลงานนี้ ข้อความนี้จะถูกส่งไปยังอีเมลของศิลปินเพื่อแจ้งเตือน' }}
@@ -67,6 +67,7 @@ import ArtworkViewModal from './components/modal/artwork/ArtworkViewModal.vue';
 import ArtworkEditModal from './components/modal/artwork/ArtworkEditModal.vue';
 import ArtworkCreateChoiceModal from './components/modal/artwork/ArtworkCreateChoiceModal.vue';
 import * as XLSX from 'xlsx';
+import { excelBytes, excelFileError, importedRow, safeSheet } from '@/utils/excelFile'
 import { parseArtworkRows } from '@/utils/submissionArtworkImport';
 import { hasTabPermission } from '@/utils/permissions';
 import { buildArtworkUploadFormData } from '@/utils/artworkImage';
@@ -211,16 +212,17 @@ export default {
         handleChoiceImport(file) {
             if (this.importing) return;
             this.pendingImport = [];
-            this.importError = '';
+            this.importError = excelFileError(file, this.$i18n.locale);
+            if (this.importError) return;
             const reader = new FileReader();
             reader.onerror = () => { this.importError = this.$i18n.locale === 'en' ? 'Error reading file.' : 'เกิดข้อผิดพลาดในการอ่านไฟล์'; };
             reader.onload = (e) => {
                 try {
-                    const data = new Uint8Array(e.target.result);
+                    const data = excelBytes(e.target.result, this.$i18n.locale);
                     const workbook = XLSX.read(data, { type: 'array' });
                     const firstSheetName = workbook.SheetNames[0];
                     const worksheet = workbook.Sheets[firstSheetName];
-                    const results = XLSX.utils.sheet_to_json(worksheet);
+                    const results = XLSX.utils.sheet_to_json(worksheet).map(importedRow);
                     
                     if (results.length === 0) {
                         this.importError = this.$i18n.locale === 'en' ? "The file is empty or invalid." : "ไฟล์ว่างเปล่าหรือไม่ถูกต้อง";
@@ -367,7 +369,7 @@ export default {
             const data = [[
                 "ArtworkTitleThai", "ArtworkTitleEng", "DescriptionThai", "DescriptionEng", "TechniqueThai", "TechniqueEng", "SizeThai", "SizeEng", "Price", "ArtistID", "Category", "SaleStatus", "ShowStatuses", "RemarkThai", "RemarkEng"
             ]];
-            const worksheet = XLSX.utils.aoa_to_sheet(data);
+            const worksheet = safeSheet(XLSX.utils.aoa_to_sheet(data));
             const workbook = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(workbook, worksheet, "Artwork_Template");
             
@@ -384,12 +386,10 @@ export default {
             this.saving = true;
             try {
                 // 1. Create Artwork (POST /api/v1/artwork)
-                console.log('--- Step 1: Creating Artwork Data ---', artworkData);
                 const response = await this.$store.dispatch('artwork/create', artworkData);
                 
                 if (response && response.data && (response.data.code === 20000 || response.data.status === 20000 || response.status === 200)) {
                     const createdArtwork = response.data.data;
-                    console.log('--- Artwork Created Successfully ---', createdArtwork._id);
                     
                     // 2. Upload Image(s) (PUT /api/v1/artwork/upload)
                     const createItems = Array.isArray(artworkData._imageItems) && artworkData._imageItems.length
@@ -437,7 +437,6 @@ export default {
             if (this.saving) return;
             this.saving = true;
             try {
-                console.log('--- Step 1: Updating Artwork Data ---', artworkData);
                 const response = await this.$store.dispatch('artwork/update', artworkData);
 
                 if (response && response.data && (response.data.code === 20000 || response.data.status === 20000 || response.status === 200)) {
@@ -508,7 +507,7 @@ export default {
         async updateStatus(artwork, statusName, toastTitle, toastMsg, rejectionReason = null) {
             try {
                 this.loadingItems.push(artwork._id);
-                this.$set(this.loadingActions, artwork._id, statusName);
+                this.loadingActions[artwork._id] = statusName;
                 const statuses = this.$store.getters['setting/status/item'] || [];
                 const statusCode = { Approved: 'APPROVED', Rejected: 'REJECTED', Pending: 'PENDING' }[statusName];
                 const targetStatus = statuses.find(s => statusCode && s.code === statusCode) || statuses.find(s => this.getName('en', s) === statusName);
@@ -546,7 +545,7 @@ export default {
                 });
             } finally {
                 this.loadingItems = this.loadingItems.filter(id => id !== artwork._id);
-                this.$delete(this.loadingActions, artwork._id);
+                delete this.loadingActions[artwork._id];
             }
         },
         // AdminTable already asks for confirmation before emitting `delete`.

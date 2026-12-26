@@ -72,6 +72,7 @@ import { mapGetters } from 'vuex'
 
 export default {
     name: 'SubmissionDetailTable',
+    emits: ['view-work', 'submit-work'],
     props: {
         items: {
             type: Array,
@@ -369,7 +370,7 @@ export default {
 }
 
 /* Show action buttons when the table row is hovered */
-::v-deep .custom-table tbody tr:hover .action-btn {
+:deep(.custom-table tbody tr:hover .action-btn) {
     opacity: 1;
 }
 

@@ -185,13 +185,13 @@
 
     <!-- Order Details Modal -->
     <OrderModal 
-      :show.sync="showOrderModal" 
+      v-model:show="showOrderModal" 
       :order="selectedOrder" 
     />
 
     <!-- Edit Profile Modal -->
     <ProfileModal 
-      :show.sync="isEditing" 
+      v-model:show="isEditing" 
       :form="form" 
       :saving="savingProfile"
       :save-error="profileSaveError"
@@ -204,6 +204,7 @@
 <script>
 import { orderAmounts } from '@/utils/orderAmounts'
 import { decodeImageFile } from '@/utils/artworkImage'
+import { imageFileIssue } from '@/utils/imageFile'
 import { mapGetters } from 'vuex';
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 import OrderModal from './components/modal/OrderModal.vue';
@@ -362,7 +363,7 @@ export default {
     }, 1000);
     await this.loadProfile();
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.timer) clearInterval(this.timer);
   },
   methods: {
@@ -472,13 +473,8 @@ export default {
       const file = e.target.files[0];
       if (!file) return;
       this.photoError = '';
-      if (!/^image\/(png|jpeg|jpg|gif|webp)$/i.test(file.type || '') || !/\.(png|jpe?g|gif|webp)$/i.test(file.name || '')) {
-        this.photoError = 'type';
-        e.target.value = '';
-        return;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        this.photoError = 'size';
+      this.photoError = imageFileIssue(file);
+      if (this.photoError) {
         e.target.value = '';
         return;
       }
@@ -700,7 +696,7 @@ export default {
     margin-bottom: 0.5rem;
 }
 
-.custom-input-premium ::v-deep .form-control {
+.custom-input-premium :deep(.form-control) {
     border-radius: 10px;
     border: 1px solid #e2e8f0;
     padding: 0.75rem 1rem;
@@ -710,7 +706,7 @@ export default {
     height: auto;
 }
 
-.custom-input-premium ::v-deep .form-control:focus {
+.custom-input-premium :deep(.form-control:focus) {
     background-color: #ffffff;
     border-color: #d4af37;
     box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);

@@ -76,6 +76,7 @@
 <script>
 export default {
     name: 'UserCreateChoiceModal',
+    emits: ['update:show', 'manual', 'download-template', 'import'],
     props: {
         show: {
             type: Boolean,
@@ -184,18 +185,18 @@ export default {
     transition: color 0.2s;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     border-radius: 24px;
     border: none;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     border-bottom: 1px solid #f1f5f9;
     padding: 1.5rem 2.5rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     border-top: 1px solid #f1f5f9;
     padding: 1.25rem;
     background: #f8fafc;

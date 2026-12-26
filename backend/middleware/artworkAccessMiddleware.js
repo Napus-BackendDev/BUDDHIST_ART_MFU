@@ -115,4 +115,4 @@ const authorizeUpload = async req => {
     req.artworkWriteQuery = { artist: req.user.userId, 'status.approval': doc.status.approval._id };
 };
 
-module.exports = { readQuery, visible, create, update, remove, authorizeUpload };
+module.exports = { canEditArtworks, readQuery, visible, create, update, remove, authorizeUpload };

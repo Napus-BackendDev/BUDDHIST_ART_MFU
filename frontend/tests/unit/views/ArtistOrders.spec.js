@@ -10,7 +10,7 @@ test('artist order rows use the business number from documents and keep legacy I
   expect(Profile.computed.filteredOrders.call({processedOrders:rows,orderSearch:search})).toHaveLength(1)
  }
 })
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount } from '../mount'
 import OrderModal from '@/views/Artist/components/modal/OrderModal.vue'
 
 test.each([['Rejected','th','ไม่อนุมัติ'],['Rejected','en','Rejected'],['Cancelled','th','ยกเลิก'],['Cancelled','en','Cancelled']])('artist order keeps %s distinct in %s', (status,locale,label)=>{
@@ -23,7 +23,7 @@ test('artist rejected order shows the admin reason and keeps the certificate loc
  const w=shallowMount(OrderModal,{propsData:{show:true,order:{_id:'qa-order',orderNumber:'ORD-QA-REJECT',statusName:'ไม่อนุมัติ',status:{title:[{key:'en',value:'Rejected'}]},remark:'QA rejection reason',artwork:[],contact:{},address:{}}},mocks:{$i18n:{locale:'th'}},stubs:{CModal:{template:'<div><slot/></div>'},CIcon:true,CSpinner:true,CButton:true}})
  expect(w.text()).toContain('QA rejection reason')
  expect(w.vm.isCertificateAvailable).toBe(false)
- w.destroy()
+ w.unmount()
 })
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin'
 test.each(['ไม่อนุมัติ','ปฏิเสธ'])('Thai rejected badge is negative rather than pending: %s',status=>{

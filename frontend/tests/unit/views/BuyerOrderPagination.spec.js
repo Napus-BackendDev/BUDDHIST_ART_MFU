@@ -1,5 +1,5 @@
-import { mount, createLocalVue } from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { mount, createLocalVue } from '../mount'
+import Coreui from '@/coreui'
 import Orders from '@/views/User/order.vue'
 
 test('all seven orders are reachable and searching from page two resets to page one', async () => {
@@ -12,7 +12,7 @@ test('all seven orders are reachable and searching from page two resets to page 
     mocks: { $i18n: { locale: 'en' }, $store: { getters: {} } }, stubs: { CIcon: true, OrderModal: true } })
   expect(wrapper.findAll('tbody tr').length).toBe(5)
   expect(wrapper.find('.pagination-footer').text()).toContain('Showing 1 to 5 of 7 orders')
-  const pageTwo = wrapper.findAll('.pagination a').wrappers.find(a => a.text() === '2')
+  const pageTwo = wrapper.findAll('.pagination a').find(a => a.text() === '2')
   expect(pageTwo).toBeTruthy()
   await pageTwo.trigger('click')
   expect(wrapper.findAll('tbody tr').length).toBe(2)
@@ -24,7 +24,7 @@ test('all seven orders are reachable and searching from page two resets to page 
   expect(wrapper.find('tbody').text()).toContain('ORD-QA-PAGE-7')
   await wrapper.find('input[type="text"]').setValue('NO-MATCH-QA')
   expect(wrapper.find('.pagination-footer').text()).toContain('Showing 0 orders')
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each(['th', 'en'])('empty order history uses the selected language (%s)', locale => {
@@ -35,5 +35,5 @@ test.each(['th', 'en'])('empty order history uses the selected language (%s)', l
   try {
     expect(wrapper.find('tbody').text()).toContain(locale === 'en' ? 'No orders found' : 'ไม่พบคำสั่งซื้อ')
     expect(wrapper.find('tbody').text()).not.toContain('No items')
-  } finally { wrapper.destroy() }
+  } finally { wrapper.unmount() }
 })

@@ -1,3 +1,5 @@
+const escapeHtml = require('../../../helpers/escapeHtml');
+
 module.exports = function rejectedSubmissionMailTemplate({ artistName, submissionTitle, reason }) {
     return `
     <!DOCTYPE html>
@@ -48,15 +50,15 @@ module.exports = function rejectedSubmissionMailTemplate({ artistName, submissio
                 <p>สถานะ: ไม่ผ่านการอนุมัติ</p>
             </div>
             <div class="content">
-                <p>เรียน คุณ <strong>${artistName}</strong>,</p>
-                <p>ขอขอบพระคุณที่ให้ความสนใจส่งผลงานสร้างสรรค์ <strong>"${submissionTitle}"</strong> เข้าร่วมประเมินในระบบของเรา</p>
+                <p>เรียน คุณ <strong>${escapeHtml(artistName)}</strong>,</p>
+                <p>ขอขอบพระคุณที่ให้ความสนใจส่งผลงานสร้างสรรค์ <strong>"${escapeHtml(submissionTitle)}"</strong> เข้าร่วมประเมินในระบบของเรา</p>
                 
                 <p>หลังจากคณะกรรมการได้ทำการพิจารณาอย่างละเอียดแล้ว ขอแจ้งให้ทราบว่าผลงานของท่านยังไม่ผ่านเกณฑ์การประเมินเพื่อลงในระบบในขณะนี้</p>
                 
                 ${reason ? `
                 <div class="info-box">
                     <p style="margin: 0;"><strong>ข้อคิดเห็น/คำแนะนำจากผู้ทรงคุณวุฒิ:</strong></p>
-                    <p style="margin: 5px 0 0 0;">${reason}</p>
+                    <p style="margin: 5px 0 0 0;">${escapeHtml(reason)}</p>
                 </div>
                 ` : ''}
 

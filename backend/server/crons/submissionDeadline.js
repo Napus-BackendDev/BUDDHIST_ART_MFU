@@ -1,3 +1,4 @@
+const logError = require('../../helpers/logError');
 const cron = require('node-cron');
 const Submission = require('../Project/Submission/models/submission.model');
 const User = require('../Project/User/models/user.model');
@@ -69,7 +70,7 @@ module.exports = function() {
             }
 
         } catch (error) {
-            console.error('[Cron] Error running submission deadline cron:', error);
+            logError('[Cron] Error running submission deadline cron:', error);
         }
     });
 };

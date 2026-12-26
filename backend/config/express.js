@@ -5,28 +5,19 @@ const middlewares = require('../middleware/middlewares');
 const swagger = require('../swagger/swagger');
 const routes = require('../server/routes/app.routes');
 const cors = require('cors');
+const mongoose = require('mongoose');
 const { corsOptions } = require('./corsAndIP');
 const { configureTrustProxy } = require('./rateLimit');
-
-let isReady = false;
 
 module.exports = function () {
   const app = express();
   configureTrustProxy(app);
 
-  // Swagger setup
-  swagger(app);
+  // The API documentation is for developers. It is not served in production (OWASP audit F-15).
+  if (process.env.NODE_ENV !== 'production') swagger(app);
 
   // Use standard CORS middleware immediately
   app.use(cors(corsOptions));
-
-  // Debug middleware to log CORS requests
-  app.use((req, res, next) => {
-    if (req.method === 'OPTIONS') {
-      console.log(`CORS Preflight: ${req.method} ${req.url} from ${req.headers.origin}`);
-    }
-    next();
-  });
 
   initialize.init(function (status) {
     if (status) {
@@ -36,17 +27,13 @@ module.exports = function () {
       routes(app);
 
       app.get('/healthz', (req, res) => {
-        if (isReady) {
+        // Healthy means that the database answers too.
+        if (mongoose.connection.readyState === 1) {
           res.status(200).send('OK');
         } else {
           res.status(503).send('Service Unavailable');
         }
       });
-
-      const readinessTimer = setTimeout(() => {
-        isReady = true;
-      }, 10000);
-      if (readinessTimer.unref) readinessTimer.unref();
     }
   });
 

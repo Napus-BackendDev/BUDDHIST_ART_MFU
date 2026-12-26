@@ -1,5 +1,6 @@
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
+const { sessionToken } = require('./jestSupport/session');
 
 // Mock node-cron before loading the app
 jest.mock('node-cron', () => ({
@@ -94,6 +95,7 @@ describe('Google OAuth Authentication', () => {
       aud: testClientId,
       sub: 'google-sub-12345',
       email: 'newuser@example.com',
+      email_verified: true,
       name: 'New Google User',
       picture: 'https://example.com/avatar.png',
       exp: Math.floor(Date.now() / 1000) + 3600
@@ -147,10 +149,10 @@ describe('Google OAuth Authentication', () => {
     expect(res.body.data).toBeDefined();
     expect(res.body.data.role).toBe('Artist');
     expect(res.body.data.studentId).toBe('ARTIST-001');
-    expect(res.body.data.token).toBeDefined();
+    expect(sessionToken(res)).toBeDefined();
 
     // Verify system JWT signature
-    const verified = jwt.verify(res.body.data.token, process.env.JWT_SECRET);
+    const verified = jwt.verify(sessionToken(res), process.env.JWT_SECRET);
     expect(verified.role).toBe('Artist');
     expect(verified.email).toBe('artist.mixedcase@gmail.com');
   });
@@ -158,6 +160,7 @@ describe('Google OAuth Authentication', () => {
   it('authenticates MFU student by email prefix studentId and links studentEmail', async () => {
     const token = createMockGoogleToken({
       email: '6880000099@lamduan.mfu.ac.th',
+      hd: 'lamduan.mfu.ac.th',
       name: 'MFU Student User'
     });
 
@@ -188,7 +191,7 @@ describe('Google OAuth Authentication', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toBeDefined();
     expect(res.body.data.role).toBe('Customer');
-    expect(res.body.data.token).toBeDefined();
+    expect(sessionToken(res)).toBeDefined();
     expect(res.body.data.contact.personalEmail).toBe('brandnewcustomer@gmail.com');
 
     const created = await User.findOne({ 'contact.personalEmail': 'brandnewcustomer@gmail.com' });
@@ -196,7 +199,7 @@ describe('Google OAuth Authentication', () => {
     expect(created.image).toBe('https://example.com/somchai.jpg');
   });
 
-  it('automatically registers designated admin email (buddhistart@mfu.ac.th) with Admin role', async () => {
+  it('registers a formerly designated admin email (buddhistart@mfu.ac.th) as a Customer', async () => {
     const token = createMockGoogleToken({
       email: 'buddhistart@mfu.ac.th',
       name: 'Buddhist Art Admin'
@@ -208,19 +211,19 @@ describe('Google OAuth Authentication', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data).toBeDefined();
-    expect(res.body.data.role).toBe('Admin');
-    expect(res.body.data.token).toBeDefined();
+    expect(res.body.data.role).toBe('Customer');
+    expect(sessionToken(res)).toBeDefined();
 
-    const verified = jwt.verify(res.body.data.token, process.env.JWT_SECRET);
-    expect(verified.role).toBe('Admin');
+    const verified = jwt.verify(sessionToken(res), process.env.JWT_SECRET);
+    expect(verified.role).toBe('Customer');
     expect(verified.email).toBe('buddhistart@mfu.ac.th');
 
     const created = await User.findOne({ 'contact.personalEmail': 'buddhistart@mfu.ac.th' }).populate('role');
     expect(created).toBeDefined();
-    expect(created.role.title.find(t => t.key === 'en').value).toBe('Admin');
+    expect(created.role.title.find(t => t.key === 'en').value).toBe('Customer');
   });
 
-  it('elevates existing Customer (sattawat.nor@mfu.ac.th) to Admin role upon login', async () => {
+  it('keeps an existing Customer (sattawat.nor@mfu.ac.th) a Customer upon login', async () => {
     // Create sattawat.nor as Customer first
     await User.create({
       studentId: 'CUST-SATTAWAT',
@@ -242,14 +245,14 @@ describe('Google OAuth Authentication', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data).toBeDefined();
-    expect(res.body.data.role).toBe('Admin');
-    expect(res.body.data.token).toBeDefined();
+    expect(res.body.data.role).toBe('Customer');
+    expect(sessionToken(res)).toBeDefined();
 
-    const verified = jwt.verify(res.body.data.token, process.env.JWT_SECRET);
-    expect(verified.role).toBe('Admin');
+    const verified = jwt.verify(sessionToken(res), process.env.JWT_SECRET);
+    expect(verified.role).toBe('Customer');
 
     const updated = await User.findOne({ 'contact.personalEmail': 'sattawat.nor@mfu.ac.th' }).populate('role');
-    expect(updated.role.title.find(t => t.key === 'en').value).toBe('Admin');
+    expect(updated.role.title.find(t => t.key === 'en').value).toBe('Customer');
   });
 });
 

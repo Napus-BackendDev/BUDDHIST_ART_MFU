@@ -33,6 +33,7 @@
 <script>
 export default {
     name: 'FilterArtworksHome',
+    emits: ['category-changed'],
     data() {
         return {
             apiCategories: [],
@@ -144,7 +145,7 @@ export default {
 }
 
 /* Ensure dropdown appears above other content */
-::v-deep .dropdown-toggle {
+:deep(.dropdown-toggle) {
     display: block;
     width: 100%;
     padding: 0;

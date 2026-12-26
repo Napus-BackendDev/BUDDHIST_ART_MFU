@@ -6,7 +6,11 @@ const sharp = require('sharp');
 const fs = require('fs').promises;
 const path = require('path');
 const JSZip = require(require.resolve('jszip', { paths: [path.dirname(require.resolve('exceljs'))] }));
+const zlib = require('zlib');
+const { promisify } = require('util');
 const mfuDrive = require('../../../../helpers/mfuDrive');
+const { storedUrl } = require('../../../../helpers/publicFiles');
+const { reencode } = require('../../../../helpers/safeImage');
 
 const Submission = require('../models/submission.model');
 const User = require('../../User/models/user.model');
@@ -17,6 +21,7 @@ const { STATUS_CODES } = require('../../Settings/statusCodes');
 const PUBLIC_ROOT = path.resolve(__dirname, '../../../../public');
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_TOTAL_IMAGE_BYTES = 300 * 1024 * 1024;
+const MAX_UNZIPPED_BYTES = 300 * 1024 * 1024;
 const MAX_IMAGE_COUNT = 500;
 const MAX_WORKSHEET_ROWS = 1000;
 const CLEAR_LONG_EDGE = 1600;
@@ -35,6 +40,8 @@ class ExcelImportError extends Error {
 const scalar = (value) => {
     if (value === null || value === undefined) return '';
     if (value instanceof Date) return value;
+    // Exports put an apostrophe before text that starts like a formula (F-14).
+    if (typeof value === 'string') return value.replace(/^'(?=[=+\-@\t\r])/, '');
     if (typeof value !== 'object') return value;
     if (Object.prototype.hasOwnProperty.call(value, 'result')) return scalar(value.result);
     if (Object.prototype.hasOwnProperty.call(value, 'text')) return scalar(value.text);
@@ -64,6 +71,31 @@ const sanitize = value => String(value || '')
     .replace(/\.+$/g, '')
     .slice(0, 120) || 'Untitled';
 const canonicalExtension = format => (format === 'jpeg' || format === 'jfif') ? 'jpg' : format;
+
+const inflateRaw = promisify(zlib.inflateRaw);
+/** Refuses a workbook that grows past the limit. Sizes written in the file can lie, so every part is unpacked and measured. */
+async function assertUnzippedSize(buffer, limit = MAX_UNZIPPED_BYTES) {
+    const tooLarge = () => new ExcelImportError(`The workbook is larger than ${Math.round(limit / 1024 / 1024)} MB after unpacking.`, [], 413);
+    let zip;
+    try { zip = await JSZip.loadAsync(buffer); } catch (error) { throw new ExcelImportError('The file is not a readable .xlsx workbook.'); }
+    let remaining = limit;
+    for (const { _data: part } of Object.values(zip.files)) {
+        if (!part || !part.compressedContent) continue;
+        if (part.uncompressedSize > remaining) throw tooLarge();
+        const isStored = part.compression && part.compression.magic === '\x00\x00';
+        let size = part.compressedContent.length;
+        if (!isStored && size) {
+            try {
+                size = (await inflateRaw(part.compressedContent, { maxOutputLength: Math.max(1, remaining) })).length;
+            } catch (error) {
+                if (error.code === 'ERR_BUFFER_TOO_LARGE') throw tooLarge();
+                throw new ExcelImportError('The file is not a readable .xlsx workbook.');
+            }
+        }
+        remaining -= size;
+        if (remaining < 0) throw tooLarge();
+    }
+}
 
 async function normalizeWorkbookBuffer(buffer) {
     const probe = buffer.subarray(0, Math.min(buffer.length, 256 * 1024)).toString('utf8');
@@ -164,6 +196,7 @@ async function parseWorkbook(buffer) {
     if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
         throw new ExcelImportError('Workbook is empty.');
     }
+    await assertUnzippedSize(buffer);
     const workbook = new ExcelJS.Workbook();
     try {
         await workbook.xlsx.load(await normalizeWorkbookBuffer(buffer));
@@ -234,6 +267,8 @@ async function resolveRows(parsed) {
         assignments: [{ create: { startAt: row.assignmentStartDate, endAt: row.assignmentEndDate } }]
     }));
     if (invalidDates.length) throw new ExcelImportError('End dates must not precede start dates.', invalidDates.map(row => ({ code: 'INVALID_DATE_RANGE', row: row.rowNumber })));
+    const negative = parsed.rows.filter(row => row.price < 0);
+    if (negative.length) throw new ExcelImportError('Price must not be negative.', negative.map(row => ({ code: 'NEGATIVE_PRICE', row: row.rowNumber })));
     const studentIds = [...new Set(parsed.rows.map(row => row.studentId).filter(Boolean))];
     const [users, categories, pendingStatus] = await Promise.all([
         User.find({ studentId: { $in: studentIds } }).lean(),
@@ -390,16 +425,17 @@ async function saveImage(request, context, image) {
     const directory = path.join(PUBLIC_ROOT, ...relativeParts);
     await fs.mkdir(directory, { recursive: true });
     const rowSuffix = context.rowNumber ? `_${context.rowNumber}` : '';
+    // The picture is decoded and written again before it is stored (F-16).
+    const clean = await reencode(image.buffer, `.${image.format}`).catch(() => {
+        throw new ExcelImportError(`Row ${context.rowNumber || '?'}: the embedded image cannot be decoded.`);
+    });
     const filename = `${sanitize(context.artworkTitle)}${rowSuffix}.${image.format}`;
     const absolutePath = path.join(directory, filename);
-    await fs.writeFile(absolutePath, image.buffer);
+    await fs.writeFile(absolutePath, clean.buffer);
     const webPath = [...relativeParts, filename].join('/');
-    let url = `${request.protocol}://${request.get('host')}/${webPath}`;
+    let url = storedUrl(webPath);
     if (mfuDrive.isEnabled()) {
-        const contentType = image.format === 'jpg' || image.format === 'jpeg'
-            ? 'image/jpeg'
-            : `image/${image.format}`;
-        const uploaded = await mfuDrive.uploadLocalFile(webPath, absolutePath, contentType);
+        const uploaded = await mfuDrive.uploadLocalFile(webPath, absolutePath, clean.mimetype);
         url = uploaded.url;
     }
     return {
@@ -522,8 +558,9 @@ async function processWorkbook(buffer, request, options = {}) {
 
 module.exports = {
     ExcelImportError,
+    assertUnzippedSize,
     parseWorkbook,
     resolveRows,
     processWorkbook,
-    constants: { MAX_IMAGE_BYTES, MAX_TOTAL_IMAGE_BYTES, MAX_IMAGE_COUNT, MAX_WORKSHEET_ROWS, CLEAR_LONG_EDGE, CLEAR_SHORT_EDGE }
+    constants: { MAX_UNZIPPED_BYTES, MAX_IMAGE_BYTES, MAX_TOTAL_IMAGE_BYTES, MAX_IMAGE_COUNT, MAX_WORKSHEET_ROWS, CLEAR_LONG_EDGE, CLEAR_SHORT_EDGE }
 };

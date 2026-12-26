@@ -1,54 +1,39 @@
-import 'core-js/stable'
-import Vue from 'vue'
-import CoreuiVuePro from '@coreui/vue-pro'
-// import CoreuiVuePro from '../node_modules/@coreui/vue-pro/src/index.js'
-// import CoreuiVue from '@coreui/vue'
-import App from './App'
+import { createApp } from 'vue'
+import moment from 'moment'
+import QrcodeVue from 'qrcode.vue'
+import VueKonva from 'vue-konva'
+import App from './App.vue'
+import CoreUI from './coreui'
 import router from './router/index'
 import { iconsSet as icons } from './assets/icons/icons.js'
 import i18n from './i18n.js'
-import store from "@/store/store";
-import i18nMixin from './mixins/i18nMixin.js';
-import LoadingButton from './components/LoadingButton.vue';
-import submissionImage from './directives/submissionImage';
-import installModalKeyboard from './utils/modalKeyboard';
-Vue.directive('submission-image', submissionImage);
+import store from '@/store/store'
+import i18nMixin from './mixins/i18nMixin.js'
+import LoadingButton from './components/LoadingButton.vue'
+import submissionImage from './directives/submissionImage'
+import installModalKeyboard from './utils/modalKeyboard'
+import { installMediaRenewal, renewBackground } from './utils/mediaLinks'
 
-import OtpInput from "@bachdgvn/vue-otp-input";
-Vue.component("v-otp-input", OtpInput);
-Vue.mixin(i18nMixin);
-Vue.component('LoadingButton', LoadingButton);
+installMediaRenewal()
 
-import Chart from 'chart.js'
-Chart.defaults.global.defaultFontFamily = 'Sarabun'
-
-import VueKonva from 'vue-konva'
-Vue.use(VueKonva)
-
-Vue.use(CoreuiVuePro)
-installModalKeyboard(Vue)
-Vue.prototype.$log = console.log.bind(console)
-
-import VueQRCodeComponent from 'vue-qrcode-component'
-Vue.component('qr-code', VueQRCodeComponent)
-
-import moment from 'moment'
-Vue.prototype.moment = moment
-
+// "icons" is read by CIcon through $root.$options.
+const app = createApp({ ...App, icons })
+app.use(store)
+app.use(i18n)
+app.use(CoreUI, { except: ['CModal'] }) // installModalKeyboard adds it
+app.use(VueKonva)
+installModalKeyboard(app)
+app.mixin(i18nMixin)
+app.component('LoadingButton', LoadingButton)
+app.component('qr-code', QrcodeVue)
+app.directive('submission-image', submissionImage)
+app.directive('renew-background', renewBackground)
+app.config.globalProperties.moment = moment
 
 // Restore session on load
-store.dispatch('auth/supportReload');
-store.dispatch('realtime/start');
+store.dispatch('auth/supportReload')
+store.dispatch('realtime/start')
+window.addEventListener('session:expired', () => store.dispatch('auth/clearSession'))
 
-new Vue({
-  el: '#app',
-  router,
-  store,
-  //CIcon component documentation: https://coreui.io/vue/docs/components/icon
-  icons,
-  i18n,
-  template: '<App/>',
-  components: {
-    App
-  }
-})
+app.use(router)
+app.mount('#app')

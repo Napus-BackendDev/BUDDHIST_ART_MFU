@@ -42,7 +42,7 @@
               <!-- Portfolio Pagination -->
               <div v-if="totalArtworksPages > 1" class="d-flex justify-content-center mt-5 mb-2">
                 <CPagination
-                  :active-page.sync="activePage"
+                  v-model:active-page="activePage"
                   :pages="totalArtworksPages"
                   align="center"
                   class="premium-pagination"
@@ -227,13 +227,13 @@
     </CContainer>
 
     <OrderModal 
-      :show.sync="showOrderModal" 
+      v-model:show="showOrderModal" 
       :order="selectedOrder" 
     />
 
     <EditProfileModal 
       v-if="form"
-      :show.sync="isEditing" 
+      v-model:show="isEditing" 
       :initialData="form"
       :loading="loading"
       @save="onProfileSave"
@@ -260,13 +260,13 @@
 
     <SubmissionEditModal
       v-if="!isPublic"
-      :show.sync="showSubmissionEditModal"
+      v-model:show="showSubmissionEditModal"
       :artwork="selectedSubmissionArtwork"
       :loading="loading"
       @save="handleSubmissionArtworkUpdate"
     />
     
-    <input type="file" ref="orderSlipInput" class="d-none" @change="handleOrderSlipUpload" accept="image/*" />
+    <input type="file" ref="orderSlipInput" class="d-none" @change="handleOrderSlipUpload" accept="image/jpeg,image/png,image/gif,image/webp,.jfif" />
   </div>
   <div v-else class="profile-view-bg min-vh-100 py-5">
     <CContainer class="profile-container-wide">
@@ -284,6 +284,8 @@
 </template>
 
 <script>
+import { imageFileIssue, imageFileMessage } from '@/utils/imageFile';
+import { openSafeExternalUrl } from '@/utils/externalUrl';
 import { orderAmounts } from '@/utils/orderAmounts'
 import { buildArtworkUploadFormData } from '@/utils/artworkImage'
 import ArtistProfileHeader from './components/ArtistProfileHeader.vue'
@@ -298,6 +300,7 @@ import SubmissionEditModal from './components/modal/SubmissionEditModal.vue'
 import EditProfileModal from './components/modal/EditProfileModal.vue'
 import PostTermSaleNotice from './components/PostTermSaleNotice.vue'
 import { mapGetters } from 'vuex';
+import Service from '@/service/api';
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 import cancelOwnOrder from '@/mixins/cancelOwnOrder';
 
@@ -495,7 +498,7 @@ export default {
       this.now = Date.now();
     }, 1000);
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.profileRequest++;
     if (this.timer) clearInterval(this.timer);
   },
@@ -532,7 +535,7 @@ export default {
     },
     downloadReceipt(item) {
       if (item.image) {
-        window.open(item.image, '_blank');
+        openSafeExternalUrl(item.image);
       }
     },
     async downloadInvoice(item) {
@@ -546,22 +549,7 @@ export default {
     },
     async downloadCertificate(item) {
       try {
-        const baseUrl = (process.env.VUE_APP_API_URL || '').replace(/\/$/, '');
-        const token = this.$store.state.xAccessToken;
-        const response = await fetch(`${baseUrl}/api/v1/order/certificate/${item._id}`, {
-          method: 'GET',
-          cache: 'no-store',
-          headers: token ? {
-            'X-Access-Token': token,
-            Authorization: `Bearer ${token}`
-          } : {}
-        });
-
-        if (!response.ok) {
-          throw new Error(`Certificate download failed with status ${response.status}`);
-        }
-
-        const pdfBlob = await response.blob();
+        const { data: pdfBlob } = await Service.order('certificate', item._id);
         this.downloadFile(pdfBlob, `Certificate_${item.orderIdDisplay || item._id}.pdf`);
       } catch (error) {
         console.error('Download Certificate Error:', error);
@@ -615,8 +603,10 @@ export default {
       const file = event.target.files[0];
       if (!file || !this.selectedOrder) return;
 
-      if (file.size > 10 * 1024 * 1024) {
-        alert('File size exceeds 10MB limit.');
+      const issue = imageFileIssue(file);
+      if (issue) {
+        alert(imageFileMessage(issue, this.$i18n.locale));
+        event.target.value = '';
         return;
       }
 
@@ -1163,12 +1153,12 @@ export default {
 }
 
 /* Override ArtworkCard default margins if needed */
-::v-deep .artwork-card {
+:deep(.artwork-card) {
   margin-bottom: 2rem;
 }
 
 /* Pagination Styling */
-.premium-pagination ::v-deep .page-link {
+.premium-pagination :deep(.page-link) {
   border: none;
   background-color: #f8fafc;
   color: #64748b;
@@ -1179,19 +1169,19 @@ export default {
   padding: 0.6rem 1rem;
 }
 
-.premium-pagination ::v-deep .page-item.active .page-link {
+.premium-pagination :deep(.page-item.active .page-link) {
   background-color: #8c1515 !important;
   color: white !important;
   box-shadow: 0 4px 12px rgba(140, 21, 21, 0.2);
 }
 
-.premium-pagination ::v-deep .page-link:hover {
+.premium-pagination :deep(.page-link:hover) {
   background-color: #f1f5f9;
   color: #1e293b;
   transform: translateY(-2px);
 }
 
-.premium-pagination ::v-deep .page-item.disabled .page-link {
+.premium-pagination :deep(.page-item.disabled .page-link) {
   background-color: transparent;
   opacity: 0.5;
 }

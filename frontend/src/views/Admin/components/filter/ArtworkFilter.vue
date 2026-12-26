@@ -9,7 +9,7 @@
                         <CIcon name="cilMagnifyingGlass" class="search-icon-fixed" />
                         <CInput 
                             id="artwork-filter-search"
-                            :value="value.search" 
+                            :value="modelValue.search" 
                             @input="updateFilter('search', $event)"
                             class="m-0 border-0 custom-input-plain"
                             :placeholder="$i18n.locale === 'en' ? 'Title, Artist...' : 'ชื่อผลงาน, ศิลปิน...'" 
@@ -20,10 +20,10 @@
                 <!-- Cohort Dropdown (Submission Tab) -->
                 <div v-if="showCohortFilter">
                     <label class="filter-label">{{ $i18n.locale === 'en' ? 'Cohort Works' : 'ผลงานรุ่น' }}</label>
-                    <CDropdown :key="(value.cohort || 'all') + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
+                    <CDropdown :key="(modelValue.cohort || 'all') + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
                         <template #toggler>
                             <CButton type="button" class="filter-select-btn cohort-filter-btn">
-                                <span class="text-truncate mr-2">{{ getCohortLabel(value.cohort || 'all') }}</span>
+                                <span class="text-truncate mr-2">{{ getCohortLabel(modelValue.cohort || 'all') }}</span>
                                 <CIcon name="cil-school" class="filter-icon-small" />
                             </CButton>
                         </template>
@@ -35,10 +35,10 @@
                 <!-- Source Type Filter -->
                 <div>
                     <label class="filter-label">{{ $i18n.locale === 'en' ? 'Artwork Type' : 'ประเภทผลงาน' }}</label>
-                    <CDropdown :key="(value.source || 'all') + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
+                    <CDropdown :key="(modelValue.source || 'all') + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
                         <template #toggler>
                             <CButton type="button" class="filter-select-btn">
-                                <span class="text-truncate mr-2">{{ getSourceLabel(value.source || 'all') }}</span>
+                                <span class="text-truncate mr-2">{{ getSourceLabel(modelValue.source || 'all') }}</span>
                                 <CIcon name="cil-paint" class="filter-icon-small" />
                             </CButton>
                         </template>
@@ -49,10 +49,10 @@
                 <!-- Sort Order -->
                 <div>
                     <label class="filter-label">{{ $i18n.locale === 'en' ? 'Sort By' : 'เรียงลำดับ' }}</label>
-                    <CDropdown :key="(value.sort || 'submission_first') + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
+                    <CDropdown :key="(modelValue.sort || 'submission_first') + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
                         <template #toggler>
                             <CButton type="button" class="filter-select-btn">
-                                <span class="text-truncate mr-2">{{ getSortLabel(value.sort || 'submission_first') }}</span>
+                                <span class="text-truncate mr-2">{{ getSortLabel(modelValue.sort || 'submission_first') }}</span>
                                 <CIcon name="cil-sort-descending" class="filter-icon-small" />
                             </CButton>
                         </template>
@@ -63,10 +63,10 @@
                 <!-- Category/Status Filters -->
                 <div>
                     <label class="filter-label">{{ $i18n.locale === 'en' ? 'Category' : 'หมวดหมู่' }}</label>
-                    <CDropdown :key="value.category + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
+                    <CDropdown :key="modelValue.category + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
                         <template #toggler>
                             <CButton type="button" class="filter-select-btn">
-                                <span class="text-truncate mr-2">{{ getCategoryLabel(value.category) }}</span>
+                                <span class="text-truncate mr-2">{{ getCategoryLabel(modelValue.category) }}</span>
                                 <CIcon name="cil-layers" class="filter-icon-small" />
                             </CButton>
                         </template>
@@ -78,10 +78,10 @@
 
                 <div>
                     <label class="filter-label">{{ $i18n.locale === 'en' ? 'Status' : 'สถานะ' }}</label>
-                    <CDropdown :key="value.status + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
+                    <CDropdown :key="modelValue.status + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
                         <template #toggler>
                             <CButton type="button" class="filter-select-btn">
-                                <span class="text-truncate mr-2">{{ getStatusLabel(value.status) }}</span>
+                                <span class="text-truncate mr-2">{{ getStatusLabel(modelValue.status) }}</span>
                                 <CIcon name="cil-filter" class="filter-icon-small" />
                             </CButton>
                         </template>
@@ -99,8 +99,9 @@
 <script>
 export default {
     name: 'ArtworkFilter',
+    emits: ['update:modelValue'],
     props: {
-        value: {
+        modelValue: {
             type: Object,
             required: true
         },
@@ -167,8 +168,8 @@ export default {
             return status;
         },
         updateFilter(key, val) {
-            const newFilters = { ...this.value, [key]: val }
-            this.$emit('input', newFilters)
+            const newFilters = { ...this.modelValue, [key]: val }
+            this.$emit('update:modelValue', newFilters)
         }
     }
 }
@@ -246,12 +247,12 @@ export default {
     width: 100%;
 }
 
-.custom-input-plain ::v-deep .form-group {
+.custom-input-plain :deep(.form-group) {
     margin-bottom: 0 !important;
     width: 100%;
 }
 
-.custom-input-plain ::v-deep .form-control {
+.custom-input-plain :deep(.form-control) {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -295,7 +296,7 @@ export default {
     color: #8a93a2;
 }
 
-::v-deep .dropdown-menu {
+:deep(.dropdown-menu) {
   width: 100% !important;
   min-width: 100% !important;
   max-width: 100% !important;

@@ -128,7 +128,7 @@ export function readSession() {
 export function saveSessionPermissions(roleName, permissions) {
   try {
     const session = readSession();
-    if (!session || (!session.xAccessToken && !session.token)) return session;
+    if (!session || !session.sessionId) return session;
     const next = {
       ...session,
       ...(roleName ? { role: roleName } : {}),
@@ -172,6 +172,12 @@ export function hasAdminAccess(source = null) {
   if (isAdminRoleName(session && session.role)) return true;
   const perms = getEffectivePermissions(session);
   return ADMIN_TAB_KEYS.some(key => perms[key] === 'view' || perms[key] === 'edit');
+}
+
+/** Administrator accounts and the Admin role are managed by administrators only (backend: adminGuard.js). */
+export function isAdminSession(source = null) {
+  const session = resolveSessionObject(source);
+  return isAdminRoleName(session && session.role);
 }
 
 export function firstAllowedAdminRoute(source = null) {

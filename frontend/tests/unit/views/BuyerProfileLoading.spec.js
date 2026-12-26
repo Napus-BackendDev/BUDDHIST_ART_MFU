@@ -1,4 +1,4 @@
-import {shallowMount} from '@vue/test-utils'
+import {shallowMount} from '../mount'
 import Profile from '@/views/User/index.vue'
 
 const state=()=>({profileLoading:false,profileLoadError:false,fetchProfile:jest.fn().mockResolvedValue(true),$store:{dispatch:jest.fn().mockResolvedValue([])}})
@@ -29,5 +29,5 @@ test.each([['en','Unable to load your profile and orders. Please try again.','Tr
   expect(w.find('[role="alert"] button').text()).toBe(retry)
   expect(w.text()).not.toContain('User Name')
   expect(w.find('.stat-card').exists()).toBe(false)
- }finally{w.destroy()}
+ }finally{w.unmount()}
 })

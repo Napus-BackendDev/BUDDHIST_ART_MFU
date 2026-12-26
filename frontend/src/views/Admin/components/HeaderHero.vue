@@ -42,6 +42,7 @@
 <script>
 export default {
   name: 'HeaderHero',
+  emits: ['create', 'export'],
   props: {
     title: {
       type: String,
@@ -97,7 +98,7 @@ export default {
       }, 350);
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     clearTimeout(this.exportTimer);
   }
 }

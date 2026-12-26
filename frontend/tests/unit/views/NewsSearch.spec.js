@@ -1,4 +1,5 @@
-import { shallowMount } from '@vue/test-utils'
+import { reactive } from 'vue'
+import { shallowMount } from '../mount'
 import News from '@/views/page/News.vue'
 
 test('an unmatched search keeps its controls visible and can be cleared', async () => {
@@ -14,14 +15,13 @@ test('an unmatched search keeps its controls visible and can be cleared', async 
   expect(wrapper.find('.sidebar-search-input').exists()).toBe(true)
   await wrapper.find('.btn-clear-search-box').trigger('click')
   expect(wrapper.vm.searchQuery).toBe('')
-  expect(wrapper.find('cardnew-stub').exists()).toBe(true)
-  wrapper.destroy()
+  expect(wrapper.find('card-new-stub').exists()).toBe(true)
+  wrapper.unmount()
 })
 
 
 test('news toolbar controls have accessible names that follow the selected language', async () => {
-  const Vue = require('vue')
-  const locale = Vue.observable({ locale: 'th' })
+  const locale = reactive({ locale: 'th' })
   const wrapper = shallowMount(News, {
     methods: { fetchNews: jest.fn() },
     mocks: { $i18n: locale, $store: { getters: { 'news/news': [] } } },
@@ -36,13 +36,13 @@ test('news toolbar controls have accessible names that follow the selected langu
       locale.locale = lang
       await wrapper.vm.$nextTick()
       const controls = wrapper.findAll('.news-toolbar input, .news-toolbar button, .news-toolbar select')
-      expect(controls.wrappers.map(control => control.attributes('aria-label'))).toEqual(names)
+      expect(controls.map(control => control.attributes('aria-label'))).toEqual(names)
       expect(wrapper.find('.btn-clear-search-box').attributes('title')).toBe(names[1])
       expect(wrapper.find('.sidebar-search-btn').attributes('title')).toBe(names[2])
     }
     await wrapper.find('.btn-clear-search-box').trigger('click')
     expect(wrapper.vm.searchQuery).toBe('')
-  } finally { wrapper.destroy() }
+  } finally { wrapper.unmount() }
 })
 
 

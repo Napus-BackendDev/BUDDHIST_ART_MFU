@@ -1,5 +1,6 @@
-import { shallowMount } from '@vue/test-utils'
-jest.doMock('vue-quill-editor', () => ({ quillEditor: { render: h => h('div') } }))
+import { h } from 'vue'
+import { shallowMount } from '../mount'
+jest.doMock('@/components/RichTextEditor.vue', () => ({ __esModule: true, default: { render: () => h('div') } }))
 jest.doMock('quill/dist/quill.snow.css', () => ({}))
 const Modal = require('@/views/Admin/components/modal/news/NewsEditModal.vue').default
 const CreateModal = require('@/views/Admin/components/modal/news/NewsCreateModal.vue').default
@@ -14,7 +15,7 @@ test('removing and reordering draft images does not mutate saved news', () => {
   wrapper.vm.removeExistingImage(0)
   expect(wrapper.vm.existingImages).toEqual(['saved-b.png'])
   expect(news.images).toEqual(['saved-a.png', 'saved-b.png'])
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each([Modal, CreateModal])('cover selection uses named native buttons with pressed state', async Component => {
@@ -28,7 +29,7 @@ test.each([Modal, CreateModal])('cover selection uses named native buttons with 
   expect(wrapper.vm.coverIndex).toBe(1)
   expect(controls.at(1).attributes('aria-pressed')).toBe('true')
   expect(controls.at(0).attributes('aria-pressed')).toBe('false')
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('create form keeps its draft and file order while saving, then clears on a new opening', async () => {
@@ -43,7 +44,7 @@ test('create form keeps its draft and file order while saving, then clears on a 
   await wrapper.setProps({ show: true })
   expect(wrapper.vm.form.title).toBe('')
   expect(wrapper.vm.form.images).toEqual([])
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('cancel and reopen of create form discards an unsaved draft', async () => {
@@ -53,7 +54,7 @@ test('cancel and reopen of create form discards an unsaved draft', async () => {
   await wrapper.setProps({ show: true })
   expect(wrapper.vm.form.title).toBe('')
   expect(wrapper.vm.form.description).toBe('')
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test.each([Modal, CreateModal])('image input permits choosing the same file again after removing its preview', Component => {
@@ -79,5 +80,5 @@ test('reopening the same news discards unsaved text, selected files, previews an
   expect(wrapper.vm.imagePreviews).toEqual([])
   expect(wrapper.vm.existingImages).toEqual(['saved-a.png', 'saved-b.png'])
   expect(wrapper.vm.coverIndex).toBe(0)
-  wrapper.destroy()
+  wrapper.unmount()
 })

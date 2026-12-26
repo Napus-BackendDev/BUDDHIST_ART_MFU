@@ -8,7 +8,7 @@
           <div class="search-field-wrapper">
             <CIcon name="cilMagnifyingGlass" class="search-icon-fixed" />
             <CInput id="user-filter-search"
-              :value="value.search"
+              :value="modelValue.search"
               @input="updateFilter('search', $event)"
               class="m-0 border-0 custom-input-plain"
               :placeholder="$i18n.locale === 'en' ? 'Name, Email or Student ID...' : 'ชื่อ อีเมล หรือรหัสนักศึกษา...'"
@@ -19,7 +19,7 @@
         <!-- Role Filter -->
         <CCol lg="2" md="6" class="mb-3 mb-lg-0">
           <label class="filter-label">{{ $i18n.locale === 'en' ? 'Role' : 'บทบาท' }}</label>
-          <CDropdown :key="value.role + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
+          <CDropdown :key="modelValue.role + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
             <template #toggler>
               <CButton type="button" class="filter-select-btn shadow-none">
                 <span class="text-truncate mr-2">{{ getSelectedRoleLabel }}</span>
@@ -37,7 +37,7 @@
         <!-- Status Filter -->
         <CCol lg="3" md="6" class="mb-3 mb-lg-0">
           <label class="filter-label">{{ $i18n.locale === 'en' ? 'Status' : 'สถานะ' }}</label>
-          <CDropdown :key="value.status + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
+          <CDropdown :key="modelValue.status + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
             <template #toggler>
               <CButton type="button" class="filter-select-btn shadow-none">
                 <span class="text-truncate mr-2">{{ getSelectedStatusLabel }}</span>
@@ -58,7 +58,7 @@
         <!-- Course Filter -->
         <CCol lg="4" md="6" class="mb-3 mb-lg-0">
           <label class="filter-label">{{ $i18n.locale === 'en' ? 'Course' : 'หลักสูตร' }}</label>
-          <CDropdown :key="value.course + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
+          <CDropdown :key="modelValue.course + '_' + $i18n.locale" :caret="false" class="w-100 custom-add-dropdown">
             <template #toggler>
               <CButton type="button" class="filter-select-btn shadow-none">
                 <span class="text-truncate mr-2">{{ getSelectedCourseLabel }}</span>
@@ -80,8 +80,9 @@ import { getRoleDisplayLabel } from '@/utils/roles'
 
 export default {
   name: 'UserFilter',
+  emits: ['update:modelValue'],
   props: {
-    value: {
+    modelValue: {
       type: Object,
       required: true
     },
@@ -99,37 +100,37 @@ export default {
   },
   computed: {
     getSelectedCourseLabel() {
-      if (!this.value.course || this.value.course === 'All Courses') {
+      if (!this.modelValue.course || this.modelValue.course === 'All Courses') {
         return this.$i18n.locale === 'en' ? 'All Courses' : 'ทุกหลักสูตร'
       }
-      return courseLabel(this.value.course, this.$i18n.locale)
+      return courseLabel(this.modelValue.course, this.$i18n.locale)
     },
     getSelectedRoleLabel() {
-      if (!this.value.role || this.value.role === 'All Roles') {
+      if (!this.modelValue.role || this.modelValue.role === 'All Roles') {
         return this.$i18n.locale === 'en' ? 'All Roles' : 'บทบาททั้งหมด';
       }
-      const valLower = String(this.value.role).trim().toLowerCase();
+      const valLower = String(this.modelValue.role).trim().toLowerCase();
       const role = this.roles.find(r =>
         (r.nameEn && r.nameEn.toLowerCase() === valLower) ||
-        String(r._id) === this.value.role ||
+        String(r._id) === this.modelValue.role ||
         (r.name && r.name.toLowerCase() === valLower)
       );
       if (role) {
         return role.name;
       }
-      return getRoleDisplayLabel(this.value.role, this.$i18n ? this.$i18n.locale : 'th', this.roles);
+      return getRoleDisplayLabel(this.modelValue.role, this.$i18n ? this.$i18n.locale : 'th', this.roles);
     },
     getSelectedStatusLabel() {
-      if (!this.value.status || this.value.status === 'All Status') {
+      if (!this.modelValue.status || this.modelValue.status === 'All Status') {
         return this.$i18n.locale === 'en' ? 'All Status' : 'สถานะทั้งหมด';
       }
-      const valLower = String(this.value.status).trim().toLowerCase();
+      const valLower = String(this.modelValue.status).trim().toLowerCase();
       if (valLower === 'active' || valLower === 'ใช้งานอยู่') {
         return this.$i18n.locale === 'en' ? 'Active (General Account)' : 'ใช้งานอยู่ (บัญชีทั่วไป)';
       }
       const status = this.statuses.find(s =>
         (s.nameEn && s.nameEn.toLowerCase() === valLower) ||
-        String(s._id) === this.value.status ||
+        String(s._id) === this.modelValue.status ||
         (s.name && s.name.toLowerCase() === valLower) ||
         (s.code && s.code.toLowerCase() === valLower)
       );
@@ -142,13 +143,13 @@ export default {
       if (valLower.includes('oldstudent') || valLower.includes('old_student') || valLower.includes('ผู้เรียนเก่า')) {
         return this.$i18n.locale === 'en' ? 'OldStudent' : 'ผู้เรียนเก่า';
       }
-      return this.value.status;
+      return this.modelValue.status;
     }
   },
   methods: {
     updateFilter(key, val) {
-      const newFilters = { ...this.value, [key]: val };
-      this.$emit('input', newFilters);
+      const newFilters = { ...this.modelValue, [key]: val };
+      this.$emit('update:modelValue', newFilters);
     }
   }
 }
@@ -207,12 +208,12 @@ export default {
   width: 100%;
 }
 
-::v-deep .custom-input-plain .form-group {
+:deep(.custom-input-plain .form-group) {
   margin-bottom: 0 !important;
   width: 100%;
 }
 
-::v-deep .custom-input-plain .form-control {
+:deep(.custom-input-plain .form-control) {
   border: none !important;
   background: transparent !important;
   padding: 0 !important;
@@ -286,7 +287,7 @@ export default {
   color: #2c3e50;
 }
 
-::v-deep .dropdown-menu {
+:deep(.dropdown-menu) {
   width: 100% !important;
   min-width: 100% !important;
   max-width: 100% !important;

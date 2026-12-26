@@ -5,6 +5,9 @@ const Status = require('../../Settings/models/status.model');
 const {STATUS_CODES,queryForCode}=require('../../Settings/statusCodes');
 const ResMessage=require('../../Settings/service/message');
 const access=require('../../../../middleware/submissionAccessMiddleware');
+const User=require('../../User/models/user.model');
+const {assertImages,imagesOf}=require('../../../../helpers/imageSource');
+const {shownTo}=require('../../../../helpers/mediaLinks');
 const fields=new Set(['title','description','technique','size','price','category','storage','storageDetail','remark','image','images']);
 
 const normalizeArtworkImages = (data) => {
@@ -30,6 +33,8 @@ exports.onUpdate = async (req,res,next) => {
         if (!pending) throw access.fail(503,'Pending submission status is not configured.');
         if (input.status && access.idOf(input.status.approval || input.status)!==String(pending._id)) throw access.fail(403,'Only administrators can approve submitted work.');
         const data=normalizeArtworkImages(Object.fromEntries(Object.entries(input).filter(([key,value])=>fields.has(key) && value!==undefined)));
+        const owner=await User.findById(req.user.userId).select('studentId').lean();
+        assertImages(data,{known:imagesOf(artwork),shown:shownTo(req),owner});
         const roundMatch={_id:round._id};
         if (round.artist?.length) roundMatch.artist=req.user.userId;
         const query={_id:req.body._id,artist:req.user.userId,assignments:{$elemMatch:roundMatch}};

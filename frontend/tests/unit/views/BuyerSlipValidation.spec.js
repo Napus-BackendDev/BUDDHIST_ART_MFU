@@ -1,5 +1,5 @@
-import Vue from 'vue'
-import { shallowMount } from '@vue/test-utils'
+import { reactive } from 'vue'
+import { shallowMount } from '../mount'
 import Orders from '@/views/User/order.vue'
 import Modal from '@/views/User/components/modal/OrderModal.vue'
 import { paymentSlipIssue, canUploadPaymentSlip } from '@/utils/paymentSlip'
@@ -28,7 +28,7 @@ test.each(['row','modal'].flatMap(kind=>['en','th'].flatMap(locale=>['size','typ
   expect(window.alert).not.toHaveBeenCalled()
   expect(w.find('[role="alert"]').text()).toContain(issue==='size'?'10MB':(locale==='en'?'JPG':'รูปภาพ'))
   expect(event.target.value).toBe('')
-  w.destroy()
+  w.unmount()
 })
 
 test('a slip selected after modal reservation expiry never uploads',async()=>{
@@ -36,17 +36,17 @@ test('a slip selected after modal reservation expiry never uploads',async()=>{
   await choose(w,'modal',{target:{files:[{name:'qa.png',type:'image/png',size:10}],value:'qa.png'}})
   expect(w.vm.$store.dispatch).not.toHaveBeenCalled()
   expect(w.vm.slipError).toBe('expired')
-  w.destroy()
+  w.unmount()
 })
 
 test.each(['row','modal'])('%s upload failure stays inline and follows locale changes',async kind=>{
-  const locale=Vue.observable({locale:'en'}),w=view(kind,locale,jest.fn().mockRejectedValue(new Error('OFFLINE')))
+  const locale=reactive({locale:'en'}),w=view(kind,locale,jest.fn().mockRejectedValue(new Error('OFFLINE')))
   await choose(w,kind,{target:{files:[{name:'qa.png',type:'image/png',size:10}],value:'qa.png'}});await w.vm.$nextTick()
   expect(window.alert).not.toHaveBeenCalled()
   expect(w.find('[role="alert"]').text()).toContain('Upload failed')
   locale.locale='th';await w.vm.$nextTick()
   expect(w.find('[role="alert"]').text()).toContain('อัปโหลด')
-  w.destroy()
+  w.unmount()
 })
 
 test.each(['row','modal'])('%s ignores an empty selection and a second pending upload',async kind=>{
@@ -59,7 +59,7 @@ test.each(['row','modal'])('%s ignores an empty selection and a second pending u
   expect(dispatch).toHaveBeenCalledTimes(1)
   // End the upload with a rejected request, avoiding any order-refresh dependency.
   finish(Promise.reject(new Error('OFFLINE')));await first
-  w.destroy()
+  w.unmount()
 })
 
 test('size boundary and renamed status follow the backend upload policy',()=>{

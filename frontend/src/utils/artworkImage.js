@@ -1,25 +1,11 @@
-export const MAX_ARTWORK_FILE_BYTES = 10 * 1024 * 1024
+import { imageFileIssue, imageFileMessage } from '@/utils/imageFile'
+
 export const MAX_ARTWORK_UPLOAD_IMAGES = 5
 export const MAX_ARTWORK_DISPLAY_IMAGES = 3
 
-const ARTWORK_IMAGE_MIME_RE = /^image\/(png|jpeg|jpg|pjpeg|jfif|webp)$/i
-const ARTWORK_IMAGE_EXT_RE = /\.(png|jpe?g|jfif|webp)$/i
-
-export function isSupportedArtworkImage(file) {
-  if (!file) return false
-  const type = String(file.type || '').trim()
-  if (type) return ARTWORK_IMAGE_MIME_RE.test(type)
-  return ARTWORK_IMAGE_EXT_RE.test(String(file.name || ''))
-}
-
 export async function readArtworkImage(file, locale) {
-  const en = locale === 'en'
-  if (!isSupportedArtworkImage(file)) {
-    throw new Error(en ? 'Only PNG, JPG, JPEG, JFIF, or WEBP images are supported.' : 'รองรับเฉพาะภาพ PNG, JPG, JFIF หรือ WEBP')
-  }
-  if (file.size > MAX_ARTWORK_FILE_BYTES) {
-    throw new Error(en ? 'Image size must not exceed 10 MB.' : 'ขนาดรูปภาพต้องไม่เกิน 10 MB')
-  }
+  const issue = imageFileIssue(file)
+  if (issue) throw new Error(imageFileMessage(issue, locale))
   return decodeImageFile(file, locale)
 }
 

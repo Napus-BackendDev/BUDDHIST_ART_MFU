@@ -1,9 +1,10 @@
-import { mount,createLocalVue } from '@vue/test-utils'
-import Vuex from 'vuex'
-import Coreui from '@coreui/vue-pro'
+import { toRaw } from 'vue'
+import { mount,createLocalVue } from '../mount'
+import { createStore } from 'vuex'
+import Coreui from '@/coreui'
 import Shipping from '@/views/page/components/card/CardShipping.vue'
-const localVue=createLocalVue();localVue.use(Vuex);localVue.use(Coreui)
-const create=locale=>mount(Shipping,{localVue,propsData:{currentStep:2},store:new Vuex.Store({modules:{cart:{namespaced:true,getters:{cartFinalTotal:()=>1002}},auth:{namespaced:true,getters:{userId:()=> 'qa'}},user:{namespaced:true,getters:{user:()=>[]},actions:{get:()=>[]}}}}),mocks:{$i18n:{locale}},stubs:['CIcon']})
+const localVue=createLocalVue();localVue.use(Coreui)
+const create=locale=>mount(Shipping,{localVue,propsData:{currentStep:2},store:createStore({modules:{cart:{namespaced:true,getters:{cartFinalTotal:()=>1002}},auth:{namespaced:true,getters:{userId:()=> 'qa'}},user:{namespaced:true,getters:{user:()=>[]},actions:{get:()=>[]}}}}),mocks:{$i18n:{locale}},stubs:['CIcon']})
 const file={name:'qa.png',type:'image/png',size:100}
 let originalCreate,originalRevoke
 beforeEach(()=>{
@@ -19,7 +20,7 @@ test('upload area is a native keyboard button and respects checkout busy state',
  expect(w.find('button.upload-area').attributes('type')).toBe('button')
  await w.setProps({loading:true})
  expect(w.find('button.upload-area').element.disabled).toBe(true)
- w.destroy()
+ w.unmount()
 })
 
 test.each(['en','th'].flatMap(locale=>['size','type'].map(issue=>[locale,issue])))('%s %s checkout file error is inline and does not open an alert',async(locale,issue)=>{
@@ -29,16 +30,16 @@ test.each(['en','th'].flatMap(locale=>['size','type'].map(issue=>[locale,issue])
  expect(w.find('[role="alert"]').text()).toContain(issue==='size'?'10MB':(locale==='en'?'JPG':'รูปภาพ'))
  expect(w.vm.paymentProofFile).toBeNull()
  expect(event.target.value).toBe('')
- w.destroy()
+ w.unmount()
 })
 
 test('a dropped file is selected, removable and its object URL is released',async()=>{
  const w=create('en')
  await w.find('.upload-area').trigger('drop',{dataTransfer:{files:[file]}})
- expect(w.vm.paymentProofFile).toBe(file)
+ expect(toRaw(w.vm.paymentProofFile)).toBe(file)
  expect(w.text()).toContain('qa.png')
- await w.findAll('button').wrappers.find(b=>b.text()==='Remove file').trigger('click')
+ await w.findAll('button').find(b=>b.text()==='Remove file').trigger('click')
  expect(w.vm.paymentProofFile).toBeNull()
  expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:qa-slip')
- w.destroy()
+ w.unmount()
 })

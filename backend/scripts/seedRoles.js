@@ -23,12 +23,7 @@ async function seedRoles() {
     try {
         const mongoURI = process.env.MONGODB || process.env.MONGO_URI || 'mongodb://localhost:27017/Buddhist';
         console.log('Connecting to MongoDB...');
-        await mongoose.connect(mongoURI, {
-            useNewUrlParser: true,
-            useUnifiedTopology: true,
-            useFindAndModify: false,
-            useCreateIndex: true,
-        });
+        await mongoose.connect(mongoURI);
         console.log('Connected successfully. Running idempotent role upsert...');
 
         const results = await ensureDefaultRoles();

@@ -85,4 +85,4 @@ const authorizeReplaceSlip = async req => {
     }
 };
 
-module.exports = { scopeList, create, read, update, authorizeUpload, authorizeReplaceSlip };
+module.exports = { canReadOrders, scopeList, create, read, update, authorizeUpload, authorizeReplaceSlip };

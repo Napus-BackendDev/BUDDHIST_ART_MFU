@@ -1,5 +1,5 @@
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
+const { signedIn } = require('./jestSupport/session');
 const mongoose = require('mongoose');
 
 // Mock node-cron before loading the app
@@ -16,7 +16,7 @@ jest.mock('node-cron', () => {
   };
 });
 
-const { getApp, closeDatabase } = require('./appHelper');
+const { getApp, closeDatabase, signInAs } = require('./appHelper');
 const User = require('../server/Project/User/models/user.model');
 const Status = require('../server/Project/Settings/models/status.model');
 const Role = require('../server/Project/Settings/models/role.model');
@@ -56,8 +56,6 @@ describe('Submission Student Status Transition Tests', () => {
         { key: 'th', value: 'ศิลปิน' }
       ]
     });
-
-    testToken = jwt.sign({ userId: '000000000000000000000001', role: 'Admin' }, 'testSecret');
   });
 
   afterAll(async () => {
@@ -68,6 +66,7 @@ describe('Submission Student Status Transition Tests', () => {
     // Clear submissions and users between tests
     await Submission.deleteMany({});
     await User.deleteMany({});
+    testToken = await signInAs('Admin');
   });
 
   it('should transition status on onQuery (POST /api/v1/submission/explore) when deadline has passed', async () => {
@@ -91,7 +90,7 @@ describe('Submission Student Status Transition Tests', () => {
 
     const response = await request(app)
       .post('/api/v1/submission/explore')
-      .set('Authorization', `Bearer ${testToken}`)
+      .set(signedIn(testToken))
       .send({ _id: submission._id });
 
     expect(response.status).toBe(200);
@@ -107,7 +106,7 @@ describe('Submission Student Status Transition Tests', () => {
     expect(responseDoc.artist[0].status.toString()).toBe(oldStudentStatus._id.toString());
   });
 
-  it('should transition status on onQuerys (GET /api/v1/submission) when deadline has passed', async () => {
+  it('should leave the status to the cron job on onQuerys (GET /api/v1/submission) when deadline has passed', async () => {
     const artist = await User.create({
       studentId: '621234568',
       name: [{ key: 'en', value: 'Artist Two' }],
@@ -134,14 +133,14 @@ describe('Submission Student Status Transition Tests', () => {
 
     // Verify user in db
     const updatedArtist = await User.findById(artist._id);
-    expect(updatedArtist.status.toString()).toBe(oldStudentStatus._id.toString());
+    expect(updatedArtist.status.toString()).toBe(newStudentStatus._id.toString());
 
     // Verify in response docs
     const responseDocs = response.body.data;
     const responseDoc = responseDocs.find(d => d._id.toString() === submission._id.toString());
     expect(responseDoc).toBeDefined();
     expect(responseDoc.artist[0]._id.toString()).toBe(artist._id.toString());
-    // Public batches do not disclose private learner status; DB transition is asserted above.
+    // Public batches do not disclose private learner status.
     expect(responseDoc.artist[0].status).toBeUndefined();
   });
 
@@ -171,7 +170,7 @@ describe('Submission Student Status Transition Tests', () => {
 
     const response = await request(app)
       .put('/api/v1/submission')
-      .set('Authorization', `Bearer ${testToken}`)
+      .set(signedIn(testToken))
       .send(updateBody);
 
     expect(response.status).toBe(200);
@@ -208,7 +207,7 @@ describe('Submission Student Status Transition Tests', () => {
 
     const response = await request(app)
       .post('/api/v1/submission/explore')
-      .set('Authorization', `Bearer ${testToken}`)
+      .set(signedIn(testToken))
       .send({ _id: submission._id });
 
     expect(response.status).toBe(200);
@@ -305,7 +304,7 @@ describe('Submission Student Status Transition Tests', () => {
 
     const response = await request(app)
       .post('/api/v1/submission/explore')
-      .set('Authorization', `Bearer ${testToken}`)
+      .set(signedIn(testToken))
       .send({ _id: submission._id });
 
     expect(response.status).toBe(200);
@@ -342,7 +341,7 @@ describe('Submission Student Status Transition Tests', () => {
 
     const response = await request(app)
       .post('/api/v1/submission/explore')
-      .set('Authorization', `Bearer ${testToken}`)
+      .set(signedIn(testToken))
       .send({ _id: submission._id });
 
     expect(response.status).toBe(200);
@@ -392,7 +391,7 @@ describe('Submission Student Status Transition Tests', () => {
 
     const response = await request(app)
       .post('/api/v1/submission')
-      .set('Authorization', `Bearer ${testToken}`)
+      .set(signedIn(testToken))
       .send(bulkBody);
 
     expect(response.status).toBe(200);

@@ -12,6 +12,10 @@ function configureTrustProxy(app, env = process.env) {
         }
     }
     app.set('trust proxy', proxies.length ? proxies : false);
+    if (!proxies.length && env.NODE_ENV === 'production') {
+        console.warn('[RateLimit] TRUSTED_PROXIES is empty. Behind a reverse proxy every visitor is counted as one ' +
+            'address, so the whole site can receive 429. Set it to the exact address of the proxy (see .env.example).');
+    }
 }
 
 function positiveInteger(env, name, fallback) {
@@ -23,7 +27,7 @@ function positiveInteger(env, name, fallback) {
 
 function createApiLimiter(env = process.env) {
     // Independent budgets prevent public reads from locking out login or writes.
-    const defaults = { READ: [120, 60000], IMAGE: [60, 60000], WRITE: [30, 60000], UPLOAD: [24, 300000], AUTH: [10, 900000] };
+    const defaults = { READ: [120, 60000], IMAGE: [60, 60000], MEDIA: [1200, 60000], WRITE: [30, 60000], UPLOAD: [24, 300000], PDF: [60, 60000], AUTH: [10, 900000] };
     const policies = {};
     for (const [name, [max, windowMs]] of Object.entries(defaults)) {
         policies[name] = rateLimit({
@@ -41,11 +45,14 @@ function createApiLimiter(env = process.env) {
     }
     return (req, res, next) => {
         if (req.method === 'OPTIONS') return next();
-        const path = req.path.replace(/\/+$/, '').toLowerCase();
+        // The router also answers /order//invoice, so repeated slashes must not move a request to a looser budget.
+        const path = req.path.replace(/\/{2,}/g, '/').replace(/\/$/, '').toLowerCase();
         const reading = ['GET', 'HEAD'].includes(req.method);
         let policy;
         if (/^\/(google\/auth|user\/auth(?:\/|$))/.test(path)) policy = 'AUTH';
-        else if (!reading && /\/(upload|import-excel)$/.test(path)) policy = 'UPLOAD';
+        else if (!reading && /\/(upload|upload-cover|replace-slip|import-excel)$/.test(path)) policy = 'UPLOAD';
+        else if (/^\/order\/(invoice|certificate)\//.test(path)) policy = 'PDF';
+        else if (/^\/media\//.test(path)) policy = 'MEDIA';
         else if (reading && /^\/submission\/image\//.test(path)) policy = 'IMAGE';
         else policy = reading ? 'READ' : 'WRITE';
         return policies[policy](req, res, next);

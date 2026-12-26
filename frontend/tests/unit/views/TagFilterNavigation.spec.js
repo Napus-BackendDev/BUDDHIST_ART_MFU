@@ -1,22 +1,25 @@
-import { createLocalVue, shallowMount } from '@vue/test-utils'
-import Router from 'vue-router'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, shallowMount } from '../mount'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import Coreui from '@/coreui'
 import i18nMixin from '@/mixins/i18nMixin'
 import Artworks from '@/views/page/Artworks.vue'
 import ArtworkDetail from '@/views/page/ArtworkDetail.vue'
+import useFixedDay from '../fixedDay'
 
 const status = value => ({ title: [{ key: 'en', value }] })
 const categoryPainting = { _id: 'cat-paint', title: [{ key: 'th', value: 'จิตรกรรม' }, { key: 'en', value: 'Painting' }] }
 const categorySculpture = { _id: 'cat-sculpt', title: [{ key: 'th', value: 'ประติมากรรม' }, { key: 'en', value: 'Sculpture' }] }
 
 describe('Tag filter navigation across Artworks and ArtworkDetail', () => {
+  useFixedDay()
+
   it('Artworks reads ?cohort query, shows active filter bar with cohort count, and clears filter cleanly', async () => {
     const localVue = createLocalVue()
-    localVue.use(Router)
+    
     localVue.use(Coreui)
     localVue.mixin(i18nMixin)
-    const router = new Router({
-      mode: 'abstract',
+    const router = createRouter({
+      history: createMemoryHistory(),
       routes: [
         { path: '/artworks', name: 'Artworks', component: Artworks },
         { path: '/archive', name: 'Archive', component: Artworks },
@@ -55,16 +58,16 @@ describe('Tag filter navigation across Artworks and ArtworkDetail', () => {
     await wrapper.find('.active-filter-remove').trigger('click')
     expect(wrapper.vm.filters.cohort).toBe('all')
     expect(wrapper.vm.filteredArtworks).toHaveLength(3)
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   it('ArtworkDetail renders clickable cohort and category tags and navigates with query params', async () => {
     const localVue = createLocalVue()
-    localVue.use(Router)
+    
     localVue.use(Coreui)
     localVue.mixin(i18nMixin)
-    const router = new Router({
-      mode: 'abstract',
+    const router = createRouter({
+      history: createMemoryHistory(),
       routes: [
         { path: '/artwork/:id', name: 'ArtworkDetail', component: ArtworkDetail },
         { path: '/artworks', name: 'Artworks', component: {} },
@@ -110,6 +113,6 @@ describe('Tag filter navigation across Artworks and ArtworkDetail', () => {
     push.mockClear()
     await catBtn.trigger('click')
     expect(push).toHaveBeenCalledWith({ path: '/artworks', query: { category: 'จิตรกรรม' } })
-    wrapper.destroy()
+    wrapper.unmount()
   })
 })

@@ -125,7 +125,7 @@
                                     <div class="artist-info-meta">
                                         <span class="label">{{ $i18n.locale === 'en' ? 'Master Creator' : 'ศิลปินผู้สร้างสรรค์' }}</span>
                                         <h4 class="artist-name mb-0">
-                                            <router-link v-if="artistProfileRoute" :to="artistProfileRoute" @click.native.stop>{{ getName($i18n.locale, artwork.artist) }}</router-link>
+                                            <router-link v-if="artistProfileRoute" :to="artistProfileRoute" @click.stop>{{ getName($i18n.locale, artwork.artist) }}</router-link>
                                             <span v-else>{{ $i18n.locale === 'en' ? 'Unknown Artist' : 'ศิลปินนิรนาม' }}</span>
                                         </h4>
                                     </div>
@@ -336,7 +336,7 @@
                                     <div class="artist-info-meta">
                                         <span class="label">{{ $i18n.locale === 'en' ? 'Master Creator' : 'ศิลปินผู้สร้างสรรค์' }}</span>
                                         <h4 class="artist-name mb-0">
-                                            <router-link v-if="artistProfileRoute" :to="artistProfileRoute" @click.native.stop>{{ getName($i18n.locale, artwork.artist) }}</router-link>
+                                            <router-link v-if="artistProfileRoute" :to="artistProfileRoute" @click.stop>{{ getName($i18n.locale, artwork.artist) }}</router-link>
                                             <span v-else>{{ $i18n.locale === 'en' ? 'Unknown Artist' : 'ศิลปินนิรนาม' }}</span>
                                         </h4>
                                     </div>
@@ -400,7 +400,7 @@
 
             <!-- Clean & Prominent Added to Cart Success Modal -->
             <CModal
-                :show.sync="showAddedModal"
+                v-model:show="showAddedModal"
                 centered
                 class="cart-alert-modal"
                 :closeOnBackdrop="true"
@@ -880,7 +880,7 @@ export default {
             }
         }, 5000);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         this.fetchSequence++;
         if (this.polling) {
             clearInterval(this.polling);
@@ -1678,12 +1678,12 @@ export default {
 }
 
 /* Clean & Prominent Cart Alert Modal */
-.cart-alert-modal ::v-deep .modal-dialog {
+.cart-alert-modal :deep(.modal-dialog) {
     max-width: 460px;
     margin: 1.75rem auto;
 }
 
-.cart-alert-modal ::v-deep .modal-content {
+.cart-alert-modal :deep(.modal-content) {
     border-radius: 28px;
     border: none;
     box-shadow: 0 25px 60px rgba(0, 0, 0, 0.18);
@@ -1691,8 +1691,8 @@ export default {
     overflow: hidden;
 }
 
-.cart-alert-modal ::v-deep .modal-header,
-.cart-alert-modal ::v-deep .modal-footer {
+.cart-alert-modal :deep(.modal-header),
+.cart-alert-modal :deep(.modal-footer) {
     display: none !important;
 }
 

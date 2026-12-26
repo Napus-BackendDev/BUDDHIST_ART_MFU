@@ -1,6 +1,6 @@
-import { createLocalVue, mount } from '@vue/test-utils'
-import Vuex from 'vuex'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, mount } from '../mount'
+import { createStore } from 'vuex'
+import Coreui from '@/coreui'
 import RolesManagement from '@/views/Admin/RolesManagement.vue'
 import Submissions from '@/views/Admin/Submissions.vue'
 import { buildDefaultPermissions } from '@/utils/permissions'
@@ -29,11 +29,10 @@ const flushPromises = async wrapper => {
 
 async function mountRoles(rolePerm = 'edit') {
   const localVue = createLocalVue()
-  localVue.use(Vuex)
-  localVue.use(Coreui)
+    localVue.use(Coreui)
 
   const dispatch = jest.fn(() => Promise.resolve())
-  const store = new Vuex.Store({
+  const store = createStore({
     modules: {
       auth: {
         namespaced: true,
@@ -101,7 +100,7 @@ describe('Single-page RolesManagement and tab-free Submissions', () => {
         permissions: expect.objectContaining({ overview: 'view', submissions: 'view' }),
       })
     )
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   test('RolesManagement uses CModal for Create Role and inline 2-step confirmation for Delete', async () => {
@@ -137,7 +136,7 @@ describe('Single-page RolesManagement and tab-free Submissions', () => {
     await flushPromises(wrapper)
 
     expect(dispatch).toHaveBeenCalledWith('setting/roles/remove', { _id: 'role-reviewer' })
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   test('RolesManagement hides mutating controls and disables pills in View-Only mode', async () => {
@@ -147,15 +146,14 @@ describe('Single-page RolesManagement and tab-free Submissions', () => {
     expect(wrapper.findAll('button').filter(b => b.text().includes('Create Role')).length).toBe(0)
     const disabledPills = wrapper.findAll('button.level-pill:disabled')
     expect(disabledPills.length).toBeGreaterThan(0)
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   test('Submissions renders submissions list directly without Archive & 1-Year Lifecycle tabs', () => {
     const localVue = createLocalVue()
-    localVue.use(Vuex)
-    localVue.use(Coreui)
+        localVue.use(Coreui)
 
-    const store = new Vuex.Store({
+    const store = createStore({
       modules: {
         auth: {
           namespaced: true,
@@ -204,7 +202,7 @@ describe('Single-page RolesManagement and tab-free Submissions', () => {
 
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Archive & 1-Year Lifecycle')
-    expect(wrapper.find('submissiontable-stub').exists()).toBe(true)
-    wrapper.destroy()
+    expect(wrapper.find('submission-table-stub').exists()).toBe(true)
+    wrapper.unmount()
   })
 })

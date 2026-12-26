@@ -1,5 +1,5 @@
-import { mount, createLocalVue } from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { mount, createLocalVue } from '../mount'
+import Coreui from '@/coreui'
 import i18nMixin from '@/mixins/i18nMixin'
 import Create from '@/views/Admin/components/modal/submission/SubmissionCreateModal.vue'
 import Edit from '@/views/Admin/components/modal/submission/SubmissionEditModal.vue'
@@ -17,14 +17,14 @@ test.each([Create,Edit].flatMap(component=>['en','th'].map(locale=>[component,lo
  const w=mountForm(component,locale);await w.setProps({show:true})
  const fields=w.findAll('input')
  expect(fields.length).toBeGreaterThanOrEqual(8)
- for(const field of fields.wrappers)expect(Boolean(field.element.labels.length || field.attributes('aria-label'))).toBe(true)
+ for(const field of fields)expect(Boolean(field.element.labels.length || field.attributes('aria-label'))).toBe(true)
  expect(w.find('.close-btn').attributes('aria-label')).toBe(locale==='en'?'Close':'ปิด')
  const choice=w.find('button.student-item');expect(choice.exists()).toBe(true)
- for(const item of w.findAll('button.student-item').wrappers)expect(['true','false']).toContain(item.attributes('aria-pressed'))
+ for(const item of w.findAll('button.student-item'))expect(['true','false']).toContain(item.attributes('aria-pressed'))
  const before=choice.attributes('aria-pressed');await choice.trigger('click')
  expect(w.find('button.student-item').attributes('aria-pressed')).toBe(before==='true'?'false':'true')
  expect(w.find('button.select-all-toggle').exists()).toBe(true)
- w.destroy()
+ w.unmount()
 })
 
 test('reopening the same edit portal discards unsaved fields and learner selection',async()=>{
@@ -32,7 +32,7 @@ test('reopening the same edit portal discards unsaved fields and learner selecti
  await w.setData({form:{...w.vm.form,title:'Unsaved'},selectedStudents:[],studentSearch:'stale query'})
  await w.setProps({show:false});await w.setProps({show:true})
  expect(w.vm.form.title).toBe('Saved portal');expect(w.vm.selectedStudents).toEqual(['qa-student','qa-returning']);expect(w.vm.studentSearch).toBe('')
- w.destroy()
+ w.unmount()
 })
 
 test('all three submission entry choices are native buttons with no nested file input',async()=>{
@@ -43,5 +43,5 @@ test('all three submission entry choices are native buttons with no nested file 
  await buttons.at(0).trigger('click');expect(w.emitted('manual')).toHaveLength(1)
  await buttons.at(2).trigger('click');expect(w.emitted('artwork-import')).toHaveLength(1)
  expect(w.find('.close-btn').attributes('aria-label')).toBe('Close')
- w.destroy()
+ w.unmount()
 })

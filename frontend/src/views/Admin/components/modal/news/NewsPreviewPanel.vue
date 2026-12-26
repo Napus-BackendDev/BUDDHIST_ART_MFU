@@ -46,5 +46,5 @@ export default {
 </script>
 
 <style scoped>
-.news-preview-content ::v-deep img { max-width: 100%; height: auto; }
+.news-preview-content :deep(img) { max-width: 100%; height: auto; }
 </style>

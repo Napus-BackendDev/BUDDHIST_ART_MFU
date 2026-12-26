@@ -1,8 +1,15 @@
+const logError = require('../../../../helpers/logError');
 const mongo = require('mongodb');
 const New = require('../controller/new');
 const ResMessage = require("../../Settings/service/message");
 
+const { assertImages, imagesOf } = require('../../../../helpers/imageSource');
+const { shownTo } = require('../../../../helpers/mediaLinks');
+
+const { pickFields } = require('../../../../helpers/requestFields');
+
 const MAX_NEWS_IMAGES = 12;
+const FIELDS = ['title', 'description', 'images'];
 
 exports.MAX_NEWS_IMAGES = MAX_NEWS_IMAGES;
 
@@ -32,9 +39,11 @@ exports.onCreate = async function (request, response) {
         if (Array.isArray(request.body && request.body.images) && request.body.images.length > MAX_NEWS_IMAGES) {
             return response.status(400).json({ code: '40000', message: `Maximum ${MAX_NEWS_IMAGES} images allowed per news article (including cover).` });
         }
-        const doc = await New.onCreate(request.body);
+        assertImages(request.body, { shown: shownTo(request), owner: {} });
+        const doc = await New.onCreate(pickFields(request.body, FIELDS));
         return ResMessage.sendResponse(response, 0, 20000, doc);
     } catch (err) {
+        if (err.status === 400) return response.status(400).json({ code: '40000', message: err.message });
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };
@@ -82,7 +91,7 @@ exports.onUpload = async function (request, response) {
         const doc = await New.onUpdate(query, { $push: { images: { $each: imagePaths } } }, [], "images");
         return ResMessage.sendResponse(response, 0, 20000, doc);
     } catch (err) {
-        console.error("Upload Error Details:", err);
+        logError("Upload Error Details:", err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };
@@ -95,10 +104,12 @@ exports.onUpdate = async function (request, response) {
         let query = {}
         query._id = new mongo.ObjectId(request.body._id);
 
-        const doc = await New.onUpdate(query, request.body);
+        assertImages(request.body, { known: imagesOf(await New.onQuery(query)), shown: shownTo(request), owner: {} });
+        const doc = await New.onUpdate(query, pickFields(request.body, FIELDS));
         return ResMessage.sendResponse(response, 0, 20000, doc);
     } catch (err) {
-        console.error(err);
+        if (err.status === 400) return response.status(400).json({ code: '40000', message: err.message });
+        logError('[New]', err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };

@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount } from '../mount'
 import Artworks from '@/views/Admin/Artworks.vue'
 import Choice from '@/views/Admin/components/modal/artwork/ArtworkCreateChoiceModal.vue'
 
@@ -15,7 +15,7 @@ test('artwork choices support native keyboard activation without nesting the fil
  expect(w.emitted('import')).toHaveLength(1)
  expect(w.emitted('update:show')).toBeUndefined()
  expect(input.value).toBe('')
- w.destroy()
+ w.unmount()
 })
 
 test('English validation identifies the row and learner mismatch in English', () => {

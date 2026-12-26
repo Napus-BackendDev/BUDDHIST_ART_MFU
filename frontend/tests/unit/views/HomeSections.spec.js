@@ -1,12 +1,15 @@
-import { createLocalVue, shallowMount } from '@vue/test-utils'
+import { createLocalVue, shallowMount } from '../mount'
 import * as artworkPurchase from '@/utils/artworkPurchase'
 import i18nMixin from '@/mixins/i18nMixin'
 import SectionFeaturedHome from '@/views/page/components/SectionFeaturedHome.vue'
 import SectionStudentShowcase from '@/views/page/components/SectionStudentShowcase.vue'
+import useFixedDay from '../fixedDay'
 
 const status = value => ({ title: [{ key: 'en', value }] })
 
 describe('Homepage artwork sections feedback', () => {
+  useFixedDay()
+
   it('SectionFeaturedHome uses Latest Learner Artworks title, prioritizes purchasable works strictly from the latest cohort, avoids Showcase top overlap when pool allows, and uses deterministic seeded shuffle', () => {
     const localVue = createLocalVue()
     localVue.mixin(i18nMixin)
@@ -54,7 +57,7 @@ describe('Homepage artwork sections feedback', () => {
     expect(w2.vm.filteredArtworks).toHaveLength(4)
     expect(w2.vm.filteredArtworks.every(a => a._id.startsWith('c6-'))).toBe(true)
 
-    w1.destroy(); w1Again.destroy(); w2.destroy()
+    w1.unmount(); w1Again.unmount(); w2.unmount()
   })
 
   it('SectionFeaturedHome fills remaining slots from the next newest cohort only when the latest cohort has fewer than 4 artworks', () => {
@@ -82,7 +85,7 @@ describe('Homepage artwork sections feedback', () => {
     expect(ids).toHaveLength(4)
     expect(ids).toEqual(expect.arrayContaining(['c7-1', 'c7-2', 'c6-1', 'c6-2']))
     expect(ids).not.toContain('c5-1')
-    w.destroy()
+    w.unmount()
   })
 
   it('SectionStudentShowcase keeps showcase heading, shuffles equally once per day across approved works without purchasable or view bias, and shows up to 12 items', () => {
@@ -141,6 +144,6 @@ describe('Homepage artwork sections feedback', () => {
     expect(picked).not.toEqual(w2.vm.filteredStudentWorks.map(a => a._id))
 
     seedSpy.mockRestore()
-    w1.destroy(); w1Again.destroy(); w2.destroy()
+    w1.unmount(); w1Again.unmount(); w2.unmount()
   })
 })

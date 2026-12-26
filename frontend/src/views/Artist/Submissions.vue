@@ -108,6 +108,7 @@ import { retryAtFromHeaders } from '@/utils/rateLimit'
 
 export default {
     name: 'ArtistSubmissions',
+    emits: ['view-detail'],
     data() {
         return { loading: false, loadError: '', retryAt: 0, retryNow: 0, retryTimer: null }
     },
@@ -129,7 +130,7 @@ export default {
     created() {
         this.fetchSubmissions();
     },
-    beforeDestroy() {
+    beforeUnmount() {
         clearTimeout(this.retryTimer);
     },
     methods: {

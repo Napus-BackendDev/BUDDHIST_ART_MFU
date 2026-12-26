@@ -1,5 +1,7 @@
 let capturedHtml = '';
 const mockPage = {
+  setRequestInterception: jest.fn(async () => undefined),
+  on: jest.fn(),
   setContent: jest.fn(async (html) => {
     capturedHtml = html;
   }),

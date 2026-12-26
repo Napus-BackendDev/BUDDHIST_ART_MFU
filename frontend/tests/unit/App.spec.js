@@ -1,11 +1,10 @@
-import { shallowMount, createLocalVue } from '@vue/test-utils'
-import VueRouter from 'vue-router'
-import CoreuiVue from '@coreui/vue'
+import { shallowMount, createLocalVue } from './mount'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import CoreuiVue from '@/coreui'
 import App from '@/App'
 
 const localVue = createLocalVue()
-localVue.use(VueRouter)
-const router = new VueRouter()
+const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: {} }] })
 
 
 localVue.use(CoreuiVue)
@@ -19,13 +18,13 @@ describe('App.vue', () => {
       localVue,
       router
     })
-    expect(wrapper.isVueInstance()).toBe(true)
+    expect(wrapper.vm).toBeTruthy()
   })
   it('is App', () => {
     const wrapper = shallowMount(App, {
       localVue,
       router
     })
-    expect(wrapper.is(App)).toBe(true)
+    expect(wrapper.vm.$options.name).toBe('App')
   })
 })

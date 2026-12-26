@@ -4,9 +4,11 @@
             <TheHeaderUser />
             <div class="c-body">
                 <main class="c-main">
-                    <transition name="fade">
-                        <router-view></router-view>
-                    </transition>
+                    <router-view v-slot="{ Component }">
+                      <transition name="fade">
+                        <component :is="Component" />
+                      </transition>
+                    </router-view>
                 </main>
                 <TheFooterUser />
             </div>
@@ -14,7 +16,6 @@
         <CenterLoading />
 
         <SignIn />
-        <TwoFA />
 
         <transition name="pending-payment-notice">
             <section
@@ -34,8 +35,7 @@
                     <span class="pending-payment-notice__copy">
                         <strong>{{ pendingPaymentTitle }}</strong>
                         <span>{{ pendingPaymentMessage }}</span>
-                    </span>
-                    <span class="pending-payment-notice__action">
+                    </span> <span class="pending-payment-notice__action">
                         {{ $i18n.locale === 'en' ? 'View orders' : 'ไปที่คำสั่งซื้อ' }}
                         <CIcon name="cil-arrow-right" class="ml-1" aria-hidden="true" />
                     </span>
@@ -58,13 +58,11 @@ import TheHeaderUser from './TheHeader'
 import TheFooterUser from './TheFooterUser'
 import CenterLoading from "@/projects/components/dialog/CenterLoading.vue";
 import SignIn from "@/projects/components/dialog/SignIn.vue";
-import TwoFA from "@/projects/components/dialog/TwoFA.vue";
 import { canUploadPaymentSlip } from '@/utils/paymentSlip';
 
 export default {
     name: 'TheContainerUser',
     components: {
-        TwoFA,
         SignIn,
         CenterLoading,
         TheHeaderUser,
@@ -81,7 +79,7 @@ export default {
     mounted() {
         this.paymentDeadlineTimer = setInterval(() => { this.now = Date.now(); }, 1000);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         clearInterval(this.paymentDeadlineTimer);
     },
     computed: {
@@ -192,7 +190,7 @@ export default {
     transition: opacity 0.3s;
 }
 
-.fade-enter,
+.fade-enter-from,
 .fade-leave-to {
     opacity: 0;
 }
@@ -314,7 +312,7 @@ export default {
     transition: opacity 0.22s ease, transform 0.22s ease;
 }
 
-.pending-payment-notice-enter,
+.pending-payment-notice-enter-from,
 .pending-payment-notice-leave-to {
     opacity: 0;
     transform: translateY(-10px);

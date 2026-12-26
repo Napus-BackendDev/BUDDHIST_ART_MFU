@@ -102,7 +102,7 @@ async function migrate({ apply = false } = {}) {
 
 async function main() {
     if (!process.env.MONGODB) throw new Error('MONGODB URI not found in .env.dev');
-    await mongoose.connect(process.env.MONGODB, { useNewUrlParser: true, useUnifiedTopology: true });
+    await mongoose.connect(process.env.MONGODB);
     const summary = await migrate({ apply: process.argv.includes('--apply') });
     console.log(JSON.stringify(summary, null, 2));
     await mongoose.disconnect();

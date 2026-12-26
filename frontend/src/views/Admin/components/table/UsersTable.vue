@@ -18,7 +18,7 @@
                 <template #name_student_id="{ item }">
                     <td class="py-3">
                         <div class="d-flex align-items-center">
-                            <a v-if="item.image && !failedImages[item._id]" :href="getImageUrl(item.image)" target="_blank" class="avatar-circle mr-3 overflow-hidden d-flex align-items-center justify-content-center" style="cursor: pointer; text-decoration: none;">
+                            <a v-if="item.image && !failedImages[item._id]" :href="getImageUrl(item.image)" target="_blank" rel="noopener noreferrer" class="avatar-circle mr-3 overflow-hidden d-flex align-items-center justify-content-center" style="cursor: pointer; text-decoration: none;">
                                 <img :src="getImageUrl(item.image)" style="width: 100%; height: 100%; object-fit: cover;" @error="handleImageError(item._id)" />
                             </a>
                             <div v-else class="avatar-circle mr-3 overflow-hidden d-flex align-items-center justify-content-center"
@@ -91,10 +91,10 @@
                             <button type="button" class="action-btn icon-view" :aria-label="($i18n.locale === 'en' ? 'View user: ' : 'ดูผู้ใช้: ') + (getName($i18n.locale, item) || getName('en', item) || item.studentId)" v-c-tooltip="$i18n.locale === 'en' ? 'View' : 'ดู'" @click="handleView(item)">
                                 <CIcon name="cilMagnifyingGlass" size="lg" />
                             </button>
-                            <button v-if="!readOnly" type="button" class="action-btn icon-edit mx-2" :aria-label="($i18n.locale === 'en' ? 'Edit user: ' : 'แก้ไขผู้ใช้: ') + (getName($i18n.locale, item) || getName('en', item) || item.studentId)" v-c-tooltip="$i18n.locale === 'en' ? 'Edit' : 'แก้ไข'" @click="handleEdit(item)">
+                            <button v-if="canManage(item)" type="button" class="action-btn icon-edit mx-2" :aria-label="($i18n.locale === 'en' ? 'Edit user: ' : 'แก้ไขผู้ใช้: ') + (getName($i18n.locale, item) || getName('en', item) || item.studentId)" v-c-tooltip="$i18n.locale === 'en' ? 'Edit' : 'แก้ไข'" @click="handleEdit(item)">
                                 <CIcon name="cil-pencil" size="lg" />
                             </button>
-                            <button v-if="!readOnly" type="button" class="action-btn icon-danger" :aria-label="($i18n.locale === 'en' ? 'Delete user: ' : 'ลบผู้ใช้: ') + (getName($i18n.locale, item) || getName('en', item) || item.studentId)" v-c-tooltip="$i18n.locale === 'en' ? 'Delete' : 'ลบ'" @click="handleDelete(item)">
+                            <button v-if="canManage(item)" type="button" class="action-btn icon-danger" :aria-label="($i18n.locale === 'en' ? 'Delete user: ' : 'ลบผู้ใช้: ') + (getName($i18n.locale, item) || getName('en', item) || item.studentId)" v-c-tooltip="$i18n.locale === 'en' ? 'Delete' : 'ลบ'" @click="handleDelete(item)">
                                 <CIcon name="cil-trash" size="lg" />
                             </button>
                         </div>
@@ -103,7 +103,7 @@
             </CDataTable>
         </div>
 
-        <TablePaginationFooter :total="filteredUsers.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="users" noun-th="ผู้ใช้งาน" />
+        <TablePaginationFooter :total="filteredUsers.length" v-model:active-page="activePage" v-model:items-per-page="itemsPerPage" noun-en="users" noun-th="ผู้ใช้งาน" />
     </CCard>
 </template>
 
@@ -112,6 +112,7 @@ import { mapGetters } from 'vuex';
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 import { normalizeCourse, courseLabel } from '@/utils/courses';
 import TablePaginationFooter from './TablePaginationFooter.vue';
+import { isAdminSession } from '@/utils/permissions';
 import {
     getRoleEnName,
     getSystemRoleKey,
@@ -122,6 +123,7 @@ import {
 
 export default {
     name: 'UsersTable',
+    emits: ['view', 'edit', 'delete'],
     components: { TablePaginationFooter },
     mixins: [statusBadgeMixin],
     props: {
@@ -217,11 +219,14 @@ export default {
         }
     },
     methods: {
+        canManage(item) {
+            return !this.readOnly && (isAdminSession(this) || getRoleEnName(item.role, this.roles) !== 'Admin');
+        },
         courseText(course) {
             return courseLabel(course, this.$i18n.locale);
         },
         handleImageError(id) {
-            this.$set(this.failedImages, id, true);
+            this.failedImages[id] = true;
         },
         getImageUrl(image) {
             if (!image) return '';

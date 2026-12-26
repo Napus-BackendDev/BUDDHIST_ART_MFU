@@ -1,7 +1,7 @@
 import Vue from 'vue'
-// import { mount, shallowMount } from '@vue/test-utils';
-import { mount } from '@vue/test-utils';
-import CoreuiVue from '@coreui/vue'
+// import { mount, shallowMount } from '../../mount';
+import { mount } from '../../mount';
+import CoreuiVue from '@/coreui'
 import Tables from '@/views/tables/Tables'
 
 Vue.use(CoreuiVue)

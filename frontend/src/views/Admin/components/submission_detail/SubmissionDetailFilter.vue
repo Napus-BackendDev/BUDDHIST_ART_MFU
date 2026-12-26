@@ -8,7 +8,7 @@
           <div class="search-field-wrapper">
             <CIcon name="cilMagnifyingGlass" class="search-icon-fixed" />
             <CInput 
-              id="assignment-title-search" :value="value.search"
+              id="assignment-title-search" :value="modelValue.search"
               @input="updateFilter('search', $event)"
               class="m-0 border-0 custom-input-plain"
               :placeholder="$i18n.locale === 'en' ? 'Assignment title...' : 'หัวข้องาน...'" 
@@ -41,7 +41,7 @@
               v-for="range in ['All Time', 'Today', 'This Week', 'Last 30 Days', 'This Year']" 
               :key="range"
               @click="setQuickRange(range)"
-              :class="['range-btn', { 'active': value.quickRange === range }]"
+              :class="['range-btn', { 'active': modelValue.quickRange === range }]"
             >
               {{ getQuickRangeLabel(range) }}
             </CButton>
@@ -87,31 +87,32 @@
 </template>
 
 <script>
-import { CDropdown, CDropdownItem } from '@coreui/vue';
+import { CDropdown, CDropdownItem } from '@/coreui';
 import moment from 'moment'
 
 export default {
   name: 'SubmissionDetailFilter',
+  emits: ['update:modelValue'],
   components: {
     CDropdown,
     CDropdownItem
   },
   props: {
-    value: {
+    modelValue: {
       type: Object,
       required: true
     }
   },
   computed: {
     statusLabel() {
-      if (this.$i18n.locale === 'en') return this.value.status
-      return { 'All Status': 'สถานะทั้งหมด', 'Not Open Yet': 'ระบบยังไม่เปิด', 'In Progress': 'กำลังดำเนินการ', Closed: 'ปิดแล้ว' }[this.value.status] || this.value.status
+      if (this.$i18n.locale === 'en') return this.modelValue.status
+      return { 'All Status': 'สถานะทั้งหมด', 'Not Open Yet': 'ระบบยังไม่เปิด', 'In Progress': 'กำลังดำเนินการ', Closed: 'ปิดแล้ว' }[this.modelValue.status] || this.modelValue.status
     },
     formattedStartDate() {
-      return this.value.startDate ? moment(this.value.startDate).format('YYYY-MM-DD') : ''
+      return this.modelValue.startDate ? moment(this.modelValue.startDate).format('YYYY-MM-DD') : ''
     },
     formattedEndDate() {
-      return this.value.endDate ? moment(this.value.endDate).format('YYYY-MM-DD') : ''
+      return this.modelValue.endDate ? moment(this.modelValue.endDate).format('YYYY-MM-DD') : ''
     }
   },
   methods: {
@@ -134,17 +135,17 @@ export default {
       return range;
     },
     updateFilter(key, val) {
-      const newFilters = { ...this.value, [key]: val }
-      this.$emit('input', newFilters)
+      const newFilters = { ...this.modelValue, [key]: val }
+      this.$emit('update:modelValue', newFilters)
     },
     onDateInput(type, val) {
       const dateVal = val ? moment(val).toDate() : null
       const newFilters = { 
-        ...this.value, 
+        ...this.modelValue, 
         [type]: dateVal,
         quickRange: 'Custom'
       }
-      this.$emit('input', newFilters)
+      this.$emit('update:modelValue', newFilters)
     },
     setQuickRange(rangeType) {
       let start = null
@@ -175,12 +176,12 @@ export default {
       }
 
       const newFilters = {
-        ...this.value,
+        ...this.modelValue,
         quickRange: rangeType,
         startDate: start ? start.toDate() : null,
         endDate: end ? end.toDate() : null
       }
-      this.$emit('input', newFilters)
+      this.$emit('update:modelValue', newFilters)
     }
   }
 }
@@ -237,12 +238,12 @@ export default {
   width: 100%;
 }
 
-.custom-input-plain ::v-deep .form-group {
+.custom-input-plain :deep(.form-group) {
   margin-bottom: 0 !important;
   width: 100%;
 }
 
-.custom-input-plain ::v-deep .form-control {
+.custom-input-plain :deep(.form-control) {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -325,7 +326,7 @@ export default {
   margin-bottom: 0 !important;
 }
 
-.custom-date-field ::v-deep .form-control {
+.custom-date-field :deep(.form-control) {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -339,7 +340,7 @@ export default {
   padding-right: 20px;
 }
 
-.custom-date-field ::v-deep .form-control::-webkit-calendar-picker-indicator {
+.custom-date-field :deep(.form-control::-webkit-calendar-picker-indicator) {
   position: absolute;
   left: 0;
   top: 0;
@@ -386,7 +387,7 @@ export default {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05) !important;
 }
 
-::v-deep .dropdown-menu {
+:deep(.dropdown-menu) {
   width: 100% !important;
   min-width: 100% !important;
   max-width: 100% !important;

@@ -5,7 +5,8 @@ jest.mock('../helpers/pdf.service', () => ({
 }));
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
-const { getApp, closeDatabase } = require('./appHelper');
+const { signedIn } = require('./jestSupport/session');
+const { getApp, closeDatabase, signInAs } = require('./appHelper');
 const Order = require('../server/Project/Order/models/order.model');
 const User = require('../server/Project/User/models/user.model');
 const Status = require('../server/Project/Settings/models/status.model');
@@ -14,7 +15,7 @@ const Artwork = require('../server/Project/Artwork/models/artwork.model');
 describe('Order resource authorization', () => {
   jest.setTimeout(30000);
   let app, buyer, other, ownOrder, otherOrder, reserved, approved, buyerToken, adminToken;
-  const call = (method, token, path = '/api/v1/order') => request(app)[method](path).set('x-access-token', token);
+  const call = (method, token, path = '/api/v1/order') => request(app)[method](path).set(signedIn(token));
   beforeAll(async () => {
     app = await getApp();
     [buyer, other] = await User.create([{ studentId: 'QA-ORDER-BUYER' }, { studentId: 'QA-ORDER-OTHER' }]);
@@ -28,7 +29,7 @@ describe('Order resource authorization', () => {
     ]);
     const cfg = require('../config/config');
     buyerToken = jwt.sign({ userId: buyer._id, role: 'Customer' }, cfg.jwtSecret);
-    adminToken = jwt.sign({ userId: other._id, role: 'Admin' }, cfg.jwtSecret);
+    adminToken = await signInAs('Admin', other._id);
   });
   afterAll(closeDatabase);
   it('rejects unsupported slip files with a client error before storage or state changes', async () => {
@@ -128,7 +129,7 @@ describe('Order resource authorization', () => {
       const png = { filename: 'slip.png', contentType: 'image/png' };
       await call('put', buyerToken, '/api/v1/order/replace-slip').field('_id', String(withSlip._id)).attach('image', Buffer.from('x'), png).expect(403);
       await call('put', adminToken, '/api/v1/order/replace-slip').field('_id', String(otherOrder._id)).attach('image', Buffer.from('x'), png).expect(409);
-      await call('put', adminToken, '/api/v1/order/replace-slip').field('_id', String(withSlip._id)).attach('image', Buffer.from('x'), png).expect(200);
+      await call('put', adminToken, '/api/v1/order/replace-slip').field('_id', String(withSlip._id)).attach('image', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl3sAAAAASUVORK5CYII=', 'base64'), png).expect(200);
       const saved = await Order.findById(withSlip._id).lean();
       expect(saved.image).toBe('https://drive.example.test/new-slip.png');
       expect(saved.slipHistory).toHaveLength(1);

@@ -1,11 +1,9 @@
-import Vue from 'vue'
-import { shallowMount, createLocalVue } from '@vue/test-utils'
-import Vuex from 'vuex'
-import CoreuiVue from '@coreui/vue'
+import { shallowMount, createLocalVue } from '../mount'
+import { createStore } from 'vuex'
+import CoreuiVue from '@/coreui'
 import Orders from '@/views/Admin/Orders.vue'
 
 const localVue = createLocalVue()
-localVue.use(Vuex)
 localVue.use(CoreuiVue)
 
 describe('Orders.vue', () => {
@@ -65,7 +63,7 @@ describe('Orders.vue', () => {
       get: jest.fn()
     }
 
-    store = new Vuex.Store({
+    store = createStore({
       modules: {
         order: {
           namespaced: true,

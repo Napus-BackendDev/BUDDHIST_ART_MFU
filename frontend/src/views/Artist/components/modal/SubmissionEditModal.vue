@@ -303,7 +303,7 @@
 
                     <ArtworkMultiImageUploader
                         ref="multiUploader"
-                        v-model="imageItems"
+                        v-model:items="imageItems"
                         :use-submission-directive="true"
                         input-id="submission-edit-multi-upload"
                     />
@@ -421,6 +421,7 @@ import { missingLabels, dimensionsOk, priceOk } from '@/utils/missingFields';
 
 export default {
     name: 'ArtworkEditModal',
+    emits: ['update:show', 'save'],
     components: {
         ArtworkMultiImageUploader,
         MissingFieldsHint
@@ -583,36 +584,29 @@ export default {
     },
     methods: {
         handleCategorySelect(id) {
-            console.log('Category selected:', id);
-            this.$set(this.form, 'category', id);
+            this.form.category = id;
         },
         handleStorageSelect(id) {
-            console.log('Storage selected:', id);
-            this.$set(this.form, 'storage', id);
+            this.form.storage = id;
         },
         handleSaleStatusSelect(id) {
-            console.log('Sale Status selected:', id);
-            this.$set(this.form.status, 'sale', id);
+            this.form.status.sale = id;
         },
         async fetchInitialData() {
             try {
                 this.$store.dispatch('user/get', {});
 
                 const categories = await this.$store.dispatch('artwork/category', { method: 'get' });
-                console.log('--- Edit Artwork Categories ---', categories);
                 this.categories = categories || [];
 
                 await this.$store.dispatch('setting/status/get');
                 this.statuses = this.$store.getters['setting/status/item'] || [];
-                console.log('--- Edit Artwork Statuses ---', this.statuses);
 
                 // Fetch storage options
                 await this.$store.dispatch('setting/storage/get');
                 this.storages = this.$store.getters['setting/storage/item'] || [];
-                console.log('--- Edit Artwork Storages ---', this.storages);
                 
                 if (this.artwork) {
-                    console.log('--- Populating Form with Artwork ---', this.artwork);
                     this.populateForm(this.artwork);
                 } else {
                     this.form.artist = this.userId;
@@ -764,8 +758,8 @@ export default {
     letter-spacing: 0.05em;
 }
 
-.custom-input ::v-deep .form-control,
-.custom-textarea ::v-deep .form-control {
+.custom-input :deep(.form-control),
+.custom-textarea :deep(.form-control) {
     border-radius: 12px;
     border: 1px solid #f1f5f9;
     padding: 0.85rem 1.25rem;
@@ -776,8 +770,8 @@ export default {
     color: #1e293b;
 }
 
-.custom-input ::v-deep .form-control:focus,
-.custom-textarea ::v-deep .form-control:focus {
+.custom-input :deep(.form-control:focus),
+.custom-textarea :deep(.form-control:focus) {
     border-color: #8c151533;
     background-color: #ffffff;
     box-shadow: 0 0 0 4px rgba(140, 21, 21, 0.05);
@@ -799,7 +793,7 @@ export default {
     pointer-events: none;
 }
 
-.custom-input-with-prefix ::v-deep .form-control {
+.custom-input-with-prefix :deep(.form-control) {
     padding-left: 2.85rem !important;
     height: 52px !important;
     border-radius: 12px !important;
@@ -808,7 +802,7 @@ export default {
     font-size: 1rem !important;
 }
 
-.custom-input-with-prefix ::v-deep .form-control:focus {
+.custom-input-with-prefix :deep(.form-control:focus) {
     background-color: #ffffff !important;
     border-color: #8c151533 !important;
     box-shadow: 0 0 0 4px rgba(140, 21, 21, 0.05) !important;
@@ -825,7 +819,7 @@ export default {
     z-index: 10;
 }
 
-.custom-input-with-prefix ::v-deep .form-control {
+.custom-input-with-prefix :deep(.form-control) {
     padding-left: 2.2rem !important;
 }
 
@@ -946,7 +940,7 @@ export default {
     color: #64748b;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     display: flex;
     max-height: calc(100vh - 2rem);
     overflow: hidden;
@@ -955,13 +949,13 @@ export default {
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     flex: 0 0 auto;
     border-bottom: 1px solid #f1f5f9;
     padding: 1.15rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     flex: 0 0 auto;
     border-top: 1px solid #f1f5f9;
     padding: 0.85rem 2.5rem;
@@ -969,7 +963,7 @@ export default {
     backdrop-filter: blur(10px);
 }
 
-::v-deep .modal-body {
+:deep(.modal-body) {
     flex: 1 1 auto;
     min-height: 0;
     max-height: none;
@@ -979,7 +973,7 @@ export default {
     padding: 1rem 2rem;
 }
 
-::v-deep .modal-dialog {
+:deep(.modal-dialog) {
     width: calc(100% - 2rem);
     max-width: 1100px;
     min-height: calc(100% - 2rem);
@@ -1086,7 +1080,7 @@ export default {
 }
 
 .sale-settings-under-image .custom-select-btn,
-.sale-settings-under-image .custom-input-with-prefix ::v-deep .form-control {
+.sale-settings-under-image .custom-input-with-prefix :deep(.form-control) {
     background-color: #ffffff !important;
     border-color: #e9e1de !important;
 }
@@ -1145,17 +1139,17 @@ export default {
 }
 
 @media (max-width: 767.98px) {
-    ::v-deep .modal-dialog {
+    :deep(.modal-dialog) {
         width: calc(100% - 1rem);
         margin: 0.5rem auto;
     }
-    ::v-deep .modal-header,
-    ::v-deep .modal-footer,
-    ::v-deep .modal-body {
+    :deep(.modal-header),
+    :deep(.modal-footer),
+    :deep(.modal-body) {
         padding-left: 1rem;
         padding-right: 1rem;
     }
-    ::v-deep .modal-body {
+    :deep(.modal-body) {
         max-height: calc(100dvh - 160px);
         overflow-y: auto;
     }

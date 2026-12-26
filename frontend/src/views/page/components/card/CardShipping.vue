@@ -116,7 +116,7 @@
                 <h6 class="font-weight-bold mb-3 text-dark">{{ $i18n.locale === 'en' ? 'Upload Payment Proof' : 'อัพโหลดหลักฐานการชำระเงิน' }}</h6>
 
                 <!-- Hidden File Input -->
-                <input type="file" ref="fileInput" @change="handleFileUpload" accept="image/*" class="d-none">
+                <input type="file" ref="fileInput" @change="handleFileUpload" accept="image/jpeg,image/png,image/gif,image/webp,.jfif" class="d-none">
 
                 <!-- Upload Area (Clickable) -->
                 <button v-if="!paymentProofImage" type="button" @click="triggerUpload"
@@ -153,7 +153,7 @@
             </CCardBody>
         </CCard>
 
-        <CModal :show.sync="confirmWithoutSlip" centered
+        <CModal v-model:show="confirmWithoutSlip" centered
             :title="$i18n.locale === 'en' ? 'Finish without a payment slip?' : 'เสร็จสิ้นโดยไม่แนบสลิป?'">
             <p class="mb-0">{{ $i18n.locale === 'en'
                 ? 'Your order will remain awaiting payment. You can upload your payment slip later in your Profile before the reservation deadline.'
@@ -173,6 +173,7 @@ import { paymentSlipIssue, paymentSlipMessage } from '@/utils/paymentSlip';
 
 export default {
     name: 'CardShipping',
+    emits: ['create-order', 'submit-payment'],
     props: {
         loading: {
             type: Boolean,
@@ -254,7 +255,7 @@ export default {
             await this.autofillUserData();
         }
     },
-    beforeDestroy() {
+    beforeUnmount() {
         if (this.paymentProofImage) URL.revokeObjectURL(this.paymentProofImage);
     },
     methods: {
@@ -420,7 +421,7 @@ export default {
     background-color: #f8fafc;
 }
 
-::v-deep .form-control:focus {
+:deep(.form-control:focus) {
     background-color: #fff;
     box-shadow: 0 0 0 0.2rem rgba(97, 39, 33, 0.15);
     border-color: #612721;

@@ -1,8 +1,8 @@
 <template>
   <CRow class="mb-4">
     <!-- Total Assignments -->
-    <CCol sm="6" lg="3" @click="$emit('input', 'All Status')" style="cursor: pointer;">
-      <CCard :class="['widget-card', { 'active-widget': value === 'All Status' }]">
+    <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'All Status')" style="cursor: pointer;">
+      <CCard :class="['widget-card', { 'active-widget': modelValue === 'All Status' }]">
         <CCardBody class="d-flex justify-content-between align-items-center p-4">
           <div>
             <div class="widget-title">{{ $i18n.locale === 'en' ? 'Total Assignments' : 'งานที่มอบหมายทั้งหมด' }}</div>
@@ -16,7 +16,7 @@
     </CCol>
 
     <!-- Students Enrolled -->
-    <CCol sm="6" lg="3" @click="$emit('input', 'All Status')" style="cursor: pointer;">
+    <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'All Status')" style="cursor: pointer;">
       <CCard :class="['widget-card', { 'active-widget': false }]">
         <CCardBody class="d-flex justify-content-between align-items-center p-4">
           <div>
@@ -31,8 +31,8 @@
     </CCol>
 
     <!-- Average Progress -->
-    <CCol sm="6" lg="3" @click="$emit('input', 'In Progress')" style="cursor: pointer;">
-      <CCard :class="['widget-card', { 'active-widget': value === 'In Progress' }]">
+    <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'In Progress')" style="cursor: pointer;">
+      <CCard :class="['widget-card', { 'active-widget': modelValue === 'In Progress' }]">
         <CCardBody class="d-flex justify-content-between align-items-center p-4">
           <div>
             <div class="widget-title">{{ $i18n.locale === 'en' ? 'Avg. Progress' : 'ความคืบหน้าเฉลี่ย' }}</div>
@@ -46,7 +46,7 @@
     </CCol>
 
     <!-- Pending Reviews -->
-    <CCol sm="6" lg="3" @click="$emit('input', 'In Progress')" style="cursor: pointer;">
+    <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'In Progress')" style="cursor: pointer;">
       <CCard :class="['widget-card', { 'active-widget': false }]">
         <CCardBody class="d-flex justify-content-between align-items-center p-4">
           <div>
@@ -66,12 +66,13 @@
 import { reviewCounts, submissionProgress } from '@/utils/submissionReview'
 export default {
   name: 'SubmissionDetailWidget',
+  emits: ['update:modelValue'],
   props: {
     submission: {
       type: Object,
       required: true
     },
-    value: {
+    modelValue: {
       type: String,
       default: 'All Status'
     }

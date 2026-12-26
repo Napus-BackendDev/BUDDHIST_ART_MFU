@@ -12,7 +12,7 @@
                 <LineCharts class="h-100" />
             </CCol>
             <CCol md="5" sm="12">
-                <PendingApproval class="h-100" />
+                <PendingApproval class="h-100" :read-only="!canEditArtworks" />
             </CCol>
         </CRow>
         <CRow class="mb-4">
@@ -21,6 +21,7 @@
                     :title="$i18n.locale === 'en' ? 'Recent Orders' : 'คำสั่งซื้อล่าสุด'" 
                     :items="orders" 
                     :loadingItems="loadingItems"
+                    :read-only="!canEditOrders"
                     @view-order="onViewOrder"
                     @edit-order="onEditOrder"
                     @approve="handleApproveOrder"
@@ -30,13 +31,13 @@
         </CRow>
 
         <!-- Order View Modal -->
-        <OrderViewModal :show.sync="showViewModal" :order="selectedOrder" />
+        <OrderViewModal v-model:show="showViewModal" :order="selectedOrder" />
 
         <!-- Order Edit Modal -->
-        <OrderEditModal :show.sync="showEditModal" :order="selectedOrder" @save="handleUpdateOrder" />
+        <OrderEditModal v-model:show="showEditModal" :order="selectedOrder" @save="handleUpdateOrder" />
 
         <!-- Rejection Reason Modal -->
-        <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Reject Order' : 'ปฏิเสธคำสั่งซื้อ'" :show.sync="showRejectModal" color="danger" size="lg">
+        <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Reject Order' : 'ปฏิเสธคำสั่งซื้อ'" v-model:show="showRejectModal" color="danger" size="lg">
             <div class="p-3">
                 <div v-if="statusError" class="alert alert-danger" role="alert">{{ statusError }}</div>
                 <p class="text-muted mb-3">
@@ -69,6 +70,7 @@ import PendingApproval from './components/PendingApproval.vue';
 import OrderTable from './components/table/OrderTable.vue';
 import OrderViewModal from './components/modal/order/OrderViewModal.vue';
 import OrderEditModal from './components/modal/order/OrderEditModal.vue';
+import { hasTabPermission } from '@/utils/permissions';
 
 export default {
     name: 'Overview',
@@ -96,6 +98,12 @@ export default {
     computed: {
         orders() {
             return this.$store.getters['order/orders'] || [];
+        },
+        canEditOrders() {
+            return hasTabPermission(this, 'orders', 'edit');
+        },
+        canEditArtworks() {
+            return hasTabPermission(this, 'artworks', 'edit');
         }
     },
     created() {

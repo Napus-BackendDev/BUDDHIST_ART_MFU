@@ -12,14 +12,12 @@ async function seedCategories() {
         if (!mongoURI) {
             throw new Error('MONGODB URI not found in .env.dev');
         }
+        if (process.env.NODE_ENV === 'production') {
+            throw new Error('Refusing to run: seedCategories deletes every category and must not run in production.');
+        }
 
         console.log('Connecting to MongoDB...');
-        await mongoose.connect(mongoURI, {
-            useNewUrlParser: true,
-            useUnifiedTopology: true,
-            useFindAndModify: false,
-            useCreateIndex: true
-        });
+        await mongoose.connect(mongoURI);
         console.log('Connected successfully.');
 
         // 1. Clear existing data
@@ -109,6 +107,7 @@ async function seedCategories() {
         console.log('All categories seeded successfully!');
 
     } catch (error) {
+        process.exitCode = 1;
         console.error('Error seeding data:', error);
     } finally {
         await mongoose.disconnect();

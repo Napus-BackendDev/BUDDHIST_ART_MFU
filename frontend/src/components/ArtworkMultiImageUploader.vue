@@ -4,7 +4,7 @@
       :id="inputId"
       type="file"
       multiple
-      accept="image/png,image/jpeg,image/webp,.jfif"
+      accept="image/jpeg,image/png,image/gif,image/webp,.jfif"
       :disabled="disabled || processing || items.length >= maxFiles"
       class="uploader-hidden-input"
       @change="onFilesSelected"
@@ -22,11 +22,10 @@
       <div class="uploader-copy">
         <strong class="uploader-title">
           {{ $i18n.locale === 'en' ? 'Select artwork photos' : 'เลือกรูปภาพผลงาน' }}
-        </strong>
-        <span class="uploader-subtitle">
+        </strong> <span class="uploader-subtitle">
           {{ $i18n.locale === 'en'
-            ? 'PNG, JPG, JFIF, WEBP (max 10 MB)'
-            : 'PNG, JPG, JFIF, WEBP (ไม่เกิน 10 MB)' }}
+            ? 'JPG, JFIF, PNG, GIF, WEBP (max 10 MB)'
+            : 'JPG, JFIF, PNG, GIF, WEBP (ไม่เกิน 10 MB)' }}
         </span>
       </div>
       <span class="uploader-counter-pill" :class="{ 'is-full': items.length >= maxFiles }">
@@ -35,8 +34,7 @@
     </label>
 
     <div v-if="curationMode && items.length > 0" class="curation-hint">
-      <CIcon name="cil-info" size="sm" class="mr-2 flex-shrink-0" />
-      <span>
+      <CIcon name="cil-info" size="sm" class="mr-2 flex-shrink-0" /> <span>
         {{ $i18n.locale === 'en'
           ? `Select up to ${displayLimit} photos to publish on the public gallery, or remove unwanted shots.`
           : `เลือก/เรียงลำดับ ${displayLimit} รูปแรกสำหรับแสดงหน้าเว็บไซต์ หรือกดลบรูปที่ไม่ต้องการออก` }}
@@ -192,10 +190,7 @@ let nextUid = 1
 
 export default {
   name: 'ArtworkMultiImageUploader',
-  model: {
-    prop: 'items',
-    event: 'input'
-  },
+  emits: ['update:items'],
   props: {
     items: {
       type: Array,
@@ -250,7 +245,7 @@ export default {
       window.addEventListener('keydown', this.onKeydown)
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.$refs.lightboxPortal && this.$refs.lightboxPortal.parentNode) {
       this.$refs.lightboxPortal.parentNode.removeChild(this.$refs.lightboxPortal)
     }
@@ -313,7 +308,7 @@ export default {
           this.errorMessage = failures[0]
         }
         if (next.length > this.items.length) {
-          this.$emit('input', next)
+          this.$emit('update:items', next)
         }
       } finally {
         this.processing = false
@@ -324,7 +319,7 @@ export default {
       const next = [...this.items]
       const [picked] = next.splice(index, 1)
       next.unshift(picked)
-      this.$emit('input', next)
+      this.$emit('update:items', next)
     },
     moveItem(index, delta) {
       const target = index + delta
@@ -333,7 +328,7 @@ export default {
       const temp = next[index]
       next.splice(index, 1, next[target])
       next.splice(target, 1, temp)
-      this.$emit('input', next)
+      this.$emit('update:items', next)
     },
     removeItem(index) {
       if (index < 0 || index >= this.items.length) return
@@ -341,7 +336,7 @@ export default {
       const next = [...this.items]
       next.splice(index, 1)
       this.errorMessage = ''
-      this.$emit('input', next)
+      this.$emit('update:items', next)
     }
   }
 }

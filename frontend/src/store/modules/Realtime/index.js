@@ -1,5 +1,7 @@
 import { io } from 'socket.io-client';
 
+const RETRY_DELAY = 10000;
+
 const REFRESH_ACTIONS = {
     user: [
         { type: 'user/get', payload: {} },
@@ -32,6 +34,7 @@ const REFRESH_ACTIONS = {
 let socket = null;
 let fallbackTimer = null;
 let refreshTimer = null;
+let retryTimer = null;
 let pendingChanges = [];
 
 function isAdminPage() {
@@ -88,10 +91,13 @@ const RealtimeModule = {
     },
 
     actions: {
-        start({ commit, dispatch }) {
-            if (socket || typeof window === 'undefined') return;
+        start({ commit, dispatch, rootState }) {
+            // The server accepts signed-in accounts only (OWASP audit F-04).
+            if (typeof window === 'undefined' || !rootState.sessionId) return;
+            if (socket) dispatch('stop');
 
             socket = io(getSocketUrl(), {
+                withCredentials: true, // the server reads the session cookie
                 transports: ['websocket', 'polling'],
                 reconnection: true,
                 reconnectionAttempts: Infinity,
@@ -109,9 +115,16 @@ const RealtimeModule = {
                 startFallback(dispatch);
             });
 
-            socket.on('connect_error', () => {
+            socket.on('connect_error', error => {
                 commit('setConnected', false);
                 startFallback(dispatch);
+                // Socket.IO does not retry by itself after the server refuses a connection.
+                if (error && error.message === 'unavailable' && !retryTimer) {
+                    retryTimer = window.setTimeout(() => {
+                        retryTimer = null;
+                        if (socket) socket.connect();
+                    }, RETRY_DELAY);
+                }
             });
 
             socket.on('admin:data-changed', change => {
@@ -132,6 +145,21 @@ const RealtimeModule = {
                     });
                 }, 150);
             });
+        },
+
+        stop({ commit }) {
+            stopFallback();
+            window.clearTimeout(refreshTimer);
+            window.clearTimeout(retryTimer);
+            refreshTimer = null;
+            retryTimer = null;
+            pendingChanges = [];
+            if (socket) {
+                socket.off();
+                socket.disconnect();
+                socket = null;
+            }
+            commit('setConnected', false);
         },
 
         refresh({ dispatch }, change = {}) {

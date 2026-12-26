@@ -12,15 +12,15 @@
             </CCol>
             <CCol md="7" class="d-flex justify-content-md-end flex-wrap gap-2">
                 <div class="d-inline-block mr-2" style="width: 150px;">
-                    <CSelect :options="categories" :value.sync="selectedCategory" class="mb-0 border-0 bg-light"
+                    <CSelect :options="categories" v-model:value="selectedCategory" class="mb-0 border-0 bg-light"
                         style="border-radius: 8px; height: 45px;" />
                 </div>
                 <div class="d-inline-block mr-2" style="width: 150px;">
-                    <CSelect :options="prices" :value.sync="selectedPrice" class="mb-0 border-0 bg-light"
+                    <CSelect :options="prices" v-model:value="selectedPrice" class="mb-0 border-0 bg-light"
                         style="border-radius: 8px; height: 45px;" />
                 </div>
                 <div class="d-inline-block" style="width: 180px;">
-                    <CSelect :options="sorts" :value.sync="selectedSort" class="mb-0 border-0 bg-light"
+                    <CSelect :options="sorts" v-model:value="selectedSort" class="mb-0 border-0 bg-light"
                         style="border-radius: 8px; height: 45px;" />
                 </div>
             </CCol>
@@ -31,6 +31,7 @@
 <script>
 export default {
     name: 'FilterArtworks',
+    emits: ['filter-update'],
     data() {
         return {
             searchQuery: '',
@@ -80,7 +81,7 @@ export default {
 
 <style scoped>
 /* Custom Input Styles */
-::v-deep .input-group-text {
+:deep(.input-group-text) {
     background-color: #f8f9fa;
     /* bg-light */
     border: none;
@@ -88,14 +89,14 @@ export default {
     padding-left: 15px;
 }
 
-::v-deep .input-field {
+:deep(.input-field) {
     background-color: #f8f9fa;
     /* bg-light */
     border: none;
     border-radius: 0 8px 8px 0;
 }
 
-::v-deep .input-field:focus {
+:deep(.input-field:focus) {
     box-shadow: none;
     background-color: #f8f9fa;
 }

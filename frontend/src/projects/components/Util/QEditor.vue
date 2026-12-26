@@ -1,8 +1,7 @@
 <template>
   <div>
-    <quill-editor class=""
-                  :content="content['value']"
-                  @change="onEditor"
+    <RichTextEditor :model-value="content['value']"
+                  @update:model-value="onEditor"
                   :disabled="disabled"
                   :options="editorOptions"
     />
@@ -10,14 +9,11 @@
 </template>
 
 <script>
-import Vue from 'vue'
-import VueQuillEditor from 'vue-quill-editor'
-import 'quill/dist/quill.snow.css'
-
-Vue.use(VueQuillEditor)
+import RichTextEditor from '@/components/RichTextEditor.vue'
 
 export default {
   name: 'QEditor',
+  components: { RichTextEditor },
   props: {
     caption: {
       type: String,
@@ -58,7 +54,7 @@ export default {
   },
 
   methods: {
-    onEditor({ html }) {
+    onEditor(html) {
       if (this.content) {
         this.content['value'] = html;
       }

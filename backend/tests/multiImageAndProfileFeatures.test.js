@@ -1,6 +1,7 @@
 jest.mock('../helpers/google/Mail', () => ({ sendMail: jest.fn().mockResolvedValue({}) }));
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
+const { signedIn } = require('./jestSupport/session');
 const { getApp, closeDatabase } = require('./appHelper');
 const Artwork = require('../server/Project/Artwork/models/artwork.model');
 const Submission = require('../server/Project/Submission/models/submission.model');
@@ -19,7 +20,7 @@ describe('NotebookLM items 1, 2, 6, 7 backend contracts', () => {
 
   const call = (method, role, path) => {
     const client = request(app)[method](path);
-    return role ? client.set('x-access-token', tokens[role]) : client;
+    return role ? client.set(signedIn(tokens[role])) : client;
   };
 
   beforeAll(async () => {

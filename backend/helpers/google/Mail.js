@@ -1,3 +1,4 @@
+const logError = require('../logError');
 const nodemailer = require("nodemailer");
 
 const smtpPort = Number.parseInt(process.env.SMTP_PORT || "25", 10);
@@ -17,7 +18,7 @@ const transporter = nodemailer.createTransport({
 
 exports.sendMail = async function (to, subject, text, html, attachments = []) {
     if (process.env.EMAIL_ENABLED !== "true") {
-        console.log(`[Email] Sending disabled; skipped message to ${to}.`);
+        console.log(`[Email] Sending disabled; message skipped.`);
         return { success: false, disabled: true };
     }
     try {
@@ -31,10 +32,10 @@ exports.sendMail = async function (to, subject, text, html, attachments = []) {
         };
 
         const info = await transporter.sendMail(mailOptions);
-        console.log(`[Email] Mail sent successfully to ${to}. Message ID: ${info.messageId}`);
+        console.log(`[Email] Mail sent successfully. Message ID: ${info.messageId}`);
         return { success: true, messageId: info.messageId };
     } catch (error) {
-        console.error(`[Email] Failed to send email to ${to}:`, error);
+        logError('[Email] Failed to send email:', error);
         throw error;
     }
 };

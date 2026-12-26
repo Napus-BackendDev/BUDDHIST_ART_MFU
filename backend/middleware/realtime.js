@@ -1,10 +1,14 @@
+const { emitAdminChange } = require('../server/routes/socket');
+const { redact } = require('../helpers/auditLog');
+
 const MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const READ_ONLY_SEGMENTS = new Set([
     'auth',
     'certificate',
     'explore',
     'explorers',
-    'invoice'
+    'invoice',
+    'logout'
 ]);
 
 function getApiSegments(url) {
@@ -54,7 +58,8 @@ module.exports = function realtimeMutationEmitter(request, response, next) {
         const io = request.app.get('io');
         if (!io) return;
 
-        io.emit('admin:data-changed', getChange(request.originalUrl, request));
+        emitAdminChange(io, getChange(request.originalUrl, request))
+            .catch(error => console.error('[Realtime]', redact(error.message)));
     });
 
     next();

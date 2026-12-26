@@ -1,6 +1,6 @@
-import { createLocalVue, mount, shallowMount } from '@vue/test-utils'
-import Router from 'vue-router'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, mount, shallowMount } from '../mount'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import Coreui from '@/coreui'
 import CardArtwork from '@/components/CardArtwork.vue'
 import Artworks from '@/views/page/Artworks.vue'
 import Archive from '@/views/page/Archive.vue'
@@ -78,8 +78,8 @@ describe('Submission 1-Year Archive rules', () => {
 
   test('CardArtwork hides prices and cart buttons for archived & Sold Out archived works', () => {
     const localVue = createLocalVue()
-    localVue.use(Router); localVue.use(Coreui); localVue.mixin(i18nMixin)
-    const router = new Router({ mode: 'abstract', routes: [{ path: '/artwork/:id', component: {} }] })
+    localVue.use(Coreui); localVue.mixin(i18nMixin)
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/artwork/:id', component: {} }] })
     const archivedExhibit = makeArt('arch-ex', {
       status: { approval: status('Approved'), sale: status('Exhibition') },
       postTermSale: { applicable: true, mode: 'display_only', decision: 'pending', initialSaleEndsAt: new Date(now - DAY).toISOString() }
@@ -101,13 +101,13 @@ describe('Submission 1-Year Archive rules', () => {
     expect(wrapper.text()).not.toContain('12,000')
     expect(wrapper.text()).toContain('Archive')
     expect(wrapper.text()).toContain('Sold Out')
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   test('Artworks and Archive separate expired works and hide price filters on /archive', () => {
     const localVue = createLocalVue()
-    localVue.use(Router); localVue.use(Coreui); localVue.mixin(i18nMixin)
-    const router = new Router({ mode: 'abstract', routes: [{ path: '/artworks', component: {} }, { path: '/archive', component: {} }] })
+    localVue.use(Coreui); localVue.mixin(i18nMixin)
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/artworks', component: {} }, { path: '/archive', component: {} }] })
 
     const active = makeArt('active-1', {
       postTermSale: { applicable: true, mode: 'initial_term', decision: 'pending', initialSaleEndsAt: new Date(now + 20 * DAY).toISOString() }
@@ -147,7 +147,7 @@ describe('Submission 1-Year Archive rules', () => {
     expect(gallery.text()).toContain('FILTER BY RANGE')
     expect(gallery.vm.heroDescription).toContain('60%')
     expect(gallery.vm.heroDescription).toContain('40%')
-    gallery.destroy()
+    gallery.unmount()
 
     const archive = mountCatalog(true)
     expect(archive.vm.approvedArtworks.map(a => a._id)).toEqual(['arch-1', 'arch-sold-1'])
@@ -155,7 +155,7 @@ describe('Submission 1-Year Archive rules', () => {
     expect(archive.text()).not.toContain('FILTER BY PRICE')
     expect(archive.text()).not.toContain('FILTER BY RANGE')
     expect(archive.vm.heroDescription).toContain('Cohort 1')
-    archive.destroy()
+    archive.unmount()
 
     expect(Archive.name).toBe('Archive')
   })
@@ -165,8 +165,8 @@ describe('Submission 1-Year Archive rules', () => {
     expect(thLocale.header.archive).toBe('คลังผลงาน')
 
     const localVue = createLocalVue()
-    localVue.use(Router); localVue.use(Coreui); localVue.mixin(i18nMixin)
-    const router = new Router({ mode: 'abstract', routes: [{ path: '/artworks', component: {} }, { path: '/archive', component: {} }] })
+    localVue.use(Coreui); localVue.mixin(i18nMixin)
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/artworks', component: {} }, { path: '/archive', component: {} }] })
 
     const mountHero = (locale, archiveMode) => mount(Artworks, {
       localVue,
@@ -186,24 +186,24 @@ describe('Submission 1-Year Archive rules', () => {
     const archiveEn = mountHero('en', true)
     expect(archiveEn.find('.hero-title').text().replace(/\s+/g, ' ').trim()).toBe('Program Art Archive')
     expect(archiveEn.find('.hero-description').text()).toContain('Cohort 1 onward')
-    archiveEn.destroy()
+    archiveEn.unmount()
 
     const archiveTh = mountHero('th', true)
     expect(archiveTh.find('.hero-title').text()).toContain('คลังข้อมูลผลงานของหลักสูตร')
     expect(archiveTh.find('.hero-title').text()).toContain('Art Archive')
     expect(archiveTh.find('.hero-description').text()).toContain('ตั้งแต่รุ่นที่ 1 เป็นต้นมา')
-    archiveTh.destroy()
+    archiveTh.unmount()
 
     const artworksTh = mountHero('th', false)
     expect(artworksTh.find('.hero-description').text()).toContain('ร้อยละ 60')
     expect(artworksTh.find('.hero-description').text()).toContain('ร้อยละ 40')
-    artworksTh.destroy()
+    artworksTh.unmount()
   })
 
   test('Cohort filter displays งานศิลปะ อิสระ / Independent Artwork instead of bare year 2569 for independent works', () => {
     const localVue = createLocalVue()
-    localVue.use(Router); localVue.use(Coreui); localVue.mixin(i18nMixin)
-    const router = new Router({ mode: 'abstract', routes: [{ path: '/artworks', component: {} }] })
+    localVue.use(Coreui); localVue.mixin(i18nMixin)
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/artworks', component: {} }] })
 
     const independentArt = makeArt('ind-1', { courseLevel: '00', academicYear: '2569' })
     const cohortArt = makeArt('coh-1', { courseLevel: '09', academicYear: '2569' })
@@ -227,13 +227,13 @@ describe('Submission 1-Year Archive rules', () => {
     const thLabels = thWrapper.vm.cohortOptions.map(c => thWrapper.vm.formatCohortLabel(c))
     expect(thLabels).toEqual(['รุ่น 09 · 2569', 'รุ่น 05 · 2568', 'งานศิลปะ อิสระ'])
     expect(thLabels).not.toContain('2569')
-    thWrapper.destroy()
+    thWrapper.unmount()
 
     const enWrapper = mountFilter('en')
     const enLabels = enWrapper.vm.cohortOptions.map(c => enWrapper.vm.formatCohortLabel(c))
     expect(enLabels).toEqual(['Cohort 09 · 2569', 'Cohort 05 · 2568', 'Independent Artwork'])
     expect(enLabels).not.toContain('2569')
-    enWrapper.destroy()
+    enWrapper.unmount()
   })
 
   test('ArtworkDetail hides price and purchase button for archived artworks', () => {
@@ -273,7 +273,7 @@ describe('Submission 1-Year Archive rules', () => {
     expect(wrapper.find('.valuation-block').exists()).toBe(false)
     expect(wrapper.find('.btn-purchase-premium').exists()).toBe(false)
     expect(wrapper.text()).toContain('Archive')
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   test('SectionFeaturedHome excludes archived artworks from Homepage', () => {
@@ -297,7 +297,7 @@ describe('Submission 1-Year Archive rules', () => {
       stubs: { CIcon: true, CardArtworks: true }
     })
     expect(wrapper.vm.filteredArtworks.map(a => a._id)).toEqual(['home-active'])
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   test('PostTermSaleNotice renders read-only Archive warning without artist choice buttons', () => {
@@ -319,12 +319,12 @@ describe('Submission 1-Year Archive rules', () => {
     expect(wrapper.findAll('.decision-select-card').length).toBe(0)
     expect(wrapper.text()).toContain('Archive')
     expect(wrapper.text()).not.toContain('วางขายต่อแบบปกติ')
-    wrapper.destroy()
+    wrapper.unmount()
   })
 
   test('Viewing an archived artwork increments views once without affecting active sale artworks', async () => {
     const localVue = createLocalVue()
-    localVue.use(Router); localVue.use(Coreui); localVue.mixin(i18nMixin)
+    localVue.use(Coreui); localVue.mixin(i18nMixin)
     const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0))
 
     const archivedId = '6af69816141b625dacb70c36'
@@ -346,7 +346,7 @@ describe('Submission 1-Year Archive rules', () => {
       return Promise.resolve()
     })
 
-    const archivedRouter = new Router({ mode: 'abstract', routes: [{ path: '/artwork/:id', component: {} }] })
+    const archivedRouter = createRouter({ history: createMemoryHistory(), routes: [{ path: '/artwork/:id', component: {} }] })
     await archivedRouter.push(`/artwork/${archivedId}`)
     const archivedWrapper = shallowMount(ArtworkDetail, {
       localVue,
@@ -370,7 +370,7 @@ describe('Submission 1-Year Archive rules', () => {
     await flushPromises()
     const viewCalls = archivedDispatch.mock.calls.filter(([action]) => action === 'artwork/updateView')
     expect(viewCalls).toHaveLength(1)
-    archivedWrapper.destroy()
+    archivedWrapper.unmount()
 
     const activeDispatch = jest.fn((action) => {
       if (action === 'artwork/explore') return Promise.resolve({ ...active })
@@ -379,7 +379,7 @@ describe('Submission 1-Year Archive rules', () => {
       return Promise.resolve()
     })
 
-    const activeRouter = new Router({ mode: 'abstract', routes: [{ path: '/artwork/:id', component: {} }] })
+    const activeRouter = createRouter({ history: createMemoryHistory(), routes: [{ path: '/artwork/:id', component: {} }] })
     await activeRouter.push(`/artwork/${activeId}`)
     const activeWrapper = shallowMount(ArtworkDetail, {
       localVue,
@@ -397,6 +397,6 @@ describe('Submission 1-Year Archive rules', () => {
     await flushPromises()
     expect(activeDispatch).toHaveBeenCalledWith('artwork/updateView', activeId)
     expect(activeWrapper.vm.artwork.views).toBe(11)
-    activeWrapper.destroy()
+    activeWrapper.unmount()
   })
 })

@@ -1,6 +1,6 @@
-import { createLocalVue, mount } from '@vue/test-utils'
-import Vuex from 'vuex'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, mount } from '../mount'
+import { createStore } from 'vuex'
+import Coreui from '@/coreui'
 import ArtistSubmissions from '@/views/Artist/Submissions.vue'
 import ArtistSubmissionsDetail from '@/views/Artist/SubmissionsDetail.vue'
 import UserOrder from '@/views/User/order.vue'
@@ -31,8 +31,7 @@ const portal = {
 
 const createBaseVue = () => {
   const localVue = createLocalVue()
-  localVue.use(Vuex)
-  localVue.use(Coreui)
+    localVue.use(Coreui)
   localVue.directive('c-tooltip', () => {})
   return localVue
 }
@@ -55,7 +54,7 @@ test('Artist Submissions removes rigid 250px min-width and wraps actions cleanly
   expect(title.exists()).toBe(true)
   expect(title.classes()).not.toContain('text-truncate')
   expect(wrapper.find('.submission-meta-actions').exists()).toBe(true)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('Artist SubmissionsDetail wraps assignment bars and action buttons cleanly on narrow mobile', () => {
@@ -78,7 +77,7 @@ test('Artist SubmissionsDetail wraps assignment bars and action buttons cleanly 
   expect(wrapper.find('.assignment-actions-col').classes()).toContain('flex-wrap')
   expect(wrapper.find('.action-btn-minimal').classes()).toContain('flex-wrap')
   expect(wrapper.findAll('.assignment-action-btn').length).toBe(2)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('User order search box removes rigid 300px inline min-width and wraps table in .table-responsive', () => {
@@ -98,7 +97,7 @@ test('User order search box removes rigid 300px inline min-width and wraps table
   expect(searchBox.attributes('style') || '').not.toContain('min-width: 300px')
   expect(wrapper.find('.table-responsive').exists()).toBe(true)
   expect(wrapper.find('.pagination-footer').classes()).toContain('flex-wrap')
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('Payment confirmation step and Bill actions wrap cleanly on small viewports', () => {
@@ -124,9 +123,9 @@ test('Payment confirmation step and Bill actions wrap cleanly on small viewports
   expect(stepRow.exists()).toBe(true)
   expect(stepRow.classes()).toContain('flex-wrap')
   expect(paymentWrapper.findAll('.step-action-btn').length).toBe(2)
-  paymentWrapper.destroy()
+  paymentWrapper.unmount()
 
-  const store = new Vuex.Store({
+  const store = createStore({
     modules: {
       cart: {
         namespaced: true,
@@ -158,5 +157,5 @@ test('Payment confirmation step and Bill actions wrap cleanly on small viewports
   expect(billRow.exists()).toBe(true)
   expect(billRow.classes()).toContain('flex-wrap')
   expect(billWrapper.findAll('.bill-action-btn').length).toBe(2)
-  billWrapper.destroy()
+  billWrapper.unmount()
 })

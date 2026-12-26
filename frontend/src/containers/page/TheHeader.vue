@@ -20,8 +20,8 @@
                 </CHeaderNavItem>
                 <CDropdown
                     v-else
-                    :show.sync="accountMenu"
-                    @keydown.esc.native.stop.prevent="closeAccountMenu"
+                    v-model:show="accountMenu"
+                    @keydown.esc.stop.prevent="closeAccountMenu"
                     inNav
                     class="c-header-nav-items px-3"
                     placement="bottom-end"
@@ -141,19 +141,19 @@
                             </button>
                         </li>
                         <li class="mb-4">
-                            <CHeaderNavLink to="/" exact class="text-dark h5 p-0" @click.native="mobileMenu = false">{{ $t('header.home') }}</CHeaderNavLink>
+                            <CHeaderNavLink to="/" exact class="text-dark h5 p-0" @click="mobileMenu = false">{{ $t('header.home') }}</CHeaderNavLink>
                         </li>
                         <li class="mb-4">
-                            <CHeaderNavLink to="/artworks" class="text-dark h5 p-0" @click.native="mobileMenu = false">{{ $t('header.artworks') }}</CHeaderNavLink>
+                            <CHeaderNavLink to="/artworks" class="text-dark h5 p-0" @click="mobileMenu = false">{{ $t('header.artworks') }}</CHeaderNavLink>
                         </li>
                         <li class="mb-4">
-                            <CHeaderNavLink to="/archive" class="text-dark h5 p-0" @click.native="mobileMenu = false">{{ $t('header.archive') }}</CHeaderNavLink>
+                            <CHeaderNavLink to="/archive" class="text-dark h5 p-0" @click="mobileMenu = false">{{ $t('header.archive') }}</CHeaderNavLink>
                         </li>
                         <li class="mb-4">
-                            <CHeaderNavLink to="/news" class="text-dark h5 p-0" @click.native="mobileMenu = false">{{ $t('header.news') }}</CHeaderNavLink>
+                            <CHeaderNavLink to="/news" class="text-dark h5 p-0" @click="mobileMenu = false">{{ $t('header.news') }}</CHeaderNavLink>
                         </li>
                         <li class="mb-4">
-                            <CHeaderNavLink to="/contact" class="text-dark h5 p-0" @click.native="mobileMenu = false">{{ $t('header.contact') }}</CHeaderNavLink>
+                            <CHeaderNavLink to="/contact" class="text-dark h5 p-0" @click="mobileMenu = false">{{ $t('header.contact') }}</CHeaderNavLink>
                         </li>
                         <li class="mb-4">
                             <a href="https://buddhistart.mfu.ac.th/" target="_blank" rel="noopener noreferrer" class="text-dark h5 p-0 d-block text-decoration-none" @click="mobileMenu = false">
@@ -209,8 +209,7 @@
                             <div v-if="isItemReserved(item)" 
                                 class="position-absolute w-100 h-100 d-flex flex-column align-items-center justify-content-center" 
                                 style="top:0; left:0; background: rgba(229, 91, 91, 0.4); backdrop-filter: blur(1px);">
-                                <CIcon name="cil-lock-locked" class="text-white mb-1" size="sm" />
-                                <span style="font-size: 0.55rem; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: 0.8px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">
+                                <CIcon name="cil-lock-locked" class="text-white mb-1" size="sm" /> <span style="font-size: 0.55rem; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: 0.8px; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">
                                     {{ $i18n.locale === 'en' ? 'Reserved' : 'ถูกจองแล้ว' }}
                                 </span>
                             </div>
@@ -312,11 +311,14 @@ export default {
         }
     },
     watch: {
-        cartItems() {
-            this.$nextTick(() => {
-                const panel = this.$refs.cartPanel;
-                if (this.isCartOpen && panel && !panel.contains(document.activeElement)) panel.focus();
-            });
+        cartItems: {
+            deep: true, // the store also changes items inside the same list
+            handler() {
+                this.$nextTick(() => {
+                    const panel = this.$refs.cartPanel;
+                    if (this.isCartOpen && panel && !panel.contains(document.activeElement)) panel.focus();
+                });
+            }
         },
         mobileMenu(value, previous) {
             if (value) {
@@ -356,7 +358,7 @@ export default {
     created() {
         this.checkLoginStatus();
     },
-    beforeDestroy() {
+    beforeUnmount() {
         if (this.syncTimer) clearInterval(this.syncTimer);
     },
     methods: {
@@ -438,7 +440,7 @@ export default {
         async checkLoginStatus() {
             try {
                 const objs = JSON.parse(localStorage.getItem('objs'));
-                if (objs && objs.xAccessToken) {
+                if (objs && objs.sessionId) {
                     this.isLoggedIn = true;
                     this.userRole = (objs.role || 'customer').toLowerCase();
                     const userId = objs.accounts;
@@ -473,10 +475,8 @@ export default {
             }
         },
         logout() {
-            localStorage.removeItem('objs');
+            this.$store.dispatch('auth/logout');
             this.checkLoginStatus();
-            this.$store.commit('auth/showSignInModal', false);
-            window.location.href = '/';
         },
         handleCheckout() {
             if (!this.userId) {
@@ -711,7 +711,7 @@ export default {
 }
 
 .fade-enter-active, .fade-leave-active { transition: opacity 0.3s; }
-.fade-enter, .fade-leave-to { opacity: 0; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
 
 @media (max-width: 991.98px) {
     .c-header-brand.brand-link-custom {

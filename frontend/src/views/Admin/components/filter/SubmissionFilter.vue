@@ -8,7 +8,7 @@
                     <div class="search-field-wrapper">
                         <CIcon name="cilMagnifyingGlass" class="search-icon-fixed" />
                         <CInput id="submission-filter-search"
-                            :value="value.search"
+                            :value="modelValue.search"
                             @input="updateFilter('search', $event)"
                             class="m-0 border-0 custom-input-plain"
                             :placeholder="$i18n.locale === 'en' ? 'Submission Title...' : 'หัวข้องาน...'"
@@ -24,7 +24,7 @@
                             v-for="range in [ 'All Time' , 'Today', 'This Week', 'This Month', 'This Year']"
                             :key="range"
                             @click="setQuickRange(range)"
-                            :class="['range-btn', { 'active': value.quickRange === range }]"
+                            :class="['range-btn', { 'active': modelValue.quickRange === range }]"
                         >
                             {{ getQuickRangeLabel(range) }}
                         </CButton>
@@ -76,18 +76,19 @@ import moment from 'moment'
 
 export default {
     name: 'SubmissionFilter',
+    emits: ['update:modelValue'],
     props: {
-        value: {
+        modelValue: {
             type: Object,
             required: true
         }
     },
     computed: {
         formattedStartDate() {
-            return this.value.startDate ? moment(this.value.startDate).format('YYYY-MM-DD') : ''
+            return this.modelValue.startDate ? moment(this.modelValue.startDate).format('YYYY-MM-DD') : ''
         },
         formattedEndDate() {
-            return this.value.endDate ? moment(this.value.endDate).format('YYYY-MM-DD') : ''
+            return this.modelValue.endDate ? moment(this.modelValue.endDate).format('YYYY-MM-DD') : ''
         }
     },
     methods: {
@@ -110,17 +111,17 @@ export default {
             return range;
         },
         updateFilter(key, val) {
-            const newFilters = { ...this.value, [key]: val }
-            this.$emit('input', newFilters)
+            const newFilters = { ...this.modelValue, [key]: val }
+            this.$emit('update:modelValue', newFilters)
         },
         onDateInput(type, val) {
             const dateVal = val ? moment(val).toDate() : null
             const newFilters = {
-                ...this.value,
+                ...this.modelValue,
                 [type]: dateVal,
                 quickRange: 'Custom'
             }
-            this.$emit('input', newFilters)
+            this.$emit('update:modelValue', newFilters)
         },
         setQuickRange(rangeType) {
             let start = null
@@ -151,12 +152,12 @@ export default {
             }
 
             const newFilters = {
-                ...this.value,
+                ...this.modelValue,
                 quickRange: rangeType,
                 startDate: start ? start.toDate() : null,
                 endDate: end ? end.toDate() : null
             }
-            this.$emit('input', newFilters)
+            this.$emit('update:modelValue', newFilters)
         }
     }
 }
@@ -209,12 +210,12 @@ export default {
     width: 100%;
 }
 
-.custom-input-plain ::v-deep .form-group {
+.custom-input-plain :deep(.form-group) {
     margin-bottom: 0 !important;
     width: 100%;
 }
 
-.custom-input-plain ::v-deep .form-control {
+.custom-input-plain :deep(.form-control) {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -259,7 +260,7 @@ export default {
     margin-bottom: 0 !important;
 }
 
-.custom-date-field ::v-deep .form-control {
+.custom-date-field :deep(.form-control) {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -273,7 +274,7 @@ export default {
     padding-right: 36px;
 }
 
-.custom-date-field ::v-deep .form-control::-webkit-calendar-picker-indicator {
+.custom-date-field :deep(.form-control::-webkit-calendar-picker-indicator) {
     position: absolute;
     left: 0;
     top: 0;

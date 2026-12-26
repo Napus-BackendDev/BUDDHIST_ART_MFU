@@ -1,3 +1,6 @@
+const logError = require('../../../../helpers/logError');
+const escapeHtml = require('../../../../helpers/escapeHtml');
+const appBaseUrl = require('../../../../helpers/appBaseUrl');
 const mongoose = require('mongoose');
 const ArtworkModel = require('../models/artwork.model');
 const StatusModel = require('../../Settings/models/status.model');
@@ -115,8 +118,6 @@ const setSaleStatusForMode = async (artwork, mode, statuses = {}) => {
     ).lean();
 };
 
-// Public site address for links in emails: first CLIENT_URL entry, else the production site.
-const appBaseUrl = () => (String(process.env.CLIENT_URL || '').split(',')[0].trim() || 'https://buddhistart.mfu.ac.th').replace(/\/+$/, '');
 const portalLink = () => `${appBaseUrl()}/artist/profile`;
 
 const sendDecisionMail = async (artwork, decision) => {
@@ -130,10 +131,10 @@ const sendDecisionMail = async (artwork, decision) => {
         const choice = decision === DECISIONS.CONTINUE
             ? 'เปิดจำหน่ายอีกครั้งโดยผู้ดูแลระบบ / Restored to sale by administrator'
             : 'ย้ายเข้าคลังผลงาน (Archive) — จัดแสดงโดยไม่เปิดจำหน่าย / Moved to Archive (Display only)';
-        const html = `<p>อัปเดตสถานะคลังผลงานสำหรับ <strong>${title}</strong></p><p>สถานะล่าสุด: <strong>${choice}</strong></p><p><a href="${portalLink()}">${portalLink()}</a></p>`;
+        const html = `<p>อัปเดตสถานะคลังผลงานสำหรับ <strong>${escapeHtml(title)}</strong></p><p>สถานะล่าสุด: <strong>${choice}</strong></p><p><a href="${escapeHtml(portalLink())}">${escapeHtml(portalLink())}</a></p>`;
         await sendMail(email, 'แจ้งสถานะคลังผลงาน (Archive) ครบกำหนด 1 ปี - พุทธศิลปกรรม มฟล.', '', html);
     } catch (error) {
-        console.error('[PostTermSale] Decision email failed:', error.message);
+        logError('[PostTermSale] Decision email failed:', error);
     }
 };
 
@@ -148,10 +149,10 @@ const sendReminderMail = async (artwork, kind) => {
         const suffix = kind === 'expired'
             ? 'ครบกำหนด 1 ปีหลังปิดรอบส่งผลงานแล้ว ระบบได้ย้ายผลงานเข้าสู่คลังผลงาน (Archive) เพื่อจัดแสดงโดยไม่เปิดจำหน่ายเรียบร้อยแล้ว'
             : `ใกล้ครบกำหนด 1 ปีในอีก ${kind} วัน หลังจากนั้นระบบจะย้ายผลงานเข้าสู่คลังผลงาน (Archive) แบบไม่เปิดจำหน่ายโดยอัตโนมัติ`;
-        const link = portalLink();
-        await sendMail(email, 'แจ้งเตือนกำหนดย้ายผลงานเข้าคลัง Archive (ครบ 1 ปี) - พุทธศิลปกรรม มฟล.', '', `<p>${title}</p><p>${suffix}</p><p><a href="${link}">ดูรายละเอียดในพอร์ตโฟลิโอ / View in Artist Portal: ${link}</a></p>`);
+        const link = escapeHtml(portalLink());
+        await sendMail(email, 'แจ้งเตือนกำหนดย้ายผลงานเข้าคลัง Archive (ครบ 1 ปี) - พุทธศิลปกรรม มฟล.', '', `<p>${escapeHtml(title)}</p><p>${suffix}</p><p><a href="${link}">ดูรายละเอียดในพอร์ตโฟลิโอ / View in Artist Portal: ${link}</a></p>`);
     } catch (error) {
-        console.error('[PostTermSale] Reminder email failed:', error.message);
+        logError('[PostTermSale] Reminder email failed:', error);
     }
 };
 
@@ -363,7 +364,7 @@ exports.onList = async (request, response) => {
         const docs = await populateArtwork(ArtworkModel.find(query).sort({ 'postTermSale.initialSaleEndsAt': 1 })).lean();
         return sendJson(response, 20000, docs);
     } catch (error) {
-        console.error('[PostTermSale] List failed:', error);
+        logError('[PostTermSale] List failed:', error);
         return sendJson(response, 40400, null);
     }
 };

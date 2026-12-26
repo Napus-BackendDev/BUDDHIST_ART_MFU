@@ -1,0 +1,54 @@
+# Runs on every push: tests, production build and a check of the installed packages (OWASP audit H-10).
+stages: [test, build, audit]
+
+default:
+  image: node:24-bookworm
+  cache:
+    key: npm
+    paths: [.npm/]
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  PUPPETEER_SKIP_DOWNLOAD: "true"
+  MONGOMS_VERSION: "8.0.28"
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+
+backend-test:
+  stage: test
+  parallel: 3
+  script:
+    - apt-get update && apt-get install -y --no-install-recommends chromium
+    - export PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+    - cd backend
+    - npm ci
+    - npx jest --runInBand --forceExit --coverage=false --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL
+
+frontend-test:
+  stage: test
+  script:
+    - cd frontend
+    - npm ci --ignore-scripts
+    - npm run test:unit -- --coverage=false --maxWorkers=2
+
+frontend-build:
+  stage: build
+  script:
+    - cd frontend
+    - npm ci --ignore-scripts
+    - npm run build
+
+backend-audit:
+  stage: audit
+  script:
+    - cd backend
+    - npm audit --omit=dev --audit-level=high
+
+frontend-audit:
+  stage: audit
+  script:
+    # Fails on any High or Critical finding that scripts/audit-exceptions.json does not explain.
+    - cd frontend
+    - node scripts/audit.js

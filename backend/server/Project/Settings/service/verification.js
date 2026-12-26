@@ -1,6 +1,9 @@
-var mongo = require('mongodb');
+const logError = require('../../../../helpers/logError');
 var SVerification = require('../controller/verification');
 const resMsg = require("../service/message");
+const { pickFields, objectIdOf } = require('../../../../helpers/requestFields');
+
+const FIELDS = ['title', 'description', 'status', 'group'];
 
 exports.onQuery = async function (request, response, next) {
     try {
@@ -25,19 +28,18 @@ exports.onQuerys = async function (request, response, next) {
         const doc = await SVerification.onQuerys(querys);
 
         var resData = await resMsg.onMessage_Response(0,20000)
-        console.log(resData)
         resData.data = doc
         response.status(200).json(resData);
 
     } catch (err) {
-        console.log(err)
+        logError('[Verification]', err)
         var resData = await resMsg.onMessage_Response(0,40400)
         response.status(404).json(resData);
     }
 };
 exports.onCreate = async function (request, response, next) {
     try {
-        const doc = await SVerification.onCreate(request.body);
+        const doc = await SVerification.onCreate(pickFields(request.body, FIELDS));
 
         var resData = await resMsg.onMessage_Response(0,20000)
         resData.data = doc
@@ -51,10 +53,9 @@ exports.onCreate = async function (request, response, next) {
 exports.onUpdate = async function (request, response, next) {
     try {
 
-        var query = {}
-        query._id = new mongo.ObjectId(request.body._id);
-
-        const doc = await SVerification.onUpdate(query,request.body);
+        const id = objectIdOf(request.body && request.body._id);
+        if (!id) return response.status(400).json({ code: '40000', message: 'A valid _id is required.' });
+        const doc = await SVerification.onUpdate({ _id: id }, pickFields(request.body, FIELDS));
 
 
         var resData = await resMsg.onMessage_Response(0,20000)
@@ -62,7 +63,6 @@ exports.onUpdate = async function (request, response, next) {
         response.status(200).json(resData);
 
     } catch (err) {
-        v
         var resData = await resMsg.onMessage_Response(0,40400)
         response.status(404).json(resData);
     }
@@ -70,9 +70,9 @@ exports.onUpdate = async function (request, response, next) {
 exports.onDelete = async function (request, response, next) {
     try {
 
-        var query = {};
-        query._id = new mongo.ObjectId(request.body.id)
-        const doc = await SVerification.onDelete(query);
+        const id = objectIdOf(request.body && (request.body._id || request.body.id));
+        if (!id) return response.status(400).json({ code: '40000', message: 'A valid _id is required.' });
+        const doc = await SVerification.onDelete({ _id: id });
 
         var resData = await resMsg.onMessage_Response(0,20000)
         resData.data = doc

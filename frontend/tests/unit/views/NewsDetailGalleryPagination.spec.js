@@ -1,4 +1,4 @@
-import { createLocalVue, shallowMount } from '@vue/test-utils'
+import { createLocalVue, shallowMount } from '../mount'
 import NewsDetail from '@/views/page/NewsDetail.vue'
 import i18nMixin from '@/mixins/i18nMixin'
 
@@ -59,7 +59,7 @@ test('splits 12 news gallery images into 6-6 pages with working pagination and g
   expect(wrapper.vm.selectedIndex).toBe(6)
   expect(wrapper.find('.lightbox-counter').text()).toBe('7 / 12')
 
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('hides gallery pagination when news has 6 or fewer images', () => {
@@ -69,5 +69,5 @@ test('hides gallery pagination when news has 6 or fewer images', () => {
   expect(wrapper.findAll('button.gallery-open').length).toBe(6)
   expect(wrapper.find('.gallery-pagination').exists()).toBe(false)
 
-  wrapper.destroy()
+  wrapper.unmount()
 })

@@ -48,7 +48,7 @@ const assignUniqueCodes = async (Model, known, prefix) => {
 
 async function main() {
     if (!process.env.MONGODB) throw new Error('MONGODB URI not found in .env.dev');
-    await mongoose.connect(process.env.MONGODB, { useNewUrlParser: true, useUnifiedTopology: true });
+    await mongoose.connect(process.env.MONGODB);
     await assignUniqueCodes(Group, {
         'sale status': 'SALE_STATUS',
         'show status': 'SHOW_STATUS',

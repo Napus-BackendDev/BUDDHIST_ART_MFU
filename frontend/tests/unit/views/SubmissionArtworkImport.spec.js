@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount } from '../mount'
 import { parseArtworkRows } from '@/utils/submissionArtworkImport'
 
 jest.doMock('@/service/api', () => ({ __esModule: true, default: { submission: jest.fn() } }))
@@ -7,7 +7,7 @@ const ArtworkImportModal = require('@/views/Admin/components/modal/submission/Ar
 
 const row = () => parseArtworkRows([{
   'รหัสประจำตัว': '6980000055', 'ชื่อผลงาน': 'งานใหม่', 'ราคาผลงาน': 1000,
-  'อัพโหลดภาพผลงานสมบูรณ์': 'https://example.com/art.png'
+  'อัพโหลดภาพผลงานสมบูรณ์': 'https://drive.google.com/thumbnail?id=qa-art&sz=w1600'
 }], [{ _id: 'artist-1', studentId: '6980000055' }])[0]
 const submission = () => ({
   _id: 'sub-1', title: [{ key: 'th', value: 'รุ่น 6' }], artist: [{ _id: 'existing-artist' }],
@@ -43,7 +43,7 @@ describe('Artwork import save flow', () => {
     expect(payload.artist).toEqual(['existing-artist', 'artist-1'])
     expect(payload.assignments[0].artworks).toHaveLength(2)
     expect(payload.assignments[0].artworks[0]).toEqual(fresh.assignments[0].artworks[0])
-    expect(payload.assignments[0].artworks[1]).toMatchObject({ image: 'https://example.com/art.png', owner: 'artist-1', status: 'pending-id', price: 1000 })
+    expect(payload.assignments[0].artworks[1]).toMatchObject({ image: 'https://drive.google.com/thumbnail?id=qa-art&sz=w1600', owner: 'artist-1', status: 'pending-id', price: 1000 })
     expect(wrapper.emitted('imported')).toEqual([[1]])
   })
 

@@ -17,7 +17,7 @@
         <CRow>
           <CCol class="text-center" id="qr-code">
             <div class="qrcode-wrapper">
-              <qr-code id="qr-code" :text="messages" :size="200" level="H" render-as="canvas" />
+              <qr-code id="qr-code" :value="messages" :size="200" level="H" render-as="canvas" />
               <img class="logo" src="@/assets/logo.svg" alt="logo" />
             </div>
           </CCol>

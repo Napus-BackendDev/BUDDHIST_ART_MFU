@@ -66,6 +66,7 @@ import DOMPurify from 'dompurify';
 
 export default {
     name: 'NewsViewModal',
+    emits: ['update:show', 'edit'],
     props: {
         readOnly: { type: Boolean, default: false },
         show: { type: Boolean, default: false },
@@ -148,5 +149,5 @@ export default {
 .bg-blue-light { background-color: #3b82f611; }
 .text-blue { color: #3b82f6; }
 .close-btn { background: transparent; border: none; padding: 8px; color: #94a3b8; }
-::v-deep .modal-content { border-radius: 20px; border: none; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15); }
+:deep(.modal-content) { border-radius: 20px; border: none; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15); }
 </style>

@@ -44,7 +44,7 @@ const objsSchema = new Schema({
                 key: { type: String, default: null },
                 value: { type: String, default: null }
             }],
-            price: { type: Number, default: 0 },
+            price: { type: Number, default: 0, min: 0 },
             status: { type: mongoose.Schema.Types.ObjectId, ref: 'Setting_Status' },
             image: { type: String, default: null },
             images: { type: [String], default: [] },

@@ -3,21 +3,23 @@
 const mongoose = require('mongoose');
 const cfg = require('../config/config');
 const resMsg = require('../config/message');
+const logError = require('./logError');
 
-exports.init = function (callback) {
-    mongoose.Promise = global.Promise;
-
-    const options = { 
-        useNewUrlParser: true, 
-        useUnifiedTopology: true 
+exports.init = function (onReady) {
+    // The connection can report an error and open later. The routes are added once.
+    let started = false;
+    const callback = status => {
+        if (started) return;
+        started = true;
+        onReady(status);
     };
-
-    mongoose.connect(cfg.mongoURI, options);
+    // The error listener below reports a failed connection.
+    mongoose.connect(cfg.mongoURI).catch(() => undefined);
     
     const db = mongoose.connection;
     
     db.on('error', (err) => {
-        console.log(`----- Connect To MongoDB Error Status[${JSON.stringify(err)}] -----`);
+        logError('[MongoDB] connection error', err);
         return callback(true);
     });
 

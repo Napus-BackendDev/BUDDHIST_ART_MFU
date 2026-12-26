@@ -20,11 +20,10 @@ var objsSchema = new Schema({
     },
 
 });
-objsSchema.pre('validate', function (next) {
+objsSchema.pre('validate', function () {
     if (!this.code) {
         const title = Array.isArray(this.title) && (this.title.find(item => item.key === 'en') || {}).value || 'GROUP';
         this.code = `GROUP_${String(title).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').toUpperCase().slice(0, 32)}_${String(this._id).slice(-6).toUpperCase()}`;
     }
-    next();
 });
 module.exports = mongoose.model('Setting_Group', objsSchema, 'Setting_Group');

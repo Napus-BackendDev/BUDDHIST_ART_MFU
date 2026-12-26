@@ -292,7 +292,7 @@
     </CCard>
 
     <!-- Create / Edit Form Modal -->
-    <CModal :show.sync="formModal" :title="modalTitle" centered class="admin-modal" size="lg">
+    <CModal v-model:show="formModal" :title="modalTitle" centered class="admin-modal" size="lg">
       <div class="modal-form p-3">
         <div v-if="formError" class="inline-error mb-3" role="alert">
           <CIcon name="cil-warning" class="mr-2" />
@@ -378,7 +378,7 @@
     </CModal>
 
     <!-- Delete Confirmation Modal -->
-    <CModal :show.sync="deleteModal" :title="locale === 'en' ? 'Delete Setting Item' : 'ยืนยันการลบข้อมูลตั้งค่า'" centered class="admin-modal" color="danger">
+    <CModal v-model:show="deleteModal" :title="locale === 'en' ? 'Delete Setting Item' : 'ยืนยันการลบข้อมูลตั้งค่า'" centered class="admin-modal" color="danger">
       <div class="delete-dialog p-3">
         <div class="delete-warning-banner mb-3">
           <CIcon name="cil-warning" class="warning-icon mr-2" />

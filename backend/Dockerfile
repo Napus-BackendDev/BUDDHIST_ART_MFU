@@ -1,16 +1,29 @@
-# ใช้ Node.js 20 เป็น base image
-FROM node:20
+FROM node:24-bookworm-slim
 
-# กำหนด working directory
+# Chromium and the fonts it needs to print PDFs, Thai included.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    chromium \
+    fonts-liberation \
+    fonts-noto-cjk \
+    fonts-thai-tlwg \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Use the system Chromium and skip Puppeteer's own download
+ENV PUPPETEER_SKIP_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
 WORKDIR /usr/src/app
 
-# The committed lockfile varies across pnpm versions.
-# Install from package.json with npm --legacy-peer-deps for reliable container build.
-COPY package.json ./
-RUN npm install --legacy-peer-deps
+# Installs exactly what package-lock.json lists, without test and development packages.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
 
-# คัดลอก source code ทั้งหมด
 COPY . .
+
+# The app runs as the unprivileged "node" user and can write only to its upload folders.
+RUN mkdir -p public/account public/system && chown -R node:node public/account public/system
+USER node
 
 # เปิด port ที่ server ใช้
 EXPOSE 8081

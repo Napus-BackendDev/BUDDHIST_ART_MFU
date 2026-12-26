@@ -109,10 +109,10 @@
             </CDataTable>
         </div>
 
-        <TablePaginationFooter :total="currentItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" :noun-en="currentTab.toLowerCase()" :noun-th="getTranslatedTabName(currentTab)" />
+        <TablePaginationFooter :total="currentItems.length" v-model:active-page="activePage" v-model:items-per-page="itemsPerPage" :noun-en="currentTab.toLowerCase()" :noun-th="getTranslatedTabName(currentTab)" />
 
         <!-- Internal Modals for Actions -->
-        <CModal class="admin-modal" :show.sync="showViewModal" :title="this.$i18n.locale === 'en' ? `View ${currentTab.slice(0, -1)} Detail` : `รายละเอียด${getTranslatedTabName(currentTab)}`" color="info">
+        <CModal class="admin-modal" v-model:show="showViewModal" :title="this.$i18n.locale === 'en' ? `View ${currentTab.slice(0, -1)} Detail` : `รายละเอียด${getTranslatedTabName(currentTab)}`" color="info">
             <pre v-if="selectedItem" class="bg-light p-3 rounded" style="white-space: pre-wrap;">{{ JSON.stringify(selectedItem,
                 null, 2) }}</pre>
             <template #footer>
@@ -120,7 +120,7 @@
             </template>
         </CModal>
 
-        <CModal class="admin-modal" :show.sync="showEditModal" :title="this.$i18n.locale === 'en' ? `Edit ${currentTab.slice(0, -1)}` : `แก้ไข${getTranslatedTabName(currentTab)}`" color="primary">
+        <CModal class="admin-modal" v-model:show="showEditModal" :title="this.$i18n.locale === 'en' ? `Edit ${currentTab.slice(0, -1)}` : `แก้ไข${getTranslatedTabName(currentTab)}`" color="primary">
             <div v-if="selectedItem">
                 <p class="text-muted">{{ $i18n.locale === 'en' ? `Editor form for ${selectedItem.id} goes here...` : `ฟอร์มแก้ไขสำหรับ ${selectedItem.id}...` }}</p>
                 <CInput v-for="(val, key) in selectedItem" :key="key" :label="key" :value="val" />

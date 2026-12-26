@@ -197,6 +197,7 @@
 import { hasInvalidSubmissionDates } from '@/utils/submissionDates'
 export default {
     name: 'AssignmentCreateModal',
+    emits: ['update:show', 'save'],
     props: {
         error: { type: String, default: '' },
         show: {
@@ -340,8 +341,8 @@ export default {
     letter-spacing: 0.05em;
 }
 
-.custom-input ::v-deep .form-control,
-.custom-textarea ::v-deep .form-control {
+.custom-input :deep(.form-control),
+.custom-textarea :deep(.form-control) {
     border-radius: 12px;
     border: 1px solid #f1f5f9;
     padding: 0.85rem 1.25rem;
@@ -352,8 +353,8 @@ export default {
     color: #1e293b;
 }
 
-.custom-input ::v-deep .form-control:focus,
-.custom-textarea ::v-deep .form-control:focus {
+.custom-input :deep(.form-control:focus),
+.custom-textarea :deep(.form-control:focus) {
     border-color: #3182ce33; /* Blue focus */
     background-color: #ffffff;
     box-shadow: 0 0 0 4px rgba(49, 130, 206, 0.05);
@@ -607,18 +608,18 @@ export default {
 .pointer { cursor: pointer; }
 .uppercase { text-transform: uppercase; }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     border-radius: 24px;
     border: none;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     border-bottom: 1px solid #f1f5f9;
     padding: 1.5rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     border-top: 1px solid #f1f5f9;
     padding: 1.5rem 2.5rem;
 }

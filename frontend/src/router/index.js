@@ -1,5 +1,4 @@
-import Vue from 'vue'
-import Router from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { firstAllowedAdminRoute, hasAdminAccess, hasTabPermission } from '@/utils/permissions'
 
 // Containers
@@ -51,17 +50,10 @@ const UserOrder = () => import('@/views/User/order.vue')
 // const Page404 = () => import('@/views/page/Page404')
 // const Page500 = () => import('@/views/page/Page500')
 
-
-
-
-
-
-Vue.use(Router)
-
-const router = new Router({
-    mode: 'history', // https://router.vuejs.org/api/#mode
+const router = createRouter({
+    history: createWebHistory(),
     linkActiveClass: 'open active',
-    scrollBehavior: () => ({ y: 0 }),
+    scrollBehavior: () => ({ left: 0, top: 0 }),
     routes: [
         {
             path: '/',
@@ -272,7 +264,7 @@ const router = new Router({
             ]
         },
         {
-            path: '*',
+            path: '/:pathMatch(.*)*',
             component: TheContainerUser,
             children: [{ path: '', name: 'NotFound', component: SystemMessage }]
         }
@@ -294,7 +286,7 @@ router.beforeEach((to, from, next) => {
     if (!protectedRoute) return next();
 
     const session = readSession();
-    if (!session.xAccessToken) {
+    if (!session.sessionId) {
         return next({ name: 'Login', query: { redirect: to.fullPath } });
     }
 

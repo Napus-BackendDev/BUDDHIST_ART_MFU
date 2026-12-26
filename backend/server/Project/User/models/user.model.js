@@ -25,6 +25,9 @@ var objsSchema = new Schema({
     },
     password: { type: String, default: null, select: false },
     status: { type: mongoose.Schema.Types.ObjectId, ref: 'Setting_Status', default: null },
+    // false = suspended. Raising tokenVersion revokes every session issued so far.
+    isActive: { type: Boolean, default: true },
+    tokenVersion: { type: Number, default: 0, select: false },
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', objsSchema, 'User');

@@ -117,12 +117,7 @@ const main = async () => {
     let password = null;
     if (passwordFromStdin) password = await readPasswordFromStdin();
 
-    await mongoose.connect(process.env.MONGODB, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
-        useFindAndModify: false,
-        useCreateIndex: true
-    });
+    await mongoose.connect(process.env.MONGODB);
 
     try {
         const adminRole = await Role.findOne({
@@ -160,6 +155,7 @@ const main = async () => {
         const update = {
             studentId,
             role: adminRole._id,
+            isActive: true,
             contact,
             name: displayName(existing && existing.name, nameTh, nameEn)
         };
@@ -182,7 +178,7 @@ const main = async () => {
         }
 
         if (existing) {
-            await User.updateOne({ _id: existing._id }, { $set: update });
+            await User.updateOne({ _id: existing._id }, { $set: update, $inc: { tokenVersion: 1 } });
             result.userId = String(existing._id);
         } else {
             const user = await User.create(update);

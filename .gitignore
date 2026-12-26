@@ -78,7 +78,8 @@ log.md
 /SECURITY_UI_AUDIT.md
 /TEST_INFRA.md
 /system_specification.md
-deploy/
+/deploy/*
+!/deploy/nginx/
 docker-compose.production.yml
 
 # Local developer / mock seed scripts & dev env
@@ -89,6 +90,7 @@ docker-compose.production.yml
 /frontend/.env
 
 # Non-runtime docs, QA reports, TOR captures & helper scripts
-/docs/
+/docs/*
+!/docs/security/
 /scripts/
 /frontend/README.md

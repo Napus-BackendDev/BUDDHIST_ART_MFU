@@ -10,8 +10,15 @@ const Submission = require('../../Submission/models/submission.model');
 const Category = require('../../Artwork/models/category.model');
 const { titleValue, sanitizeCreate, sanitizeUpdate } = require('../helpers');
 const { LEGACY_NAMES } = require('../statusCodes');
+const { objectIdOf } = require('../../../../helpers/requestFields');
 
 const isId = value => mongoose.Types.ObjectId.isValid(value);
+/** The id of the record to change. A query operator in its place would change the first record found (F-11). */
+const ownId = body => {
+    const id = objectIdOf(body && body._id);
+    if (!id) throw Object.assign(new Error('Invalid id.'), { statusCode: 400 });
+    return id;
+};
 const oid = value => new mongoose.Types.ObjectId(value);
 
 const CORE_CODES = new Set([
@@ -210,7 +217,7 @@ exports.groupCreate = async (req, res) => {
     catch (error) { return respondError(res, error); }
 };
 exports.groupUpdate = async (req, res) => {
-    try { return res.status(200).json({ data: await Group.findByIdAndUpdate(req.body._id, sanitizeUpdate(req.body), { new: true }).lean() }); }
+    try { return res.status(200).json({ data: await Group.findByIdAndUpdate(ownId(req.body), sanitizeUpdate(req.body), { new: true, runValidators: true }).lean() }); }
     catch (error) { return respondError(res, error); }
 };
 exports.statusCreate = async (req, res) => {
@@ -224,7 +231,7 @@ exports.statusUpdate = async (req, res) => {
     try {
         const data = sanitizeUpdate(req.body);
         if (req.body.group) data.group = req.body.group;
-        return res.status(200).json({ data: await Status.findByIdAndUpdate(req.body._id, data, { new: true }).populate('group').lean() });
+        return res.status(200).json({ data: await Status.findByIdAndUpdate(ownId(req.body), data, { new: true, runValidators: true }).populate('group').lean() });
     } catch (error) { return respondError(res, error); }
 };
 exports.categoryCreate = async (req, res) => {
@@ -234,7 +241,7 @@ exports.categoryCreate = async (req, res) => {
     } catch (error) { return respondError(res, error); }
 };
 exports.categoryUpdate = async (req, res) => {
-    try { return res.status(200).json({ data: await Category.findByIdAndUpdate(req.body._id, sanitizeUpdate(req.body), { new: true }).lean() }); }
+    try { return res.status(200).json({ data: await Category.findByIdAndUpdate(ownId(req.body), sanitizeUpdate(req.body), { new: true, runValidators: true }).lean() }); }
     catch (error) { return respondError(res, error); }
 };
 

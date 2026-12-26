@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount } from '../mount'
 import Artworks from '@/views/page/Artworks.vue'
 
 function context(dispatch) {
@@ -21,7 +21,7 @@ test('API rejection shows an error rather than the empty-gallery state', async (
   await wrapper.setData({ loadError: vm.loadError })
   expect(wrapper.find('[role="alert"]').exists()).toBe(true)
   expect(wrapper.find('.no-results-box').exists()).toBe(false)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 test('429 pauses polling and manual retry until Retry-After has expired', async () => {
   jest.useFakeTimers('modern')
@@ -62,5 +62,5 @@ test.each([500,429])('existing %s error follows locale changes without another A
 test.each(['th','en'])('gallery sort has a localized accessible name (%s)',locale=>{
  const w=shallowMount(Artworks,{methods:{fetchInitialData:jest.fn(),checkMobileCollapse:jest.fn()},mocks:{$i18n:{locale},$route:{query:{}},$store:{getters:{},dispatch:jest.fn()}},stubs:['CContainer','SectionHeaderArtworks','CIcon','ArtworkCard']})
  try{expect(w.find('select.custom-sort-select').attributes('aria-label')).toBe(locale==='en'?'Sort artworks':'เรียงลำดับผลงาน')}
- finally{w.destroy()}
+ finally{w.unmount()}
 })

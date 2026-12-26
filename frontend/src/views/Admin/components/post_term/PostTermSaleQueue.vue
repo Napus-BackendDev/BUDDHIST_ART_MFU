@@ -228,7 +228,7 @@
             {{ $i18n.locale === 'en' ? 'Showing' : 'แสดง' }} {{ (activePage - 1) * itemsPerPage + 1 }} {{ $i18n.locale === 'en' ? 'to' : 'ถึง' }} {{ Math.min(activePage * itemsPerPage, filteredItems.length) }} {{ $i18n.locale === 'en' ? 'of' : 'จาก' }} {{ filteredItems.length }} {{ $i18n.locale === 'en' ? 'artworks' : 'รายการ' }}
           </div>
           <CPagination 
-            :active-page.sync="activePage" 
+            v-model:active-page="activePage" 
             :pages="Math.max(1, Math.ceil(filteredItems.length / itemsPerPage))" 
             size="sm" 
             align="end" 
@@ -240,7 +240,7 @@
 
     <!-- Record Decision Modal -->
     <CModal 
-      :show.sync="showModal" 
+      v-model:show="showModal" 
       :title="$i18n.locale === 'en' ? 'Manage Archive / Admin Override' : 'จัดการสถานะ Archive / กู้คืนการขาย (Admin)'" 
       centered 
       class="admin-modal" 
@@ -357,7 +357,7 @@
     </CModal>
 
     <!-- Image Zoom Modal (Matching AdminTable) -->
-    <CModal :show.sync="showZoomModal" centered size="lg" class="admin-modal">
+    <CModal v-model:show="showZoomModal" centered size="lg" class="admin-modal">
       <div class="p-3 text-center">
         <img :src="zoomedImage" :alt="zoomedTitle" class="img-fluid rounded-lg shadow-sm" style="max-height: 70vh; object-fit: contain;" />
         <h5 class="mt-3 font-weight-bold text-dark-blue">{{ zoomedTitle }}</h5>
@@ -477,7 +477,7 @@ export default {
   mounted() {
     window.addEventListener('admin:data-changed', this.handleRealtimeChange);
   },
-  beforeDestroy() {
+  beforeUnmount() {
     window.removeEventListener('admin:data-changed', this.handleRealtimeChange);
   },
   methods: {

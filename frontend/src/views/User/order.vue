@@ -190,7 +190,7 @@
                 {{ $i18n.locale === 'en' ? 'Showing 0 orders' : 'ไม่พบรายการ' }}
             </div>
             <CPagination
-                :active-page.sync="activePage"
+                v-model:active-page="activePage"
                 :pages="Math.max(1, Math.ceil(filteredOrders.length / itemsPerPage))"
                 size="sm"
                 align="end"
@@ -201,15 +201,16 @@
     </CContainer>
 
     <OrderModal 
-      :show.sync="showModal" 
+      v-model:show="showModal" 
       :order="selectedOrder" 
     />
     
-    <input type="file" ref="orderSlipInput" class="d-none" @change="handleOrderSlipUpload" accept="image/*" />
+    <input type="file" ref="orderSlipInput" class="d-none" @change="handleOrderSlipUpload" accept="image/jpeg,image/png,image/gif,image/webp,.jfif" />
   </div>
 </template>
 
 <script>
+import { openSafeExternalUrl } from '@/utils/externalUrl';
 import { orderAmounts } from '@/utils/orderAmounts'
 import { retryAtFromHeaders } from '@/utils/rateLimit'
 import { mapGetters } from 'vuex';
@@ -322,7 +323,7 @@ export default {
     }, 1000);
     await this.fetchOrders();
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.timer) clearInterval(this.timer);
   },
   methods: {
@@ -464,7 +465,7 @@ export default {
     },
     downloadReceipt(item) {
       if (item.image) {
-        window.open(item.image, '_blank');
+        openSafeExternalUrl(item.image);
       }
     },
     downloadCertificate(item) {
@@ -652,7 +653,7 @@ export default {
 }
 
 /* Custom Search Input */
-.custom-search-input ::v-deep .form-control {
+.custom-search-input :deep(.form-control) {
     border-radius: 20px;
     border: 1px solid #e2e8f0;
     padding-left: 10px;
@@ -660,18 +661,18 @@ export default {
     transition: all 0.3s ease;
 }
 
-.custom-search-input ::v-deep .form-control:focus {
+.custom-search-input :deep(.form-control:focus) {
     background-color: #ffffff;
     border-color: #d4af37;
     box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
 }
 
 /* Premium Table Styles */
-.premium-table ::v-deep table {
+.premium-table :deep(table) {
     margin-bottom: 0;
 }
 
-.premium-table ::v-deep thead th {
+.premium-table :deep(thead th) {
     border-top: none;
     border-bottom: 2px solid #f1f5f9;
     color: #64748b;
@@ -683,7 +684,7 @@ export default {
     background-color: #ffffff;
 }
 
-.premium-table ::v-deep tbody td {
+.premium-table :deep(tbody td) {
     padding: 1rem 1.5rem;
     vertical-align: middle;
     border-bottom: 1px solid #f1f5f9;

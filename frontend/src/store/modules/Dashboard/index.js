@@ -1,4 +1,5 @@
 import Service from "@/service/api";
+import { hasTabPermission } from "@/utils/permissions";
 
 const DashboardModule = {
     namespaced: true,
@@ -33,7 +34,9 @@ const DashboardModule = {
     },
 
     actions: {
-        getStats({ commit }) {
+        getStats({ commit, state, rootState }) {
+            // The server refuses these numbers without overview:view (OWASP audit F-01), so do not ask for them.
+            if (!hasTabPermission({ $store: { state: rootState } }, 'overview')) return Promise.resolve(state.stats);
             commit("SET_LOADING", true);
             return Service.dashboard('stats', {}, {})
                 .then((response) => {

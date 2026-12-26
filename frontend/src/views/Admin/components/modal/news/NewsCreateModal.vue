@@ -47,7 +47,7 @@
                 <CCol md="12">
                     <div class="form-group-custom">
                         <label class="form-label">{{ $i18n.locale === 'en' ? 'Content' : 'เนื้อหา' }}</label>
-                        <quill-editor 
+                        <RichTextEditor 
                             v-model="form.description" 
                             :options="editorOptions"
                             class="custom-quill-editor"
@@ -66,7 +66,7 @@
                                 type="file" 
                                 id="news-images-upload" 
                                 @change="handleMultipleFileUpload" 
-                                accept="image/*,.jfif"
+                                accept="image/jpeg,image/png,image/gif,image/webp,.jfif"
                                 multiple
                                 class="file-input-hidden"
                             />
@@ -141,15 +141,15 @@
 </template>
 
 <script>
-import { quillEditor } from 'vue-quill-editor'
-import 'quill/dist/quill.snow.css'
+import RichTextEditor from '@/components/RichTextEditor.vue'
 import NewsPreviewPanel from './NewsPreviewPanel.vue'
 import { MAX_NEWS_IMAGES, takeAllowedNewsFiles } from '@/utils/newsImages'
 
 export default {
     name: 'NewsCreateModal',
+    emits: ['update:show', 'save'],
     components: {
-        quillEditor,
+        RichTextEditor,
         NewsPreviewPanel
     },
     props: {
@@ -214,12 +214,14 @@ export default {
             event.target.value = '';
             if (rawFiles.length === 0) return;
 
-            const { accepted, rejectedCount } = takeAllowedNewsFiles(rawFiles, 0, this.form.images.length, MAX_NEWS_IMAGES);
+            const { accepted, rejectedCount, invalidCount } = takeAllowedNewsFiles(rawFiles, 0, this.form.images.length, MAX_NEWS_IMAGES);
             if ('imageLimitWarning' in this) {
                 const isEn = this.$i18n && this.$i18n.locale === 'en';
                 this.imageLimitWarning = rejectedCount > 0
                     ? (isEn ? `Maximum ${MAX_NEWS_IMAGES} images allowed (including cover). Extra files were ignored.` : `อัปโหลดได้สูงสุด ${MAX_NEWS_IMAGES} รูป (รวมภาพหน้าปก) รูปที่เกินถูกข้ามแล้ว`)
-                    : '';
+                    : invalidCount > 0
+                        ? (isEn ? 'Files that are not JPG, JFIF, PNG, GIF, or WEBP, or are larger than 10 MB, were skipped.' : 'ข้ามไฟล์ที่ไม่ใช่ JPG, JFIF, PNG, GIF หรือ WEBP หรือมีขนาดเกิน 10 MB แล้ว')
+                        : '';
             }
 
             accepted.forEach(file => {
@@ -282,16 +284,16 @@ export default {
 .cover-select-btn:focus-visible { outline: 2px solid #612721; outline-offset: -3px; }
 .form-group-custom { margin-bottom: 1.25rem; }
 .form-label { display: block; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: #64748b; margin-bottom: 0.75rem; letter-spacing: 0.05em; }
-.custom-input ::v-deep .form-control { border-radius: 12px; border: 1px solid #f1f5f9; padding: 0.85rem 1.25rem; font-size: 1rem; background-color: #f8fafc; }
-.custom-input ::v-deep .form-control:focus { border-color: #3b82f633; background-color: #ffffff; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.05); }
+.custom-input :deep(.form-control) { border-radius: 12px; border: 1px solid #f1f5f9; padding: 0.85rem 1.25rem; font-size: 1rem; background-color: #f8fafc; }
+.custom-input :deep(.form-control:focus) { border-color: #3b82f633; background-color: #ffffff; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.05); }
 
-.custom-quill-editor ::v-deep .ql-toolbar {
+.custom-quill-editor :deep(.ql-toolbar) {
     border-top-left-radius: 12px;
     border-top-right-radius: 12px;
     border-color: #f1f5f9;
     background-color: #f8fafc;
 }
-.custom-quill-editor ::v-deep .ql-container {
+.custom-quill-editor :deep(.ql-container) {
     border-bottom-left-radius: 12px;
     border-bottom-right-radius: 12px;
     border-color: #f1f5f9;
@@ -357,5 +359,5 @@ export default {
 .bg-blue-light { background-color: #3b82f611; }
 .text-blue { color: #3b82f6; }
 .close-btn { background: transparent; border: none; padding: 8px; color: #94a3b8; }
-::v-deep .modal-content { border-radius: 20px; border: none; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15); }
+:deep(.modal-content) { border-radius: 20px; border: none; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15); }
 </style>

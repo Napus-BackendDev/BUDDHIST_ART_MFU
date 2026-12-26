@@ -1,3 +1,4 @@
+const logError = require('../../../../helpers/logError');
 const crypto = require("crypto");
 const mongo = require("mongodb");
 const Artwork = require("../controller/artwork");
@@ -8,6 +9,15 @@ const ResMessage = require("../../Settings/service/message");
 const { generateArtworkCode } = require('./artworkCode');
 const { getEffectiveMode, isAdminUser, requestUserId, constants } = require('./postTermSale');
 const access = require('../../../../middleware/artworkAccessMiddleware');
+const { assertImages, imagesOf } = require('../../../../helpers/imageSource');
+const { mediaPath, shownTo } = require('../../../../helpers/mediaLinks');
+const { pickFields } = require('../../../../helpers/requestFields');
+const StatusModel = require('../../Settings/models/status.model');
+const { STATUS_CODES, queryForCode } = require('../../Settings/statusCodes');
+
+// Codes, view counts and the post-term workflow are written by the server only (H-08).
+const UPDATE_FIELDS = ['title', 'description', 'artist', 'technique', 'size', 'price', 'category', 'status', 'remark', 'rejectionReason',
+  'image', 'images', 'storage', 'storageDetail', 'academicYear', 'courseLevel'];
 
 const normalizeArtworkImages = (obj) => {
   if (!obj || typeof obj !== 'object') return obj;
@@ -32,6 +42,16 @@ const ensureViewLogIndex = () => {
   return viewLogIndexReady;
 };
 
+// Artists may use only their own uploads; staff may use any picture of the system (F-07).
+const checkImages = async (request, data, current) => assertImages(data, {
+  known: imagesOf(current),
+  shown: shownTo(request),
+  owner: access.canEditArtworks(request) ? null : await User.findById(requestUserId(request)).select('studentId').lean()
+});
+const isNegativePrice = err => Boolean(err && err.errors && err.errors.price && err.errors.price.kind === 'min');
+const rejected = (response, err) => (err && (err.status === 400 || isNegativePrice(err))
+  ? response.status(400).json({ code: '40000', message: err.message }) : null);
+
 const generateDirectArtworkCode = async (artistId, courseLevel, academicYear) => {
   if (!artistId) return null;
   try {
@@ -39,7 +59,7 @@ const generateDirectArtworkCode = async (artistId, courseLevel, academicYear) =>
     if (!artist) return null;
     return generateArtworkCode({ artist, courseLevel, academicYear });
   } catch (err) {
-    console.error("Error generating artwork code:", err);
+    logError("Error generating artwork code:", err);
     return null;
   }
 };
@@ -106,6 +126,7 @@ exports.onCreate = async function (request, response) {
   try {
     const isArray = Array.isArray(request.body);
     const data = isArray ? request.body : { ...request.body };
+    for (const item of [].concat(data)) await checkImages(request, item);
 
     const cleanObject = async (obj) => {
       // Post-term lifecycle is written only by the dedicated decision API.
@@ -170,7 +191,8 @@ exports.onCreate = async function (request, response) {
       return ResMessage.sendResponse(response, 0, 20000, doc);
     }
   } catch (err) {
-    console.log(err);
+    if (rejected(response, err)) return undefined;
+    logError('[Artwork]', err);
     return ResMessage.sendResponse(response, 0, 40400);
   }
 };
@@ -198,10 +220,9 @@ exports.onUpload = async function (request, response) {
     if (hasExistingParam || uploadedUrls.length > 1) {
       const current = await ArtworkModel.findOne(query).select('image images').lean();
       if (!current) return ResMessage.sendResponse(response, 0, 40400);
-      const allowedExisting = new Set([
-        ...(Array.isArray(current.images) ? current.images : []),
-        ...(current.image ? [current.image] : [])
-      ].filter(Boolean));
+      // The same file may be written with another host, so files of this system are matched by path.
+      const fileKey = url => mediaPath(url) || url;
+      const allowedExisting = new Map(imagesOf(current).map(url => [fileKey(url), url]));
       let kept = [];
       if (hasExistingParam) {
         let parsed = request.body.existingImages;
@@ -209,7 +230,7 @@ exports.onUpload = async function (request, response) {
           try { parsed = JSON.parse(parsed); } catch (_) { parsed = []; }
         }
         if (Array.isArray(parsed)) {
-          kept = parsed.map(url => (typeof url === 'string' && allowedExisting.has(url) ? url : null));
+          kept = parsed.map(url => (typeof url === 'string' && allowedExisting.get(fileKey(url))) || null);
         }
       }
       let parsedOrder = request.body.imageOrder;
@@ -242,7 +263,7 @@ exports.onUpload = async function (request, response) {
     if (err && err.status) {
       return response.status(err.status).json({ code: `${err.status}00`, message: err.message });
     }
-    console.log(err);
+    logError('[Artwork]', err);
     return ResMessage.sendResponse(response, 0, 40400);
   }
 };
@@ -256,8 +277,7 @@ exports.onUpdate = async function (request, response) {
       query['status.approval'] = new mongo.ObjectId(request.body.previousApprovalId);
     }
 
-    const data = { ...request.body };
-    delete data._id; // IMPORTANT: Remove immutable _id before updating
+    const data = pickFields(request.body, UPDATE_FIELDS);
 
     // During the initial Submission term, artists may edit artwork metadata but
     // cannot turn off the platform's sale right. Admins retain control.
@@ -269,7 +289,7 @@ exports.onUpdate = async function (request, response) {
       && data.status && Object.prototype.hasOwnProperty.call(data.status, 'sale')) {
       data.status.sale = currentArtwork.status?.sale;
     }
-    delete data.postTermSale;
+    if (currentArtwork) await checkImages(request, data, currentArtwork);
 
     // Clean up empty strings for ObjectId fields to allow schema defaults/nulls to work
     if (data.status) {
@@ -278,7 +298,6 @@ exports.onUpdate = async function (request, response) {
     }
     if (data.category === "") delete data.category;
     if (data.artist === "") delete data.artist;
-    if (data.previousApprovalId) delete data.previousApprovalId;
 
     // DEFENSIVE: Ensure remark is saved correctly as a bilingual array
     if (data.remark) {
@@ -331,17 +350,18 @@ exports.onUpdate = async function (request, response) {
             });
 
             await sendMail(email, 'แจ้งสถานะการประเมินผลงานสร้างสรรค์ - พุทธศิลปกรรม มฟล.', '', html);
-            console.log(`[Artwork] Rejection email sent successfully to artist: ${email}`);
+            console.log(`[Artwork] Rejection email sent successfully to artist.`);
           }
         }
       } catch (emailErr) {
-        console.error("[Artwork Rejection Email Error]:", emailErr.message);
+        logError("[Artwork Rejection Email Error]:", emailErr);
       }
     }
 
     return ResMessage.sendResponse(response, 0, 20000, doc);
   } catch (err) {
-    console.error(err);
+    if (rejected(response, err)) return undefined;
+    logError('[Artwork]', err);
     return ResMessage.sendResponse(response, 0, 40400);
   }
 };
@@ -350,7 +370,13 @@ exports.onDelete = async function (request, response) {
   try {
     let query = { ...request.artworkWriteQuery };
     query._id = new mongo.ObjectId(request.body._id);
-    const doc = await Artwork.onDelete(query);
+    // Reserved work belongs to an open order (H-07).
+    const reserved = await StatusModel.find(queryForCode(STATUS_CODES.RESERVED)).select('_id').lean();
+    const free = { $nin: reserved.map(status => status._id) };
+    const doc = await Artwork.onDelete({ $and: [query, { 'status.approval': free }] });
+    if (!doc.deletedCount && await ArtworkModel.exists(query)) {
+      return response.status(409).json({ code: '40900', message: 'Reserved artwork cannot be deleted. Cancel or reject its order first.' });
+    }
     return ResMessage.sendResponse(response, 0, 20000, doc);
   } catch (err) {
     return ResMessage.sendResponse(response, 0, 40400);

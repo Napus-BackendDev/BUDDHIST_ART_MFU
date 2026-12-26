@@ -1,6 +1,5 @@
 const express = require('express');
 const request = require('supertest');
-jest.mock('../config/logger', () => jest.fn());
 const configureMiddlewares = require('../middleware/middlewares');
 
 const keys = ['NODE_ENV', 'DISABLE_IP_BLOCKING', 'API_ALLOWED_IPS', 'RATE_LIMIT_READ_MAX'];
@@ -39,18 +38,20 @@ test('production limits API requests with 429 without globally banning health or
     await request(server).get('/api/v1/check').expect(429);
     await request(server).get('/healthz').expect(200);
 });
-test('retains the explicit development bypass', async () => {
+test('DISABLE_IP_BLOCKING does not switch the rate limiter off (OWASP audit F-17)', async () => {
     const server = app('true');
-    for (let i = 0; i < 4; i++) await request(server).get('/api/v1/check').expect(200);
+    for (let i = 0; i < 2; i++) await request(server).get('/api/v1/check').expect(200);
+    await request(server).get('/api/v1/check').expect(429);
 });
-test('development can explicitly enable protection and explicitly disable it', async () => {
+test('development is limited with and without the address allowlist', async () => {
     process.env.NODE_ENV = 'development';
     const protectedServer = app('false');
     await request(protectedServer).get('/api/v1/check').expect(200);
     await request(protectedServer).get('/api/v1/check').expect(200);
     await request(protectedServer).get('/api/v1/check').expect(429);
     const disabledServer = app('true');
-    for (let i = 0; i < 4; i++) await request(disabledServer).get('/api/v1/check').expect(200);
+    for (let i = 0; i < 2; i++) await request(disabledServer).get('/api/v1/check').expect(200);
+    await request(disabledServer).get('/api/v1/check').expect(429);
 });
 test('public gallery accepts real client IPs while an explicit private allowlist still blocks', async () => {
     await request(app('false', '203.0.113.99')).get('/api/v1/check').expect(200);

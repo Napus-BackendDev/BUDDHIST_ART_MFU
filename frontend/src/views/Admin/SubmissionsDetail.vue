@@ -27,8 +27,8 @@
         <SubmissionDetailWidget :submission="submission" v-model="filters.status" />
         <SubmissionDetailFilter v-model="filters" @create="canEdit && addAssignment()" />
         <SubmissionDetailTable :items="submission.assignments || []" :totalStudents="submission.artist ? submission.artist.length : 0" :filters="filters" :read-only="!canEdit" @view="handleView" @edit="handleEdit" @delete="handleDelete" />
-        <AssignmentCreateModal :show.sync="showAssignmentModal" :enrolledStudents="submission.artist || []" :saving="saving" :error="saveError" @save="handleAssignmentSave" />
-        <AssignmentEditModal :show.sync="showEditAssignmentModal" :assignmentData="selectedAssignment" :enrolledStudents="submission.artist || []" :saving="saving" :error="saveError" @update="handleAssignmentUpdate" />
+        <AssignmentCreateModal v-model:show="showAssignmentModal" :enrolledStudents="submission.artist || []" :saving="saving" :error="saveError" @save="handleAssignmentSave" />
+        <AssignmentEditModal v-model:show="showEditAssignmentModal" :assignmentData="selectedAssignment" :enrolledStudents="submission.artist || []" :saving="saving" :error="saveError" @update="handleAssignmentUpdate" />
     </div>
     </div>
 </template>
@@ -41,6 +41,7 @@ import AssignmentCreateModal from './components/modal/submission/AssignmentCreat
 import AssignmentEditModal from './components/modal/submission/AssignmentEditModal.vue'
 import HeaderHero from './components/HeaderHero.vue'
 import * as XLSX from 'xlsx'
+import { safeSheet } from '@/utils/excelFile'
 import moment from 'moment'
 import { reviewCounts } from '@/utils/submissionReview'
 import { hasTabPermission } from '@/utils/permissions'
@@ -267,7 +268,7 @@ This assignment has ${submitted} submitted artwork(s). They will be removed from
                 ];
             });
 
-            const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+            const ws = safeSheet(XLSX.utils.aoa_to_sheet([headers, ...data]));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Assignments');
             const portalName = this.getName(this.$i18n.locale, this.submission).replace(/\s+/g, '_');
@@ -349,12 +350,12 @@ This assignment has ${submitted} submitted artwork(s). They will be removed from
     width: 100%;
 }
 
-::v-deep .custom-search-cinput .form-group {
+:deep(.custom-search-cinput .form-group) {
     margin-bottom: 0 !important;
     width: 100%;
 }
 
-::v-deep .custom-search-cinput .form-control {
+:deep(.custom-search-cinput .form-control) {
     border: none;
     outline: none;
     background: transparent;
@@ -365,7 +366,7 @@ This assignment has ${submitted} submitted artwork(s). They will be removed from
     padding: 0;
 }
 
-::v-deep .custom-search-cinput .form-control::placeholder {
+:deep(.custom-search-cinput .form-control::placeholder) {
     color: #a0aec0;
 }
 </style>

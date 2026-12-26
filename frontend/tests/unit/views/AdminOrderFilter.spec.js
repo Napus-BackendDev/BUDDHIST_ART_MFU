@@ -1,5 +1,5 @@
-import { shallowMount, createLocalVue } from '@vue/test-utils'
-import CoreuiVue from '@coreui/vue'
+import { shallowMount, createLocalVue } from '../mount'
+import CoreuiVue from '@/coreui'
 import OrderTable from '@/views/Admin/components/table/OrderTable.vue'
 
 const localVue = createLocalVue()

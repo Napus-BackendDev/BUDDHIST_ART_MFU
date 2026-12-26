@@ -1,5 +1,5 @@
-import { createLocalVue, shallowMount } from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, shallowMount } from '../mount'
+import Coreui from '@/coreui'
 import Artworks from '@/views/page/Artworks.vue'
 import SectionFeaturedHome from '@/views/page/components/SectionFeaturedHome.vue'
 import SectionStudentShowcase from '@/views/page/components/SectionStudentShowcase.vue'
@@ -109,7 +109,7 @@ describe('Daily Artwork Shuffle (1 shuffle per Bangkok day, equal mix)', () => {
       a => getName('en', a.status.sale) === 'Exhibition'
     )
     expect(exhibitionInShowcase.length).toBeGreaterThan(0)
-    wrapper.destroy()
+    wrapper.unmount()
 
     const featuredWrapper = shallowMount(SectionFeaturedHome, {
       localVue,
@@ -122,7 +122,7 @@ describe('Daily Artwork Shuffle (1 shuffle per Bangkok day, equal mix)', () => {
       }
     })
     expect(featuredWrapper.vm.filteredArtworks).toHaveLength(4)
-    featuredWrapper.destroy()
+    featuredWrapper.unmount()
   })
 
   test('V3: Artworks.vue defaults to daily shuffle in both /artworks and /archive, stays stable on repeat, changes on next day, and keeps newest/oldest sort', () => {
@@ -180,8 +180,8 @@ describe('Daily Artwork Shuffle (1 shuffle per Bangkok day, equal mix)', () => {
     expect(archiveWrapper.vm.filters.sort).toBe('daily')
     expect(archiveWrapper.vm.filteredArtworks).toHaveLength(6)
 
-    artworksWrapper.destroy()
-    day2Wrapper.destroy()
-    archiveWrapper.destroy()
+    artworksWrapper.unmount()
+    day2Wrapper.unmount()
+    archiveWrapper.unmount()
   })
 })

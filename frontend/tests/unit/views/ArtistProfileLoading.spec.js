@@ -1,4 +1,4 @@
-import {shallowMount} from '@vue/test-utils'
+import {shallowMount} from '../mount'
 import Profile from '@/views/Artist/Profile.vue'
 
 const state=()=>({profileUserId:'artist',profileRequest:0,profileLoading:false,profileLoadError:false,profileNotFound:false,form:null,
@@ -35,5 +35,5 @@ test.each(['th','en'])('profile failure and missing states have visible localize
   expect(w.text()).toContain(locale==='en'?'Artist profile not found':'ไม่พบโปรไฟล์ศิลปิน')
   w.setData({profileNotFound:false,profileLoading:true});await w.vm.$nextTick()
   expect(w.find('[role="status"]').text()).toContain(locale==='en'?'Loading':'กำลังโหลด')
- }finally{w.destroy()}
+ }finally{w.unmount()}
 })

@@ -177,6 +177,7 @@
 <script>
 export default {
     name: 'OrderCreateModal',
+    emits: ['update:show', 'save'],
     props: {
         show: {
             type: Boolean,
@@ -292,9 +293,9 @@ export default {
     letter-spacing: 0.05em;
 }
 
-.custom-input ::v-deep .form-control,
-.custom-input-search ::v-deep .form-control,
-.custom-textarea ::v-deep .form-control {
+.custom-input :deep(.form-control),
+.custom-input-search :deep(.form-control),
+.custom-textarea :deep(.form-control) {
     border-radius: 12px;
     border: 1px solid #f1f5f9;
     padding: 1rem 1.25rem;
@@ -305,14 +306,14 @@ export default {
     color: #1e293b;
 }
 
-.custom-input ::v-deep .form-control::placeholder,
-.custom-textarea ::v-deep .form-control::placeholder {
+.custom-input :deep(.form-control::placeholder),
+.custom-textarea :deep(.form-control::placeholder) {
     color: #94a3b8;
 }
 
-.custom-input ::v-deep .form-control:focus,
-.custom-input-search ::v-deep .form-control:focus,
-.custom-textarea ::v-deep .form-control:focus {
+.custom-input :deep(.form-control:focus),
+.custom-input-search :deep(.form-control:focus),
+.custom-textarea :deep(.form-control:focus) {
     border-color: #3b82f633;
     background-color: #ffffff;
     box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.05);
@@ -334,7 +335,7 @@ export default {
     line-height: 1;
 }
 
-.custom-input-with-prefix ::v-deep .form-control {
+.custom-input-with-prefix :deep(.form-control) {
     border-radius: 12px;
     border: 1px solid #f1f5f9;
     padding: 1rem 2.5rem !important;
@@ -343,7 +344,7 @@ export default {
     background-color: #f8fafc;
 }
 
-.custom-input-with-prefix ::v-deep .form-control[readonly] {
+.custom-input-with-prefix :deep(.form-control[readonly]) {
     background-color: #f1f5f9 !important;
     cursor: default;
     color: #64748b;
@@ -457,18 +458,18 @@ export default {
     color: #64748b;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     border-radius: 20px;
     border: none;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     border-bottom: 1px solid #f1f5f9;
     padding: 1.5rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     border-top: 1px solid #f1f5f9;
     padding: 1.5rem 2.5rem;
 }

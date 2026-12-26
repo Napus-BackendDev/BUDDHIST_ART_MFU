@@ -1,5 +1,5 @@
-import { createLocalVue, mount } from '@vue/test-utils'
-import CoreuiVue from '@coreui/vue-pro'
+import { createLocalVue, mount } from '../mount'
+import CoreuiVue from '@/coreui'
 import Header from '@/containers/page/TheHeader.vue'
 
 test.each([['en','Account menu'],['th','เมนูบัญชี']])('account menu is named and restores focus on Escape in %s',async(locale,label)=>{
@@ -25,11 +25,11 @@ test.each([['en','Account menu'],['th','เมนูบัญชี']])('account
   expect(trigger.attributes('aria-expanded')).toBe('false')
   expect(wrapper.find('.dropdown-menu').classes()).not.toContain('show')
   expect(document.activeElement).toBe(trigger.element)
- }finally{wrapper.destroy()}
+ }finally{wrapper.unmount()}
 })
 
 test.each([new Error('offline'), {response:{status:429}}])('a failed avatar read does not present a valid session as logged out: %p',async error=>{
- const storage=jest.spyOn(Storage.prototype,'getItem').mockReturnValue(JSON.stringify({xAccessToken:'unit-only-session',accounts:'qa-customer',role:'Customer'}))
+ const storage=jest.spyOn(Storage.prototype,'getItem').mockReturnValue(JSON.stringify({sessionId:'unit-only-session',accounts:'qa-customer',role:'Customer'}))
  const vm={isLoggedIn:false,userRole:'',userImage:'', $store:{dispatch:jest.fn().mockRejectedValue(error)}}
  try{await Header.methods.checkLoginStatus.call(vm);expect(vm.isLoggedIn).toBe(true);expect(vm.userRole).toBe('customer')}finally{storage.mockRestore()}
 })

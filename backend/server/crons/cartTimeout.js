@@ -1,3 +1,4 @@
+const logError = require('../../helpers/logError');
 const cron = require('node-cron');
 const mongoose = require('mongoose');
 const Artwork = require('../Project/Artwork/models/artwork.model');
@@ -102,7 +103,7 @@ module.exports = function() {
             }
 
         } catch (error) {
-            console.error('[Cron] Error running cart timeout cron:', error);
+            logError('[Cron] Error running cart timeout cron:', error);
         }
     });
 };

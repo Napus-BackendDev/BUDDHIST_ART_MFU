@@ -1,7 +1,7 @@
 jest.mock('../helpers/google/Mail', () => ({ sendMail: jest.fn().mockResolvedValue({}) }));
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
-const { getApp, closeDatabase } = require('./appHelper');
+const { signedIn } = require('./jestSupport/session');
+const { getApp, closeDatabase, signInAs } = require('./appHelper');
 const Submission = require('../server/Project/Submission/models/submission.model');
 const User = require('../server/Project/User/models/user.model');
 const Status = require('../server/Project/Settings/models/status.model');
@@ -11,7 +11,7 @@ describe('Submission ownership and atomic work updates', () => {
   let app, artist, peer, outsider, pending, approved, submission, assignment, own, other, tokens = {};
   const call = (method, role, route = '/api/v1/submission') => {
     const client = request(app)[method](route);
-    return role ? client.set('x-access-token', tokens[role]) : client;
+    return role ? client.set(signedIn(tokens[role])) : client;
   };
   const work = artwork => ({ _id: submission._id, assignmentId: assignment._id, artwork });
   beforeAll(async () => {
@@ -24,10 +24,10 @@ describe('Submission ownership and atomic work updates', () => {
       { code: 'PENDING', title: [{ key: 'en', value: 'Pending' }] },
       { code: 'APPROVED', title: [{ key: 'en', value: 'Approved' }] }
     ]);
-    const cfg = require('../config/config');
-    for (const [name, user, role] of [['Artist', artist, 'Artist'], ['Peer', peer, 'Artist'], ['Outside', outsider, 'Artist'], ['Customer', outsider, 'Customer'], ['Admin', outsider, 'Admin']]) {
-      tokens[name] = jwt.sign({ userId: user._id, role }, cfg.jwtSecret);
+    for (const [name, user] of [['Artist', artist], ['Peer', peer], ['Outside', outsider]]) {
+      tokens[name] = await signInAs('Artist', user._id);
     }
+    for (const role of ['Customer', 'Admin']) tokens[role] = await signInAs(role);
   });
   beforeEach(async () => {
     await Submission.deleteMany({});
@@ -87,9 +87,11 @@ describe('Submission ownership and atomic work updates', () => {
     expect(doc.assignments[0].artworks[0].remark).toBeUndefined();
     expect(doc.assignments[0].artworks[0].owner.contact).toBeUndefined();
   });
-  it('lets members see peer artwork without private notes, and denies outsider exploration', async () => {
-    const result=await call('post','Artist','/api/v1/submission/explore').send({_id:submission._id}).expect(200);
-    const items=result.body.data.assignments[0].artworks;
+  it('lets members see approved peer artwork without private notes, and denies outsider exploration', async () => {
+    const explore=async()=>(await call('post','Artist','/api/v1/submission/explore').send({_id:submission._id}).expect(200)).body.data.assignments[0].artworks;
+    expect((await explore()).map(item=>item._id)).toEqual([String(own._id)]);
+    await Submission.updateOne({_id:submission._id},{$set:{'assignments.0.artworks.1.status':approved._id}});
+    const items=await explore();
     expect(items).toHaveLength(2);
     expect(items.find(item=>item._id===String(own._id)).remark[0].value).toBe('Own note');
     expect(items.find(item=>item._id===String(other._id)).remark).toBeUndefined();

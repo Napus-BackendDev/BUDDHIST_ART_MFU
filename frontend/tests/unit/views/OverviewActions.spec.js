@@ -1,6 +1,6 @@
 import Overview from '@/views/Admin/Overview.vue'
-import {createLocalVue, mount} from '@vue/test-utils'
-import CoreuiVue from '@coreui/vue'
+import {createLocalVue, mount} from '../mount'
+import CoreuiVue from '@/coreui'
 
 const context = dispatch => ({
   ...Overview.methods, loading: false, loadingItems: [], statusError: '', showRejectModal: true,
@@ -58,5 +58,5 @@ test.each(['th', 'en'])('rejection reason has a connected translated label in %s
       OrderViewModal: true, OrderEditModal: true, CModal: {template: '<div><slot/><slot name="footer"/></div>'}}})
   await wrapper.setData({showRejectModal: true})
   expect(wrapper.find('textarea').element.labels[0].textContent.trim()).toBe(locale === 'en' ? 'Rejection reason' : 'เหตุผลที่ปฏิเสธ')
-  wrapper.destroy()
+  wrapper.unmount()
 })

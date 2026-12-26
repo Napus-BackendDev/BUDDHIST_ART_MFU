@@ -1,7 +1,7 @@
 <template>
   <CModal
     :title="$i18n.locale === 'en' ? 'Edit Artist Profile' : 'แก้ไขโปรไฟล์ศิลปิน'"
-    :show.sync="localShow"
+    v-model:show="localShow"
     size="xl"
     :centered="true"
   >
@@ -22,7 +22,7 @@
                 <CButton variant="outline" shape="pill" class="btn-sm btn-upload mt-3 shadow-sm" @click="triggerUpload">
                   <CIcon name="cil-camera" class="mr-2" /> {{ $i18n.locale === 'en' ? 'Change Photo' : 'เปลี่ยนรูปโปรไฟล์' }}
                 </CButton>
-                <input type="file" ref="fileInput" class="d-none" @change="onFileChange" accept="image/*" />
+                <input type="file" ref="fileInput" class="d-none" @change="onFileChange" accept="image/jpeg,image/png,image/gif,image/webp,.jfif" />
               </div>
 
               <h4 class="font-weight-bold mb-1">{{ displayName }}</h4>
@@ -127,9 +127,11 @@
 </template>
 
 <script>
+import { imageFileIssue, imageFileMessage } from '@/utils/imageFile';
 import { isValidPersonalEmail, isValidTelephone } from '@/utils/profileEmail'
 export default {
   name: 'EditProfileModal',
+  emits: ['update:show', 'cancel', 'save'],
   props: {
     show: {
       type: Boolean,
@@ -197,6 +199,11 @@ export default {
     onFileChange(e) {
       const file = e.target.files[0];
       if (file) {
+        this.validationError = imageFileMessage(imageFileIssue(file), this.$i18n.locale);
+        if (this.validationError) {
+          this.$refs.fileInput.value = '';
+          return;
+        }
         this.localForm.image = URL.createObjectURL(file);
         this.selectedFile = file;
         this.$refs.fileInput.value = '';
@@ -280,7 +287,7 @@ export default {
   margin-bottom: 0.75rem;
 }
 
-.custom-input ::v-deep .form-control {
+.custom-input :deep(.form-control) {
   padding: 0.85rem 1.25rem;
   height: auto;
   font-size: 1rem;
@@ -289,13 +296,13 @@ export default {
   color: #1e293b;
 }
 
-.custom-input ::v-deep .form-control:focus {
+.custom-input :deep(.form-control:focus) {
   border-color: #321fdb33;
   background-color: #ffffff;
   box-shadow: 0 0 0 4px rgba(50, 31, 219, 0.05);
 }
 
-.bio-textarea ::v-deep .form-control {
+.bio-textarea :deep(.form-control) {
   border-radius: 12px;
   border: 1px solid #f1f5f9;
   background-color: #f8fafc;
@@ -353,7 +360,7 @@ export default {
   box-shadow: 0 8px 20px rgba(140, 21, 21, 0.3) !important;
 }
 
-::v-deep .modal-body {
+:deep(.modal-body) {
   padding: 0 !important;
 }
 

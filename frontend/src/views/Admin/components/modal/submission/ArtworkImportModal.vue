@@ -39,6 +39,7 @@
 </template>
 <script>
 import * as XLSX from 'xlsx'
+import { excelBytes, excelFileError } from '@/utils/excelFile'
 import Service from '@/service/api'
 import { parseArtworkRows, matchArtworkImages, artworkPayload } from '@/utils/submissionArtworkImport'
 
@@ -50,6 +51,7 @@ const matchesExisting = (artwork, row) => artwork.importKey && row.importKey
 
 export default {
   name: 'ArtworkImportModal',
+  emits: ['update:show', 'imported'],
   props: { show: Boolean, submissions: { type: Array, default: () => [] }, initialFile: { default: null } },
   data() { return { submissionId: '', assignmentId: '', rows: [], images: [], error: '', busy: false, loading: false, allowMissingImages: false, categories: [], uploadedImages: new Map() } },
   computed: {
@@ -85,7 +87,9 @@ export default {
           this.$store.dispatch('setting/status/get')
         ])
         this.categories = categories || []
-        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true })
+        const sizeError = excelFileError(file, this.$i18n.locale)
+        if (sizeError) throw Error(sizeError)
+        const wb = XLSX.read(excelBytes(await file.arrayBuffer(), this.$i18n.locale), { type: 'array', cellDates: true })
         const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' })
         this.rows = matchArtworkImages(parseArtworkRows(raw, this.$store.getters['user/user'] || [], this.categories), this.images)
         if (!this.rows.length) throw Error('ไฟล์ไม่มีข้อมูลผลงาน')

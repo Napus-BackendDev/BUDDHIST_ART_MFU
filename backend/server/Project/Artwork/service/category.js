@@ -1,6 +1,10 @@
+const logError = require('../../../../helpers/logError');
 const mongo = require("mongodb");
 const Category = require("../controller/category");
 const ResMessage = require("../../Settings/service/message");
+const { pickFields } = require('../../../../helpers/requestFields');
+
+const FIELDS = ['title', 'description', 'code'];
 
 exports.onQuery = async function (request, response) {
   try {
@@ -26,10 +30,10 @@ exports.onQuerys = async function (request, response) {
 
 exports.onCreate = async function (request, response) {
   try {
-    const doc = await Category.onCreate(request.body);
+    const doc = await Category.onCreate(pickFields(request.body, FIELDS));
     return ResMessage.sendResponse(response, 0, 20000, doc);
   } catch (err) {
-    console.log(err);
+    logError('[Category]', err);
     return ResMessage.sendResponse(response, 0, 40400);
   }
 };
@@ -39,10 +43,10 @@ exports.onUpdate = async function (request, response) {
     let query = {};
     query._id = new mongo.ObjectId(request.body._id);
 
-    const doc = await Category.onUpdate(query, request.body);
+    const doc = await Category.onUpdate(query, pickFields(request.body, FIELDS));
     return ResMessage.sendResponse(response, 0, 20000, doc);
   } catch (err) {
-    console.error(err);
+    logError('[Category]', err);
     return ResMessage.sendResponse(response, 0, 40400);
   }
 };

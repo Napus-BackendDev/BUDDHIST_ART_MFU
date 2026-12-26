@@ -1,7 +1,7 @@
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
+const { signedIn } = require('./jestSupport/session');
 const mongoose = require('mongoose');
-const { getApp, closeDatabase } = require('./appHelper');
+const { getApp, closeDatabase, signInAs } = require('./appHelper');
 const Artwork = require('../server/Project/Artwork/models/artwork.model');
 const User = require('../server/Project/User/models/user.model');
 const Status = require('../server/Project/Settings/models/status.model');
@@ -37,9 +37,9 @@ describe('Post-term sale lifecycle', () => {
       studentId: 'POSTTERMADMIN',
       name: [{ key: 'en', value: 'Post Term Admin' }]
     });
-    token = jwt.sign({ userId: artist._id, role: 'Artist' }, 'testSecret');
-    otherToken = jwt.sign({ userId: otherArtist._id, role: 'Artist' }, 'testSecret');
-    adminToken = jwt.sign({ userId: adminUser._id, role: 'Admin' }, 'testSecret');
+    token = await signInAs('Artist', artist._id);
+    otherToken = await signInAs('Artist', otherArtist._id);
+    adminToken = await signInAs('Admin', adminUser._id);
   });
 
   afterAll(async () => closeDatabase());
@@ -65,13 +65,13 @@ describe('Post-term sale lifecycle', () => {
     });
     const artistAttempt = await request(app)
       .post('/api/v1/artwork/post-term/decision')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artworkId: artwork._id, decision: 'continue_sale', contactMethod: 'portal' });
     expect(artistAttempt.status).toBe(403);
 
     const response = await request(app)
       .post('/api/v1/artwork/post-term/decision')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(signedIn(adminToken))
       .send({ artworkId: artwork._id, decision: 'display_only', contactMethod: 'in_person' });
     expect(response.status).toBe(200);
     const updated = await Artwork.findById(artwork._id).lean();
@@ -83,14 +83,14 @@ describe('Post-term sale lifecycle', () => {
 
     const duplicate = await request(app)
       .post('/api/v1/artwork/post-term/decision')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(signedIn(adminToken))
       .send({ artworkId: artwork._id, decision: 'display_only', contactMethod: 'in_person' });
     expect(duplicate.status).toBe(200);
     expect((await Artwork.findById(artwork._id).lean()).postTermSale.history).toHaveLength(1);
 
     const restore = await request(app)
       .post('/api/v1/artwork/post-term/decision')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(signedIn(adminToken))
       .send({ artworkId: artwork._id, decision: 'continue_sale', contactMethod: 'phone', note: 'Special exhibition sale' });
     expect(restore.status).toBe(200);
     const restored = await Artwork.findById(artwork._id).lean();
@@ -109,7 +109,7 @@ describe('Post-term sale lifecycle', () => {
     });
     const earlyArchive = await request(app)
       .post('/api/v1/artwork/post-term/decision')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(signedIn(adminToken))
       .send({ artworkId: artwork._id, decision: 'display_only', contactMethod: 'email' });
     expect(earlyArchive.status).toBe(200);
     const archivedDoc = await Artwork.findById(artwork._id).lean();
@@ -119,7 +119,7 @@ describe('Post-term sale lifecycle', () => {
 
     const restore = await request(app)
       .post('/api/v1/artwork/post-term/decision')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(signedIn(adminToken))
       .send({ artworkId: artwork._id, decision: 'continue_sale', contactMethod: 'phone' });
     expect(restore.status).toBe(200);
     const updated = await Artwork.findById(artwork._id).lean();
@@ -138,7 +138,7 @@ describe('Post-term sale lifecycle', () => {
     });
     const editResponse = await request(app)
       .put('/api/v1/artwork')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ _id: artwork._id, status: { sale: statuses.Exhibition._id } });
     expect(editResponse.status).toBe(200);
     const afterEdit = await Artwork.findById(artwork._id).lean();
@@ -146,7 +146,7 @@ describe('Post-term sale lifecycle', () => {
 
     const otherResponse = await request(app)
       .post('/api/v1/artwork/post-term/decision')
-      .set('Authorization', `Bearer ${otherToken}`)
+      .set(signedIn(otherToken))
       .send({ artworkId: artwork._id, decision: 'display_only', contactMethod: 'portal' });
     expect(otherResponse.status).toBe(403);
   });
@@ -241,7 +241,7 @@ describe('Post-term sale lifecycle', () => {
 
     const expireRes = await request(app)
       .put('/api/v1/submission')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(signedIn(adminToken))
       .send({
         _id: submission._id,
         create: { startAt: threeYearsAgo, endAt: twoYearsAgo }
@@ -254,7 +254,7 @@ describe('Post-term sale lifecycle', () => {
 
     const reopenRes = await request(app)
       .put('/api/v1/submission')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(signedIn(adminToken))
       .send({
         _id: submission._id,
         create: { startAt: threeYearsAgo, endAt: oneMonthAgo }

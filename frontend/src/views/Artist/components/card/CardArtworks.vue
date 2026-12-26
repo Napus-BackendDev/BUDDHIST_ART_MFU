@@ -19,7 +19,7 @@
                         </div>
 
                         <!-- Full Cover Image Background -->
-                        <div class="card-img-bg h-100 w-100" :style="{ backgroundImage: 'url(' + String.fromCharCode(34) + (art.image || 'https://via.placeholder.com/800x800?text=No+Image') + String.fromCharCode(34) + ')' }">
+                        <div v-renew-background="art.image" class="card-img-bg h-100 w-100" :style="{ backgroundImage: 'url(' + String.fromCharCode(34) + (art.image || '/img/artwork-placeholder.svg') + String.fromCharCode(34) + ')' }">
                         </div>
                         <div class="card-img-overlay-soft"></div>
                         
@@ -113,6 +113,7 @@
 <script>
 export default {
     name: 'CardArtworks',
+    emits: ['edit', 'delete'],
     props: {
         artworks: {
             type: Array,

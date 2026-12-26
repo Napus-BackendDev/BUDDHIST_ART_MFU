@@ -93,7 +93,7 @@ export default {
             this.fetchArtworks(true);
         }, 5000);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         if (this.polling) {
             clearInterval(this.polling);
         }

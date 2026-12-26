@@ -1,4 +1,4 @@
-const ignoredModules = ['@coreui/icons', '@coreui/utils', 'axios'].join('|')
+const ignoredModules = ['@coreui/icons', 'axios', 'vue-multiselect'].join('|')
 
 module.exports = {
   moduleFileExtensions: [
@@ -7,18 +7,19 @@ module.exports = {
     'json',
     'vue'
   ],
+  testEnvironment: 'jsdom',
+  testEnvironmentOptions: { url: 'http://localhost/', customExportConditions: ['node', 'node-addons'] },
+  setupFiles: ['<rootDir>/tests/unit/setup.js'],
   transform: {
-    '^.+\\.vue$': 'vue-jest',
-    '.+\\.(css|styl|less|sass|scss|png|jpg|ttf|woff|woff2)$': 'jest-transform-stub',
-    '^.+\\.jsx?$': '<rootDir>/node_modules/babel-jest'
+    '^.+\\.vue$': '@vue/vue3-jest',
+    '.+\\.(css|styl|less|sass|scss|png|jpg|ttf|woff|woff2|svg)$': 'jest-transform-stub',
+    '^.+\\.m?jsx?$': 'babel-jest'
   },
   transformIgnorePatterns: [`<rootDir>/node_modules/(?!${ignoredModules})`],
   moduleNameMapper: {
+    '\\.css$': 'jest-transform-stub',
     '^@/(.*)$': '<rootDir>/src/$1'
   },
-  snapshotSerializers: [
-    'jest-serializer-vue'
-  ],
   testMatch: ['<rootDir>/tests/unit/**/*.spec.js'],
   // CoreUI Pro template demo specs reference example components that were removed from
   // this project, so they fail to resolve and break the run. Skip them until the real
@@ -30,7 +31,6 @@ module.exports = {
     'tests[\\\\/]unit[\\\\/]containers[\\\\/](TheContainer|TheFooter|TheHeader|TheHeaderDropdownAccnt|TheSidebar)\\.spec\\.js'
   ],
   verbose: true,
-  testURL: "http://localhost/",
   collectCoverage: true,
   collectCoverageFrom: [
       "src/**/*.{js,vue}",

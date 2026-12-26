@@ -144,6 +144,7 @@
 </template>
 
 <script>
+import { openSafeExternalUrl } from '@/utils/externalUrl';
 import DOMPurify from 'dompurify';
 import { trapFocusTab } from '@/utils/modalKeyboard';
 import { NEWS_GALLERY_PAGE_SIZE } from '@/utils/newsImages';
@@ -174,7 +175,7 @@ export default {
     mounted() {
         window.addEventListener('keydown', this.handleLightboxKeydown);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         window.removeEventListener('keydown', this.handleLightboxKeydown);
         this.closeZoom();
     },
@@ -310,7 +311,7 @@ export default {
             distance > 0 ? this.previousImage() : this.nextImage();
         },
         goToFacebook() {
-            window.open('https://www.facebook.com/BuddhistArtMFU', '_blank');
+            openSafeExternalUrl('https://www.facebook.com/BuddhistArtMFU');
         }
     }
 }
@@ -466,7 +467,7 @@ export default {
     transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
-.lightbox-fade-enter,
+.lightbox-fade-enter-from,
 .lightbox-fade-leave-to {
     opacity: 0;
     transform: scale(0.98);

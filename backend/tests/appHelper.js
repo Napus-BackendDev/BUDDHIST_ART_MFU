@@ -31,13 +31,23 @@ const getApp = async () => {
 
   // Start in-memory MongoDB server
   if (!mongod) {
-    mongod = await MongoMemoryServer.create();
+    // Windows reserves some ports, and the library may pick one of them: try again with another.
+    for (let attempt = 1; !mongod; attempt += 1) {
+      try { mongod = await MongoMemoryServer.create(); } catch (error) {
+        if (attempt === 5 || !/EACCES|EADDRINUSE|code "48"/.test(error.message)) throw error;
+      }
+    }
     const uri = mongod.getUri();
     process.env.MONGODB = uri;
   }
   process.env.JWT_SECRET = process.env.JWT_SECRET || 'testSecret';
+  // The rate limiter always runs (OWASP audit F-17) and every test request comes from one address.
+  // Its limits are tested in rateLimit, ipBlocking and security.config.
+  for (const name of ['READ', 'IMAGE', 'MEDIA', 'WRITE', 'UPLOAD', 'PDF', 'AUTH']) process.env[`RATE_LIMIT_${name}_MAX`] = '1000000';
 
   refreshDatabaseConfig();
+  // Jest keeps modules that a test file loaded earlier, so the shared config object is updated too.
+  require('../config/config').mongoURI = process.env.MONGODB;
   // Load express configuration, which will require config and initialize with process.env.MONGODB
   const expressConfig = require('../config/express');
 
@@ -87,4 +97,15 @@ const closeDatabase = async () => {
   mongod = null;
 };
 
-module.exports = { getApp, closeDatabase };
+// Every request looks its account up in the database (OWASP audit F-03), so tests sign in
+// with accounts that exist instead of signing a token for an unknown user ID.
+const signInAs = async (roleName, userId = new mongoose.Types.ObjectId()) => {
+  const Role = require('../server/Project/Settings/models/role.model');
+  const User = require('../server/Project/User/models/user.model');
+  const title = { key: 'en', value: roleName };
+  const role = await Role.findOne({ title: { $elemMatch: title } }) || await Role.create({ title: [title] });
+  await User.updateOne({ _id: userId }, { $set: { role: role._id }, $setOnInsert: { studentId: `SIGNED-IN-${userId}` } }, { upsert: true });
+  return require('jsonwebtoken').sign({ userId, role: roleName }, require('../config/config').jwtSecret, { expiresIn: '5m' });
+};
+
+module.exports = { getApp, closeDatabase, signInAs };

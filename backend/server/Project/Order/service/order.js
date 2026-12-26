@@ -1,3 +1,4 @@
+const logError = require('../../../../helpers/logError');
 const fs = require('fs');
 const path = require('path');
 const mongo = require('mongodb');
@@ -15,8 +16,11 @@ const UserModel = require('../../User/models/user.model');
 const { generateOrderCode } = require('../../Artwork/service/artworkCode');
 const { isPostTermPurchasable, getEffectiveMode, constants } = require('../../Artwork/service/postTermSale');
 const { STATUS_CODES, LEGACY_NAMES, hasCode, queryForCode } = require('../../Settings/statusCodes');
-const mfuDrive = require('../../../../helpers/mfuDrive');
 const { getImageBuffer } = require('../../Submission/service/image');
+const { PUBLIC_ROOT, insideRoot, resolveStoredPublicFile, resolveStoredPublicFileAsync } = require('../../../../helpers/publicFiles');
+const sharp = require('sharp');
+const orderAccess = require('../../../../middleware/orderAccessMiddleware');
+const artworkAccess = require('../../../../middleware/artworkAccessMiddleware');
 const { calculateOrderAmounts, getOrderAmounts, getLinePrice } = require('./amounts');
 
 // Keep fire-and-forget invoice/mail work observable so shutdown and tests can
@@ -91,6 +95,44 @@ const buildInvoiceData = (doc) => {
     };
 };
 
+// The PDF is rendered without any network access, so each picture is read and checked here and
+// embedded in the page (OWASP audit F-07). A picture that cannot be read shows as "no image".
+const embedImages = async (items) => Promise.all(items.map(async item => {
+    if (!item.image || typeof item.image !== 'string') return { ...item, image: '' };
+    let file = null;
+    try {
+        file = await resolveStoredPublicFileAsync(item.image);
+        const source = file ? file.filePath : await getImageBuffer(item.image.trim());
+        const thumbnail = await sharp(source, { limitInputPixels: 150000000 }).rotate()
+            .resize({ width: 320, height: 320, fit: 'inside', withoutEnlargement: true })
+            .flatten({ background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer();
+        return { ...item, image: `data:image/jpeg;base64,${thumbnail.toString('base64')}` };
+    } catch (error) {
+        logError('[Order] An artwork picture was left out of the PDF:', error);
+        return { ...item, image: '' };
+    } finally {
+        if (file) await file.cleanup();
+    }
+}));
+const renderInvoice = async (data) => pdfService.generateInvoice({ ...data, items: await embedImages(data.items) });
+
+// Attachments come only from files inside backend/public, whatever the database says (F-06).
+const invoiceAttachment = (doc) => {
+    const name = doc.invoiceFile;
+    if (!name || !/^[\w-]+\.pdf$/i.test(name) || doc.amounts?.shipping > 0) return null;
+    const buyerFolder = `${doc.user ? (doc.user._id || doc.user) : 'Guest'}_${sanitize(doc.contact?.name || (doc.user && doc.user.name) || 'Customer')}`;
+    const file = insideRoot(`account/User/${buyerFolder}/Invoice/${name}`);
+    return file ? { filename: name, path: file } : null;
+};
+const slipAttachment = async (doc, label) => {
+    const slip = await resolveStoredPublicFileAsync(doc.image);
+    if (!slip) return null;
+    const attachment = /\.(jpe?g|jfif|png|gif|webp)$/i.test(slip.filePath)
+        ? { filename: `Payment_Slip_${label}${path.extname(slip.filePath)}`, content: await fs.promises.readFile(slip.filePath) } : null;
+    await slip.cleanup();
+    return attachment;
+};
+
 const idString = (value) => value && (value._id || value).toString();
 
 const isValidObjectId = (value) => mongo.ObjectId.isValid(value);
@@ -121,6 +163,18 @@ const loadStatuses = async () => {
         if (code) result[code] = doc;
         return result;
     }, {});
+};
+
+// Buyers see the public part of each artwork: four artist fields and no internal remarks (F-05).
+const presentOrder = (request, doc) => {
+    if (!doc || orderAccess.canReadOrders(request)) return doc;
+    const order = typeof doc.toObject === 'function' ? doc.toObject() : doc;
+    return {
+        ...order,
+        artwork: (order.artwork || []).map(item => (
+            item && item.title ? artworkAccess.visible(request, item) : item
+        ))
+    };
 };
 
 const sendBusinessError = (response, code, error) =>
@@ -156,14 +210,16 @@ exports.onQuery = async function (request, response) {
 exports.onQuerys = async function (request, response) {
     try {
         let query = request.orderQuery || {};
-        const doc = await Order.onQuerys(query);
-        return ResMessage.sendResponse(response, 0, 20000, doc);
+        const docs = await Order.onQuerys(query);
+        return ResMessage.sendResponse(response, 0, 20000, docs.map(doc => presentOrder(request, doc)));
     } catch (err) {
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };
 
 exports.onCreate = async function (request, response) {
+    // Files are attached only by the upload and PDF code, never by the caller (F-06).
+    for (const field of ['image', 'invoiceFile', 'slipHistory']) delete request.body[field];
     if (!normalizeContactEmail(request.body)) return sendBusinessError(response, 40000, 'INVALID_CONTACT_EMAIL');
     if (!normalizeContactTelephone(request.body)) return sendBusinessError(response, 40000, 'INVALID_CONTACT_TELEPHONE');
     const mongoose = require('mongoose');
@@ -236,7 +292,7 @@ exports.onCreate = async function (request, response) {
         request.body.status = reservedStatus._id;
         const artworkIds = normalizedArtworkIds;
         const orderArtworks = await ArtworkModel.find({ _id: { $in: normalizedArtworkIds } })
-            .select('_id artworkCode artist courseLevel price status.approval status.sale').lean();
+            .select('_id artworkCode artist courseLevel price status.approval status.sale postTermSale').lean();
         if (orderArtworks.length !== normalizedArtworkIds.length || orderArtworks.some(art => !art.artworkCode)) {
             return sendBusinessError(response, 40000, 'ORDER_ARTWORK_NOT_FOUND_OR_UNCODED');
         }
@@ -278,6 +334,7 @@ exports.onCreate = async function (request, response) {
                 _id: new mongo.ObjectId(artworkId),
                 'status.approval': approvedStatus._id,
                 'status.sale': availableStatus._id,
+                'postTermSale.needsReview': { $ne: true },
                 $or: [
                     { 'postTermSale.applicable': { $ne: true } },
                     {
@@ -343,7 +400,7 @@ exports.onCreate = async function (request, response) {
         let invoiceCompleted = false;
         try {
         const invoiceData = buildInvoiceData(doc);
-        const pdfBuffer = await pdfService.generateInvoice(invoiceData);
+        const pdfBuffer = await renderInvoice(invoiceData);
 
         const sanitize = (text) => {
             if (!text) return "";
@@ -393,33 +450,8 @@ exports.onCreate = async function (request, response) {
                 orderDate
             });
 
-            const attachments = [];
-
-            // --- 🎫 เงื่อนไขการส่ง Invoice และ Slip ---
-            // ส่ง Invoice และ Slip เฉพาะเมื่อมีการอัปโหลดรูป Bil มาแล้วเท่านั้น
-            if (doc.image) {
-                // 1. แนบ Invoice
-                attachments.push({
-                    filename: fileName,
-                    content: pdfBuffer,
-                    contentType: 'application/pdf'
-                });
-
-                // 2. แนบ Slip (Bil)
-                const root = path.join(__dirname, '../../../../public');
-                const splitPattern = doc.image.includes('/data/uploads/') ? '/data/uploads/' : '/uploads/';
-                const slipRelPath = doc.image.split(splitPattern)[1];
-                const slipPath = path.join(root, slipRelPath);
-                
-                if (fs.existsSync(slipPath)) {
-                    attachments.push({ 
-                        filename: `Payment_Slip_${doc.orderNumber || doc._id}${path.extname(slipPath)}`, 
-                        path: slipPath 
-                    });
-                }
-            }
-
-            await sendMail(to, 'ยืนยันการจองผลงานสร้างสรรค์ - พุทธศิลปกรรม มฟล.', '', html, attachments);
+            // The invoice and slip are sent once the buyer has uploaded the slip (onUpload).
+            await sendMail(to, 'ยืนยันการจองผลงานสร้างสรรค์ - พุทธศิลปกรรม มฟล.', '', html, []);
         }
 
         // --- 📧 ส่งอีเมลแจ้งเตือนแอดมินเกี่ยวกับการจองใหม่ ---
@@ -434,10 +466,10 @@ exports.onCreate = async function (request, response) {
                     orderDate
                 });
                 await sendMail(adminEmail, `[มีรายการจองใหม่] คำสั่งซื้อหมายเลข ${doc.orderNumber || doc._id} - พุทธศิลปกรรม มฟล.`, '', adminHtml);
-                console.log(`[Admin Notification] New order email sent to admin: ${adminEmail}`);
+                console.log(`[Admin Notification] New order email sent to admin.`);
             }
         } catch (adminEmailErr) {
-            console.error("Failed to send new order notification to admin:", adminEmailErr.message);
+            logError("Failed to send new order notification to admin:", adminEmailErr);
             mailFailed = true;
         }
         await Order.onUpdate(
@@ -448,7 +480,7 @@ exports.onCreate = async function (request, response) {
             }
         );
         } catch (postCreateErr) {
-            console.error(`[Backend Checkout Flow 5.4] Order ${doc._id} created, but invoice/email processing failed:`, postCreateErr);
+            logError(`[Backend Checkout Flow 5.4] Order ${doc._id} created, but invoice/email processing failed:`, postCreateErr);
             await Order.onUpdate(
                 { _id: doc._id },
                 {
@@ -457,7 +489,7 @@ exports.onCreate = async function (request, response) {
                     mailStatus: 'Failed',
                     mailError: String(postCreateErr.message || postCreateErr)
                 }
-            ).catch(statusErr => console.error('[Backend Checkout] Could not record mail failure:', statusErr));
+            ).catch(statusErr => logError('[Backend Checkout] Could not record mail failure:', statusErr));
         }
         });
         // A slip uploaded right after creation (admin proxy order) must wait for the invoice PDF.
@@ -465,15 +497,15 @@ exports.onCreate = async function (request, response) {
         postCreateByOrder.set(key, followUp);
         followUp.then(() => postCreateByOrder.delete(key));
 
-        return ResMessage.sendResponse(response, 0, 20000, doc);
+        return ResMessage.sendResponse(response, 0, 20000, presentOrder(request, doc));
     } catch (err) {
-        console.error(err);
+        logError('[Order]', err);
         if (!createdOrder && reservedStatusId && lockedArtworks.length > 0) {
             await Promise.all(lockedArtworks.map(art => ArtworkModel.updateOne(
                 { _id: art._id, 'status.approval': reservedStatusId },
                 { $set: { 'status.approval': art.approvalStatus } }
             ))).catch(rollbackErr => {
-                console.error('[Backend Checkout Rollback] Failed to restore artwork status:', rollbackErr);
+                logError('[Backend Checkout Rollback] Failed to restore artwork status:', rollbackErr);
             });
         }
         if (err?.message === 'ARTWORK_NOT_AVAILABLE') {
@@ -560,54 +592,20 @@ exports.onUpload = async function (request, response) {
                     paymentReceived: true
                 });
 
-                const root = path.join(__dirname, '../../../../public');
-                const attachments = [];
-
-                // 1. แนบ Invoice (ถ้ามีไฟล์อยู่แล้วในเครื่อง)
-                if (fullDoc.invoiceFile && !(fullDoc.amounts?.shipping > 0)) {
-                    const buyerFolderName = sanitize(fullDoc.contact?.name || (fullDoc.user && fullDoc.user.name) || "Customer");
-                    const buyerId = fullDoc.user ? (fullDoc.user._id || fullDoc.user) : "Guest";
-                    const invoicePath = path.join(root, `account/User/${buyerId}_${buyerFolderName}/Invoice/${fullDoc.invoiceFile}`);
-                    
-                    if (fs.existsSync(invoicePath)) {
-                        attachments.push({ filename: fullDoc.invoiceFile, path: invoicePath });
-                    }
-                }
-
-                // 2. แนบ Slip (Bil) ที่เพิ่งอัปโหลด
-                let slipPath = request.file.path || path.join(request.file.destination, request.file.filename);
-                if (!fs.existsSync(slipPath) && imagePath) {
-                    let cleanUrl = decodeURIComponent(imagePath.replace(/^https?:\/\/[^/]+/, ""));
-                    let slipRelPath = "";
-                    if (cleanUrl.includes('/data/uploads/')) {
-                        slipRelPath = path.join('data/uploads', cleanUrl.split('/data/uploads/')[1]);
-                    } else if (cleanUrl.includes('/uploads/')) {
-                        slipRelPath = cleanUrl.split('/uploads/')[1];
-                    } else {
-                        slipRelPath = cleanUrl.replace(/^\//, "");
-                    }
-                    slipPath = path.join(root, slipRelPath);
-                }
-                
-                if (slipPath && fs.existsSync(slipPath) && fs.statSync(slipPath).isFile()) {
-                    attachments.push({ 
-                        filename: `Payment_Slip_${orderId}${path.extname(slipPath)}`, 
-                        path: slipPath 
-                    });
-                }
+                const attachments = [invoiceAttachment(fullDoc), await slipAttachment(fullDoc, orderId)].filter(Boolean);
 
                 await sendMail(fullDoc.contact.email, 'ได้รับหลักฐานการชำระเงินและใบยืนยันการจอง - พุทธศิลปกรรม มฟล.', '', html, attachments);
-                console.log(`[Backend Checkout Flow 6.4] Confirmation email with invoice sent to ${fullDoc.contact.email}`);
+                console.log(`[Backend Checkout Flow 6.4] Confirmation email with invoice sent for order ID: ${request.body._id}`);
             }
         } catch (emailErr) {
-            console.error(`[Backend Checkout Flow 6 - Email Error]`, emailErr);
+            logError(`[Backend Checkout Flow 6 - Email Error]`, emailErr);
         }
         });
 
         console.log(`[Backend Checkout Flow 6.3 - Success] Payment slip uploaded successfully.`);
         return ResMessage.sendResponse(response, 0, 20000, doc);
     } catch (err) {
-        console.error(`[Backend Checkout Flow 6 - Error] Error uploading payment slip:`, err);
+        logError(`[Backend Checkout Flow 6 - Error] Error uploading payment slip:`, err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };
@@ -632,7 +630,7 @@ exports.onReplaceSlip = async function (request, response) {
         if (!doc) return sendBusinessError(response, 40900, 'SLIP_CHANGED_BY_ANOTHER_ADMIN');
         return ResMessage.sendResponse(response, 0, 20000, doc);
     } catch (err) {
-        console.error('[Order] Replace slip failed:', err);
+        logError('[Order] Replace slip failed:', err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };
@@ -652,7 +650,7 @@ exports.onUpdate = async function (request, response) {
         delete updateData._id;
         const allowedFields = new Set([
             'status', 'remark', 'contact', 'address', 'carrier',
-            'trackingId', 'deliveryDate', 'invoiceFile', 'image',
+            'trackingId', 'deliveryDate',
             'invoiceStatus', 'invoiceError', 'mailStatus', 'mailError',
             'certificateStatus', 'certificateError'
         ]);
@@ -676,7 +674,9 @@ exports.onUpdate = async function (request, response) {
         }
 
         const statusChanged = nextStatusName !== currentStatusName;
-        const doc = await Order.onUpdate(query, updateData);
+        // The order must still be in the state that was just checked (F-13).
+        const doc = await Order.onUpdate({ ...query, ...(beforeDoc.status && { status: beforeDoc.status._id }) }, updateData);
+        if (!doc) return sendBusinessError(response, 40900, 'ORDER_CHANGED_REFRESH_AND_RETRY');
         const workflowStatuses = await loadStatuses();
 
         // If order status is "Rejected", set artwork status back to "Available"
@@ -717,9 +717,7 @@ exports.onUpdate = async function (request, response) {
                         const artwork = fullDoc.artwork && fullDoc.artwork[0] ? fullDoc.artwork[0] : {};
                         const artworkTitle = orderArtworkTitles(fullDoc.artwork);
                         const orderIdentifier = fullDoc.orderNumber ? fullDoc.orderNumber.replace(/-/g, '_') : fullDoc._id;
-                        const root = path.join(__dirname, '../../../../public');
-                        const buyerName = sanitize(fullDoc.contact?.name || (fullDoc.user && fullDoc.user.name) || "Customer");
-                        const buyerId = fullDoc.user ? (fullDoc.user._id || fullDoc.user) : "Guest";
+                        const root = PUBLIC_ROOT;
 
                         const attachments = [];
                         const artworkImage = await resolveStoredPublicFileAsync(artwork.image, root);
@@ -773,34 +771,8 @@ exports.onUpdate = async function (request, response) {
                             });
                         }
 
-                        // 3. Invoice (from disk)
-                        if (fullDoc.invoiceFile && !(fullDoc.amounts?.shipping > 0)) {
-                            const invoicePath = path.join(root, `account/User/${buyerId}_${buyerName}/Invoice/${fullDoc.invoiceFile}`);
-                            if (fs.existsSync(invoicePath)) {
-                                attachments.push({ filename: fullDoc.invoiceFile, path: invoicePath });
-                            }
-                        }
-
-                        // 4. Slip/Bil (from disk)
-                        let slipPath = "";
-                        if (fullDoc.image) {
-                            let cleanUrl = decodeURIComponent(fullDoc.image.replace(/^https?:\/\/[^/]+/, ""));
-                            let slipRelPath = "";
-                            if (cleanUrl.includes('/data/uploads/')) {
-                                slipRelPath = path.join('data/uploads', cleanUrl.split('/data/uploads/')[1]);
-                            } else if (cleanUrl.includes('/uploads/')) {
-                                slipRelPath = cleanUrl.split('/uploads/')[1];
-                            } else {
-                                slipRelPath = cleanUrl.replace(/^\//, "");
-                            }
-                            slipPath = path.join(root, slipRelPath);
-                        }
-                        if (slipPath && fs.existsSync(slipPath) && fs.statSync(slipPath).isFile()) {
-                            attachments.push({ 
-                                filename: `Payment_Slip_${orderIdentifier}${path.extname(slipPath)}`, 
-                                path: slipPath 
-                            });
-                        }
+                        // 3. Invoice and 4. payment slip
+                        attachments.push(...[invoiceAttachment(fullDoc), await slipAttachment(fullDoc, orderIdentifier)].filter(Boolean));
 
                         try {
                             await sendMail(buyerEmail, 'การชำระเงินได้รับการอนุมัติและเอกสารผลงาน - พุทธศิลปกรรม มฟล.', '', html, attachments);
@@ -813,11 +785,11 @@ exports.onUpdate = async function (request, response) {
                         { certificateStatus: 'Completed', certificateError: '' }
                     );
                 } catch (certErr) {
-                    console.error("Auto Certificate Generation or Email Failed:", certErr.message);
+                    logError("Auto Certificate Generation or Email Failed:", certErr);
                     await Order.onUpdate(
                         { _id: doc._id },
                         { certificateStatus: 'Failed', certificateError: String(certErr.message || certErr) }
-                    ).catch(statusErr => console.error('[Order] Could not record certificate failure:', statusErr));
+                    ).catch(statusErr => logError('[Order] Could not record certificate failure:', statusErr));
                 }
             }
 
@@ -862,9 +834,9 @@ exports.onUpdate = async function (request, response) {
         }
     }
 
-        return ResMessage.sendResponse(response, 0, 20000, doc);
+        return ResMessage.sendResponse(response, 0, 20000, presentOrder(request, doc));
     } catch (err) {
-        console.error(err);
+        logError('[Order]', err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };
@@ -873,7 +845,12 @@ exports.onDelete = async function (request, response) {
     try {
         let query = {};
         query._id = new mongo.ObjectId(request.body._id);
-        const doc = await Order.onDelete(query);
+        // An open order holds its artwork; it has to be cancelled or rejected first (H-07).
+        const open = await StatusModel.find({ $or: [queryForCode(STATUS_CODES.RESERVED), queryForCode(STATUS_CODES.PENDING)] }).select('_id').lean();
+        const doc = await Order.onDelete({ ...query, status: { $nin: open.map(status => status._id) } });
+        if (!doc.deletedCount && await Order.onQuery(query)) {
+            return sendBusinessError(response, 40900, 'OPEN_ORDER_CANNOT_BE_DELETED');
+        }
         return ResMessage.sendResponse(response, 0, 20000, doc);
     } catch (err) {
         return ResMessage.sendResponse(response, 0, 40400);
@@ -894,7 +871,7 @@ exports.onDownloadInvoice = async function (request, response) {
 
         // Always generate from the active template so document updates apply to existing orders.
         const invoiceData = buildInvoiceData(doc);
-        const pdfBuffer = await pdfService.generateInvoice(invoiceData);
+        const pdfBuffer = await renderInvoice(invoiceData);
 
         // A manual regeneration clears an earlier failure so the order stops looking broken.
         if (doc.invoiceStatus === 'Failed') {
@@ -907,7 +884,7 @@ exports.onDownloadInvoice = async function (request, response) {
         return response.send(pdfBuffer);
 
     } catch (err) {
-        console.error('Download Invoice Error:', err);
+        logError('Download Invoice Error:', err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };
@@ -975,16 +952,16 @@ exports.onDownloadCertificate = async function (request, response) {
             response.setHeader('Content-Disposition', `attachment; filename=${fileName}`);
             return response.send(pdfBuffer);
         } catch (genErr) {
-            console.error('Certificate Generation Error:', genErr);
+            logError('Certificate Generation Error:', genErr);
             await Order.onUpdate(
                 { _id: doc._id },
                 { certificateStatus: 'Failed', certificateError: String(genErr.message || genErr) }
-            ).catch(statusErr => console.error('[Order] Could not record certificate failure:', statusErr));
+            ).catch(statusErr => logError('[Order] Could not record certificate failure:', statusErr));
             return ResMessage.sendResponse(response, 0, 40400, "Failed to generate certificate");
         }
 
     } catch (err) {
-        console.error('Download Certificate Error:', err);
+        logError('Download Certificate Error:', err);
         return ResMessage.sendResponse(response, 0, 40400);
     }
 };
@@ -1092,66 +1069,4 @@ function sanitize(text) {
         return String(enVal || thVal || text[0]?.value || "").trim().replace(/\s+/g, "_").replace(/[/\\?%*:|"<>]/g, "");
     }
     return String(text).trim().replace(/\s+/g, "_").replace(/[/\\?%*:|"<>]/g, "");
-}
-
-function resolveStoredPublicFile(image, root) {
-    if (!image) return "";
-
-    const driveRelativePath = mfuDrive.relativePathFromStoredUrl(image);
-    if (driveRelativePath) {
-        const driveLocalPath = path.resolve(root, driveRelativePath);
-        const driveRoot = path.resolve(root);
-        const driveRootPrefix = `${driveRoot}${path.sep}`;
-        if (driveLocalPath.startsWith(driveRootPrefix)
-            && fs.existsSync(driveLocalPath)
-            && fs.statSync(driveLocalPath).isFile()) {
-            return driveLocalPath;
-        }
-    }
-
-    let cleanUrl;
-    try {
-        cleanUrl = decodeURIComponent(String(image).replace(/^https?:\/\/[^/]+/, ""));
-    } catch (error) {
-        return "";
-    }
-
-    let relativePath;
-    if (cleanUrl.includes('/data/uploads/')) {
-        relativePath = path.join('data/uploads', cleanUrl.split('/data/uploads/')[1]);
-    } else if (cleanUrl.includes('/uploads/')) {
-        relativePath = cleanUrl.split('/uploads/')[1];
-    } else {
-        relativePath = cleanUrl.replace(/^[/\\]+/, "");
-    }
-
-    const resolvedRoot = path.resolve(root);
-    const resolvedPath = path.resolve(resolvedRoot, relativePath);
-    const rootPrefix = `${resolvedRoot}${path.sep}`;
-
-    // Keep email attachments inside backend/public even if a stored URL is malformed.
-    if (resolvedPath !== resolvedRoot && !resolvedPath.startsWith(rootPrefix)) return "";
-
-    try {
-        return fs.existsSync(resolvedPath) && fs.statSync(resolvedPath).isFile() ? resolvedPath : "";
-    } catch (error) {
-        return "";
-    }
-}
-
-async function resolveStoredPublicFileAsync(image, root) {
-    const localPath = resolveStoredPublicFile(image, root);
-    if (localPath) return { filePath: localPath, cleanup: async () => undefined };
-
-    if (!mfuDrive.isEnabled()) return null;
-    const relativePath = mfuDrive.relativePathFromStoredUrl(image);
-    if (!relativePath) return null;
-
-    try {
-        const materialized = await mfuDrive.materializeToTemp(relativePath);
-        return { filePath: materialized.filePath, cleanup: materialized.cleanup };
-    } catch (error) {
-        console.warn(`[MFU Drive] Could not materialize ${relativePath}: ${error.message}`);
-        return null;
-    }
 }

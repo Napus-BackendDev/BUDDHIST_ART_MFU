@@ -1,5 +1,5 @@
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
+const { signedIn } = require('./jestSupport/session');
 const mongoose = require('mongoose');
 
 // --- Mock all external side-effects BEFORE requiring the app ---------------
@@ -23,7 +23,7 @@ jest.mock('../helpers/pdf.service', () => ({
   generateCertificateOfAuthenticity: jest.fn().mockResolvedValue(Buffer.from('%PDF-cert')),
 }));
 
-const { getApp, closeDatabase } = require('./appHelper');
+const { getApp, closeDatabase, signInAs } = require('./appHelper');
 const { sendMail } = require('../helpers/google/Mail');
 const pdfService = require('../helpers/pdf.service');
 const Status = require('../server/Project/Settings/models/status.model');
@@ -57,7 +57,6 @@ describe('Order Lifecycle', () => {
   beforeAll(async () => {
     process.env.JWT_SECRET = 'testSecret';
     app = await getApp();
-    token = jwt.sign({ userId: '000000000000000000000001', role: 'Admin' }, 'testSecret');
   });
 
   afterAll(async () => {
@@ -70,6 +69,7 @@ describe('Order Lifecycle', () => {
     await Artwork.deleteMany({});
     await User.deleteMany({});
     await Status.deleteMany({});
+    token = await signInAs('Admin');
     sendMail.mockClear();
 
     testArtist = await User.create({
@@ -106,7 +106,7 @@ describe('Order Lifecycle', () => {
   it('charges only the saved artwork price and ignores client-supplied totals in orders and invoices', async () => {
     const art = await makeArtwork(1000);
     pdfService.generateInvoice.mockClear();
-    const result = await request(app).post('/api/v1/order').set('Authorization', `Bearer ${token}`)
+    const result = await request(app).post('/api/v1/order').set(signedIn(token))
       .send({ artwork: [art._id], amounts: { subtotal: 1, shipping: 999, total: 1000 } }).expect(200);
     expect(result.body.data.amounts).toMatchObject({ subtotal: 1000, shipping: 0, total: 1000 });
     await orderService.waitForPostCreateTasks();
@@ -118,7 +118,7 @@ describe('Order Lifecycle', () => {
     await Artwork.updateOne({ _id: art._id }, { price: 9000 });
     const exists = jest.spyOn(require('fs'), 'existsSync').mockReturnValue(false);
     try {
-      await request(app).get(`/api/v1/order/invoice/${result.body.data._id}`).set('Authorization', `Bearer ${token}`).expect(200);
+      await request(app).get(`/api/v1/order/invoice/${result.body.data._id}`).set(signedIn(token)).expect(200);
       const invoice = pdfService.generateInvoice.mock.calls.slice(-1)[0][0];
       expect(invoice.total).toBe(1000);
       expect(invoice.items[0].price).toBe(1000);
@@ -135,7 +135,7 @@ describe('Order Lifecycle', () => {
     pdfService.generateInvoice.mockClear();
     const exists = jest.spyOn(require('fs'), 'existsSync').mockReturnValue(true);
     try {
-      await request(app).get(`/api/v1/order/invoice/${order._id}`).set('Authorization', `Bearer ${token}`).expect(200);
+      await request(app).get(`/api/v1/order/invoice/${order._id}`).set(signedIn(token)).expect(200);
       const invoice = pdfService.generateInvoice.mock.calls[0][0];
       expect(invoice).toMatchObject({ subtotal: 700, shipping: 0, total: 700 });
       expect(invoice.items[0].price).toBe(700);
@@ -146,7 +146,7 @@ describe('Order Lifecycle', () => {
     const art = await makeArtwork(500);
     const order = await Order.create({ artwork: [art._id], status: reservedStatus._id, invoiceStatus: 'Failed', invoiceError: 'PDF_FAILED',
       amounts: { subtotal: 500, shipping: 0, total: 500, items: [{ artwork: art._id, price: 500 }] } });
-    await request(app).get(`/api/v1/order/invoice/${order._id}`).set('Authorization', `Bearer ${token}`).expect(200);
+    await request(app).get(`/api/v1/order/invoice/${order._id}`).set(signedIn(token)).expect(200);
     const saved = await Order.findById(order._id).lean();
     expect(saved.invoiceStatus).toBe('Completed');
     expect(saved.invoiceError).toBe('');
@@ -157,28 +157,24 @@ describe('Order Lifecycle', () => {
     const order = await Order.create({ artwork: [art._id], status: reservedStatus._id,
       contact: { name: 'QA Buyer', email: 'buyer@example.test' },
       amounts: { subtotal: 1000, shipping: 25, total: 1025, items: [{ artwork: art._id, price: 1000 }] } });
-    const imageUrl = jest.spyOn(require('../server/Project/Order/controller/order'), 'getImageUrl')
-      .mockReturnValue('https://mfudrive.mfu.ac.th/public.php/dav/files/qa-test/qa-slip.png');
-    try {
-      await request(app).put('/api/v1/order/upload').set('Authorization', `Bearer ${token}`)
-        .field('_id', String(order._id)).attach('image', Buffer.from('QA test image'), 'qa.png').expect(200);
-    } finally { imageUrl.mockRestore(); }
+    await request(app).put('/api/v1/order/upload').set(signedIn(token))
+      .field('_id', String(order._id)).attach('image', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl3sAAAAASUVORK5CYII=', 'base64'), 'qa.png').expect(200);
     expect(String((await Order.findById(order._id)).status)).toBe(String(pendingStatus._id));
     await orderService.waitForPostCreateTasks();
     expect(sendMail).toHaveBeenCalledWith('buyer@example.test', expect.any(String), '', expect.stringContaining('1,000'), expect.any(Array));
-    expect(sendMail.mock.calls[0][4]).toEqual(expect.arrayContaining([expect.objectContaining({ filename: expect.stringMatching(/^Payment_Slip_/), path: expect.any(String) })]));
+    expect(sendMail.mock.calls[0][4]).toEqual(expect.arrayContaining([expect.objectContaining({ filename: expect.stringMatching(/^Payment_Slip_/), content: expect.any(Buffer) })]));
   });
 
   it('attaches the invoice to the slip email when the slip is uploaded right after order creation', async () => {
     const art = await makeArtwork(1000);
-    const created = await request(app).post('/api/v1/order').set('Authorization', `Bearer ${token}`)
+    const created = await request(app).post('/api/v1/order').set(signedIn(token))
       .send({ artwork: [art._id], contact: { name: 'QA Proxy', email: 'proxy@example.test' } }).expect(200);
     sendMail.mockClear();
     const imageUrl = jest.spyOn(require('../server/Project/Order/controller/order'), 'getImageUrl')
       .mockReturnValue('https://mfudrive.mfu.ac.th/public.php/dav/files/qa-test/qa-slip.png');
     try {
-      await request(app).put('/api/v1/order/upload').set('Authorization', `Bearer ${token}`)
-        .field('_id', created.body.data._id).attach('image', Buffer.from('QA test image'), 'qa.png').expect(200);
+      await request(app).put('/api/v1/order/upload').set(signedIn(token))
+        .field('_id', created.body.data._id).attach('image', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl3sAAAAASUVORK5CYII=', 'base64'), 'qa.png').expect(200);
     } finally { imageUrl.mockRestore(); }
     await orderService.waitForPostCreateTasks();
     const slipMail = sendMail.mock.calls.find(call => call[1].includes('หลักฐานการชำระเงิน'));
@@ -193,14 +189,14 @@ describe('Order Lifecycle', () => {
 
     const empty = await request(app)
       .post('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artwork: [] });
     expect(empty.status).toBe(400);
     expect(empty.body.code).toBe(40000);
 
     const duplicate = await request(app)
       .post('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artwork: [art._id, art._id] });
     expect(duplicate.status).toBe(400);
     expect(duplicate.body.code).toBe(40000);
@@ -219,7 +215,7 @@ describe('Order Lifecycle', () => {
 
     const res = await request(app)
       .post('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artwork: [availableArtwork._id, rejectedArtwork._id] });
 
     expect(res.status).toBe(409);
@@ -235,7 +231,7 @@ describe('Order Lifecycle', () => {
 
     const res = await request(app)
       .post('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({
         artwork: [art._id],
         contact: { name: 'Buyer', email: 'buyer@example.com' },
@@ -264,12 +260,12 @@ describe('Order Lifecycle', () => {
 
     const res1 = await request(app)
       .post('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artwork: [art1._id], contact: { name: 'A', email: 'a@example.com' } });
 
     const res2 = await request(app)
       .post('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artwork: [art2._id], contact: { name: 'B', email: 'b@example.com' } });
 
     expect(res1.body.data.orderNumber).toBe('ORD-65-06-016-01');
@@ -281,7 +277,7 @@ describe('Order Lifecycle', () => {
     const a = await makeArtwork(1000), b = await makeArtwork(2000);
     await Artwork.updateOne({ _id: b._id }, { title: [{ key: 'en', value: 'Second' }, { key: 'th', value: 'ชิ้นที่สอง' }] });
     sendMail.mockClear();
-    const res = await request(app).post('/api/v1/order').set('Authorization', `Bearer ${token}`)
+    const res = await request(app).post('/api/v1/order').set(signedIn(token))
       .send({ artwork: [a._id, b._id], contact: { name: 'Multi', email: 'multi@example.com' } });
     expect(res.status).toBe(200);
     for (let i = 0; i < 40 && !sendMail.mock.calls.some(call => call[0] === 'multi@example.com'); i++) await new Promise(r => setTimeout(r, 50));
@@ -300,11 +296,11 @@ describe('Order Lifecycle', () => {
 
   it('rejects a malformed contact telephone but accepts a real or empty one', async () => {
     const art = await makeArtwork();
-    const bad = await request(app).post('/api/v1/order').set('Authorization', `Bearer ${token}`)
+    const bad = await request(app).post('/api/v1/order').set(signedIn(token))
       .send({ artwork: [art._id], contact: { name: 'A', email: 'a@example.com', telephone: '12ab' } });
     expect(bad.status).toBe(400);
     expect(await Order.countDocuments({ 'contact.telephone': '12ab' })).toBe(0);
-    const ok = await request(app).post('/api/v1/order').set('Authorization', `Bearer ${token}`)
+    const ok = await request(app).post('/api/v1/order').set(signedIn(token))
       .send({ artwork: [art._id], contact: { name: 'A', email: 'a@example.com', telephone: ' 081-234-5678 ' } });
     expect(ok.body.data.contact.telephone).toBe('081-234-5678');
   });
@@ -323,7 +319,7 @@ describe('Order Lifecycle', () => {
 
     const res = await request(app)
       .put('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ _id: order._id, status: approvedStatus._id });
 
     expect(res.status).toBe(200);
@@ -347,7 +343,7 @@ describe('Order Lifecycle', () => {
 
     const res = await request(app)
       .put('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ _id: order._id, status: pendingStatus._id });
 
     expect(res.status).toBe(409);
@@ -372,7 +368,7 @@ describe('Order Lifecycle', () => {
 
     const res = await request(app)
       .put('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ _id: order._id, status: rejectedStatus._id, remark: 'bad slip' });
 
     expect(res.status).toBe(200);
@@ -390,14 +386,14 @@ describe('Order Lifecycle', () => {
     // First order reserves the artwork.
     const first = await request(app)
       .post('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artwork: [art._id], contact: { name: 'A', email: 'a@example.com' } });
     expect(first.body.code).toBe(20000);
 
     // Second order for the same (now Reserved) artwork must fail.
     const second = await request(app)
       .post('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artwork: [art._id], contact: { name: 'B', email: 'b@example.com' } });
 
     expect(second.status).toBe(409);
@@ -417,7 +413,7 @@ describe('Order Lifecycle', () => {
     const startedAt = Date.now();
     const res = await request(app)
       .post('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artwork: [art._id], contact: { name: 'Fast Buyer', email: 'fast@example.com' } });
 
     expect(Date.now() - startedAt).toBeLessThan(3000);
@@ -432,7 +428,7 @@ describe('Order Lifecycle', () => {
 
     const res = await request(app)
       .post('/api/v1/order')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artwork: [art._id], contact: { name: 'Failure Buyer', email: 'failure@example.com' } });
 
     expect(res.status).toBe(200);

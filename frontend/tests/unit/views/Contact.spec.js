@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 jest.doMock('@/service/api', () => ({ __esModule: true, default: { contact: jest.fn() } }))
 const Service = require('@/service/api').default
 const Contact = require('@/views/page/Contact.vue').default
@@ -6,7 +7,7 @@ const context = () => ({ form: { name: 'QA Contact', email: 'qa@example.test', s
 beforeEach(() => jest.clearAllMocks())
 
 test.each(['th', 'en'])('contact success/reset and failed send preserve keyboard focus (%s)', async locale => {
-  const { shallowMount } = require('@vue/test-utils')
+  const { shallowMount } = require('../mount')
   const previousScroll = HTMLElement.prototype.scrollIntoView
   const scrollIntoView = jest.fn()
   HTMLElement.prototype.scrollIntoView = scrollIntoView
@@ -27,7 +28,7 @@ test.each(['th', 'en'])('contact success/reset and failed send preserve keyboard
     expect(document.activeElement).toBe(wrapper.find('[role="alert"]').element)
     expect(scrollIntoView).toHaveBeenCalledTimes(2)
     expect(wrapper.vm.form.message).toBe('QA message')
-  } finally { wrapper.destroy(); HTMLElement.prototype.scrollIntoView = previousScroll }
+  } finally { wrapper.unmount(); HTMLElement.prototype.scrollIntoView = previousScroll }
 })
 test('shows success only after the server accepts the inquiry', async () => {
   const vm = context()
@@ -57,9 +58,8 @@ test('invalid email and repeat clicks do not submit', async () => {
 })
 
 test('visible send failure follows the selected language without clearing the draft', async () => {
-  const { shallowMount } = require('@vue/test-utils')
-  const Vue = require('vue')
-  const locale = Vue.observable({ locale: 'en' })
+  const { shallowMount } = require('../mount')
+  const locale = reactive({ locale: 'en' })
   const wrapper = shallowMount(Contact, { mocks: { $i18n: locale }, stubs: ['CContainer','CRow','CCol','CCard','CCardBody','CIcon','CSpinner','CButton','SectionPageHero'] })
   const previousScroll = HTMLElement.prototype.scrollIntoView
   HTMLElement.prototype.scrollIntoView = jest.fn()
@@ -72,5 +72,5 @@ test('visible send failure follows the selected language without clearing the dr
     locale.locale = 'th'; await wrapper.vm.$nextTick()
     expect(wrapper.find('[role="alert"]').text()).toBe('ยังส่งข้อความไม่สำเร็จ กรุณาลองใหม่ภายหลัง หรือติดต่อทางอีเมล')
     expect(wrapper.vm.form.message).toBe('QA message')
-  } finally { wrapper.destroy(); HTMLElement.prototype.scrollIntoView = previousScroll }
+  } finally { wrapper.unmount(); HTMLElement.prototype.scrollIntoView = previousScroll }
 })

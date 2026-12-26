@@ -60,7 +60,7 @@ export default {
     this.onInit()
 
   },
-  beforeDestroy () {
+  beforeUnmount () {
 
   },
 
@@ -87,7 +87,6 @@ export default {
       }
 
 
-      // console.log(objsFilter)
 
 
     }

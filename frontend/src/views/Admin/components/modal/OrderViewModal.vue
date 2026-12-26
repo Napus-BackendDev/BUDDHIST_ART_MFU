@@ -123,6 +123,7 @@
 <script>
 export default {
     name: 'OrderViewModal',
+    emits: ['update:show'],
     props: {
         show: {
             type: Boolean,
@@ -275,18 +276,18 @@ export default {
     box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.2);
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     border-radius: 20px;
     border: none;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     border-bottom: 1px solid #f1f5f9;
     padding: 1.5rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     border-top: 1px solid #f1f5f9;
     padding: 1.25rem;
 }

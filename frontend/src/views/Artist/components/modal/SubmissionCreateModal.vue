@@ -39,7 +39,7 @@
 
         <aside class="wizard-image-column">
           <div class="image-heading"><span><CIcon name="cil-image1" size="lg" /></span><div><h6>{{ $i18n.locale === 'en' ? 'Artwork images *' : 'รูปภาพผลงาน *' }}</h6><p>{{ $i18n.locale === 'en' ? 'Upload up to 5 photos (max 10 MB each); top 3 appear on gallery.' : 'อัปโหลดได้สูงสุด 5 รูป (รูปละไม่เกิน 10 MB) 3 รูปแรกแสดงหน้าเว็บ' }}</p></div></div>
-          <ArtworkMultiImageUploader ref="multiUploader" v-model="imageItems" input-id="submission-multi-image" />
+          <ArtworkMultiImageUploader ref="multiUploader" v-model:items="imageItems" input-id="submission-multi-image" />
           <div class="sale-box"><div class="form-group-custom"><label class="form-label">{{ $i18n.locale === 'en' ? 'Storage location' : 'สถานที่จัดเก็บ' }}</label><CDropdown :caret="false" class="w-100"><template #toggler><CButton class="custom-select-btn"><span>{{ $i18n.locale === 'en' ? storageLabelEn : storageLabel }}</span><CIcon name="cil-chevron-bottom" /></CButton></template><div class="w-100"><CDropdownItem v-for="item in storages" :key="item._id" @click="form.storage = item._id">{{ getName($i18n.locale ? $i18n.locale : 'th', item) }}</CDropdownItem></div></CDropdown></div><div class="form-group-custom mb-0"><label class="form-label">{{ $i18n.locale === 'en' ? 'Price' : 'ราคา' }}</label><CInput v-model="form.price" :aria-label="$i18n.locale === 'en' ? 'Price' : 'ราคา'" type="number" placeholder="฿ 0.00" class="custom-input mb-0" /></div></div>
         </aside>
       </div>
@@ -64,6 +64,7 @@ import { missingLabels, dimensionsOk, priceOk } from '@/utils/missingFields';
 
 export default {
   name: 'SubmissionCreateModal',
+  emits: ['update:show', 'submit'],
   components: { MissingFieldsHint, ArtworkMultiImageUploader },
   props: { show: Boolean, loading: Boolean, assignmentTitle: String },
   data: () => ({
@@ -115,11 +116,11 @@ export default {
 </script>
 
 <style scoped>
-::v-deep .modal-dialog { max-width: 1100px; width: calc(100% - 2rem); }
-::v-deep .modal-content { border: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 25px 55px rgba(20, 17, 36, .22); }
-::v-deep .modal-header { padding: 1.1rem 2rem; border-bottom: 1px solid #f0ecea; }
-::v-deep .modal-body { max-height: calc(100vh - 215px); overflow-y: auto; padding: 1.5rem 2.5rem; }
-::v-deep .modal-footer { padding: .9rem 2.5rem; border-top: 1px solid #f0ecea; }
+:deep(.modal-dialog) { max-width: 1100px; width: calc(100% - 2rem); }
+:deep(.modal-content) { border: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 25px 55px rgba(20, 17, 36, .22); }
+:deep(.modal-header) { padding: 1.1rem 2rem; border-bottom: 1px solid #f0ecea; }
+:deep(.modal-body) { max-height: calc(100vh - 215px); overflow-y: auto; padding: 1.5rem 2.5rem; }
+:deep(.modal-footer) { padding: .9rem 2.5rem; border-top: 1px solid #f0ecea; }
 .icon-square, .image-heading > span { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 13px; color: #8c1515; background: rgba(140,21,21,.08); }
 .close-btn { border: 0; background: transparent; color: #94a3b8; padding: .45rem; }
 .wizard-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(265px, .8fr); gap: 2rem; }
@@ -127,7 +128,7 @@ export default {
 .step-heading, .image-heading { display: flex; gap: .85rem; align-items: flex-start; border-bottom: 1px solid #f1e9e5; padding-bottom: 1rem; margin-bottom: 1.25rem; }
 .step-heading > span { font: 700 1.4rem var(--app-font-family); color: #b7791f; padding-top: .08rem; }.step-heading h6,.image-heading h6 { margin:0; color:#27364a; font-weight:800; }.step-heading p,.image-heading p { margin:.2rem 0 0; font-size:.75rem; color:#94a3b8; }
 .form-group-custom { margin-bottom: 1.15rem; }.form-label { display:block; margin-bottom:.55rem; font-size:.75rem; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:#64748b; }
-.custom-input ::v-deep .form-control,.custom-textarea ::v-deep .form-control { min-height:52px; border:1px solid #eef1f4; border-radius:12px; background:#f8fafc; padding:.8rem 1rem; }.custom-textarea ::v-deep .form-control { min-height:110px; }.custom-input ::v-deep .form-control:focus,.custom-textarea ::v-deep .form-control:focus { background:#fff; border-color:#8c1515; box-shadow:0 0 0 3px rgba(140,21,21,.08); }
+.custom-input :deep(.form-control),.custom-textarea :deep(.form-control) { min-height:52px; border:1px solid #eef1f4; border-radius:12px; background:#f8fafc; padding:.8rem 1rem; }.custom-textarea :deep(.form-control) { min-height:110px; }.custom-input :deep(.form-control:focus),.custom-textarea :deep(.form-control:focus) { background:#fff; border-color:#8c1515; box-shadow:0 0 0 3px rgba(140,21,21,.08); }
 .custom-select-btn { width:100%; min-height:52px; display:flex; align-items:center; justify-content:space-between; border:1px solid #eef1f4; background:#f8fafc; border-radius:12px; padding:.75rem 1rem; color:#475569; transition:all .3s cubic-bezier(.4,0,.2,1); }.custom-select-btn:hover { background:#fff; border-color:#e2e8f0; }.unit-dropdown-wrap { flex:0 0 auto!important; }.unit-select-btn { min-width:96px; }.dropdown-icon { width:14px; color:#94a3b8; }.dimensions { display:flex; align-items:center; gap:.55rem; }.dimensions > div { flex:1; }.dimensions b { color:#94a3b8; }
 .image-upload-panel { aspect-ratio:1; border:2px dashed #dccdc8; border-radius:16px; overflow:hidden; background:linear-gradient(145deg,#fffdfb,#f8f5f3); }.image-upload-panel input { display:none; }.image-upload-panel label { width:100%; height:100%; margin:0; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.45rem; color:#344155; text-align:center; }.image-upload-panel i { display:grid; place-items:center; width:66px; height:66px; border-radius:50%; background:#fff; color:#8c1515; box-shadow:0 10px 25px rgba(140,21,21,.12); }.image-upload-panel small { color:#94a3b8; }.image-upload-panel em { font-style:normal; font-size:.68rem; font-weight:700; color:#9a681d; background:rgba(183,121,31,.1); border-radius:99px; padding:.25rem .6rem; }.image-upload-panel img { width:100%; height:calc(100% - 27px); object-fit:contain; padding:.5rem; }.image-upload-panel label span { font-size:.78rem; color:#8c1515; font-weight:700; }.sale-box { margin-top:1.15rem; padding-top:1.15rem; border-top:1px solid #eee7e4; }
 .btn-cancel,.btn-back { color:#64748b!important; font-weight:700; }.btn-submit { border-radius:999px!important; padding:.65rem 1.7rem!important; background:#8c1515!important; border-color:#8c1515!important; font-weight:700; }
@@ -136,15 +137,15 @@ export default {
   .wizard-image-column { position: static; padding: 1.25rem 0 0; border-left: 0; border-top: 1px solid #eee7e4; }
 }
 @media (max-width: 767.98px) {
-  ::v-deep .modal-dialog { width: calc(100% - 1rem); margin: 0.5rem auto; }
-  ::v-deep .modal-header { padding: 1rem 1.1rem; }
-  ::v-deep .modal-body { padding: 1rem 1.1rem; max-height: calc(100dvh - 160px); }
-  ::v-deep .modal-footer { padding: 0.75rem 1.1rem; flex-wrap: wrap; gap: 0.5rem; }
+  :deep(.modal-dialog) { width: calc(100% - 1rem); margin: 0.5rem auto; }
+  :deep(.modal-header) { padding: 1rem 1.1rem; }
+  :deep(.modal-body) { padding: 1rem 1.1rem; max-height: calc(100dvh - 160px); }
+  :deep(.modal-footer) { padding: 0.75rem 1.1rem; flex-wrap: wrap; gap: 0.5rem; }
   .dimensions { flex-wrap: wrap; }
   .dimensions > div { min-width: 40%; }
 }
 @media (max-width: 480px) {
-  ::v-deep .modal-footer > div { flex-direction: column-reverse; width: 100%; gap: 0.5rem; }
+  :deep(.modal-footer > div) { flex-direction: column-reverse; width: 100%; gap: 0.5rem; }
   .btn-submit, .btn-cancel, .btn-back { width: 100% !important; min-height: 44px; }
 }
 </style>

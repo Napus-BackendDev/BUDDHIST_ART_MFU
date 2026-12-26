@@ -1,6 +1,6 @@
-import { createLocalVue, mount } from '@vue/test-utils'
-import Router from 'vue-router'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, mount } from '../../mount'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import Coreui from '@/coreui'
 import ArtworkDetail from '@/views/page/ArtworkDetail.vue'
 
 const originalShare = navigator.share
@@ -70,14 +70,14 @@ test.each([null, {}])('missing artist identity exposes no broken profile link', 
 })
 
 test.each(['th', 'en'])('both responsive artist widgets expose native profile links (%s)', locale => {
-  const localVue = createLocalVue(); localVue.use(Router); localVue.use(Coreui)
-  const router = new Router({ mode: 'abstract', routes: [{ path: '/artist-profile/:id', name: 'ArtistPublicProfile', component: {} }] })
+  const localVue = createLocalVue(); localVue.use(Coreui)
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/artist-profile/:id', name: 'ArtistPublicProfile', component: {} }] })
   const wrapper = mount({ ...ArtworkDetail, mounted() {} }, { localVue, router,
     data: () => ({ loading: false, artwork: { _id: 'qa-art', artist: { _id: 'qa-artist', title: [{ key: 'en', value: 'QA Artist' }] } } }),
     mocks: { $i18n: { locale }, $store: { getters: { 'artwork/artworks': [], 'cart/isInCart': () => false } } },
     stubs: { CIcon: true, CModal: true, ArtworkCard: true } })
   const links = wrapper.findAll('.artist-name a')
   expect(links).toHaveLength(2)
-  for (const link of links.wrappers) expect(link.attributes('href')).toBe('/artist-profile/qa-artist')
-  wrapper.destroy()
+  for (const link of links) expect(link.attributes('href')).toBe('/artist-profile/qa-artist')
+  wrapper.unmount()
 })

@@ -1,7 +1,6 @@
 <template>
     <CButton
         v-bind="$attrs"
-        v-on="$listeners"
         :disabled="disabled || loading"
         class="loading-button"
     >

@@ -60,8 +60,7 @@
 <!--      </CHeaderNavItem>-->
       <CHeaderNavItem class="px-3 d-flex align-items-center">
         <button type="button" class="lang-switcher-pill d-flex align-items-center" @click="onSwitchLang" :aria-label="lang === 'th' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย'">
-          <CIcon name="cil-globe-alt" class="mr-2 text-secondary" />
-          <span class="font-weight-bold text-dark" style="font-size: 0.85rem;">
+          <CIcon name="cil-globe-alt" class="mr-2 text-secondary" /> <span class="font-weight-bold text-dark" style="font-size: 0.85rem;">
             {{lang === 'th' ? 'EN' : 'TH'}}
           </span>
         </button>

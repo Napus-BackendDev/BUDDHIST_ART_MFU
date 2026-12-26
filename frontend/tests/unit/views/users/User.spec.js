@@ -1,6 +1,6 @@
-import { mount, createLocalVue } from '@vue/test-utils'
+import { mount, createLocalVue } from '../../mount'
 import VueRouter from 'vue-router'
-import CoreuiVue from '@coreui/vue'
+import CoreuiVue from '@/coreui'
 import User from '@/views/users/User'
 import appRouter from '@/router'
 

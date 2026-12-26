@@ -1,7 +1,7 @@
 import Creator from '@/views/Artist/components/modal/SubmissionCreateModal.vue'
 import Editor from '@/views/Artist/components/modal/SubmissionEditModal.vue'
-import { createLocalVue, mount } from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, mount } from '../mount'
+import Coreui from '@/coreui'
 
 const context = () => ({ form: { title: { th: 'งานทดสอบ', en: 'QA Artwork' }, artist: 'qa-owner', category: 'qa-category',
   width: '50', height: '70', depth: '30', price: '800', status: { approval: 'pending', sale: 'available' }, technique: {}, remark: {}, description: {} }, is3D: false, isPriceVisible: true, imagePreview: 'qa-image.png' })
@@ -42,5 +42,5 @@ test('real CoreUI numeric control disables the resubmit action after invalid inp
   expect(wrapper.find('.btn-save-artwork').element.disabled).toBe(false)
   await wrapper.find('input[placeholder="Width"]').setValue('-1')
   expect(wrapper.find('.btn-save-artwork').element.disabled).toBe(true)
-  wrapper.destroy()
+  wrapper.unmount()
 })

@@ -32,10 +32,12 @@ const sanitizeCreate = (body, prefix) => ({
 });
 
 const sanitizeUpdate = body => {
-    const data = {
-        title: normalizeTitles(body && body.title),
-        description: normalizeTitles(body && body.description)
-    };
+    const data = {};
+    // A field that was not sent keeps its stored value.
+    for (const field of ['title', 'description']) {
+        const sent = body && body[field];
+        if (Array.isArray(sent) && sent.length) data[field] = normalizeTitles(sent);
+    }
     // code is deliberately ignored: it is an immutable workflow identity.
     return data;
 };

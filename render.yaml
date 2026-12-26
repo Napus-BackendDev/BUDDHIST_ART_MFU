@@ -30,7 +30,7 @@ services:
       - key: SMTP_HOST
         value: enoti.mfu.ac.th
       - key: SMTP_PORT
-        value: "25"
+        value: "587"
       - key: SMTP_SECURE
         value: "false"
       # ---- secrets: set these in the Render dashboard (Environment tab) ----
@@ -45,6 +45,10 @@ services:
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_SECRET
+        sync: false
+      - key: BASE_SERVER_URL  # public address of this API, used in the file addresses it saves
+        sync: false
+      - key: TRUSTED_PROXIES  # addresses of the Render proxy; empty = every visitor shares one rate limit
         sync: false
       - key: CLIENT_URL       # your Vercel URL, e.g. https://buddhist-art-mfu.vercel.app
         sync: false

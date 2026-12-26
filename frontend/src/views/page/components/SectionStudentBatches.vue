@@ -24,8 +24,7 @@
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <span class="plaque-batch-name font-weight-bold">
                                     {{ $i18n.locale === 'en' ? `Cohort ${batch.courseLevel}` : `ผู้เรียนรุ่นที่ ${batch.courseLevel}` }}
-                                </span>
-                                <span class="plaque-year">{{ getBatchYear(batch) }}</span>
+                                </span> <span class="plaque-year">{{ getBatchYear(batch) }}</span>
                             </div>
                             
                             <!-- Plaque Body -->

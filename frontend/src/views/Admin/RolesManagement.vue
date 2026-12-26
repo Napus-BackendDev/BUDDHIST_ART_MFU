@@ -13,8 +13,7 @@
     />
 
     <div v-if="!canEditRoles" class="view-only-banner mb-3" role="note">
-      <CIcon name="cil-lock-locked" class="mr-2" />
-      <span>
+      <CIcon name="cil-lock-locked" class="mr-2" /> <span>
         {{ locale === 'en'
           ? 'View-Only access: you can inspect the permission matrix, but creating, editing, or deleting roles is disabled.'
           : 'สิทธิ์ดูอย่างเดียว (View Only): สามารถดูตารางสิทธิ์ของทุกบทบาทได้ แต่ไม่สามารถสร้าง แก้ไข หรือลบได้' }}
@@ -25,16 +24,14 @@
       <span>
         <CIcon name="cil-check" class="mr-2" />
         {{ statusMessage }}
-      </span>
-      <button type="button" class="close" aria-label="Close" @click="statusMessage = ''">&times;</button>
+      </span> <button type="button" class="close" aria-label="Close" @click="statusMessage = ''">&times;</button>
     </div>
 
     <div v-if="actionError" class="inline-error mb-3 d-flex align-items-center justify-content-between" role="alert">
       <span>
         <CIcon name="cil-warning" class="mr-2" />
         {{ actionError }}
-      </span>
-      <button type="button" class="close text-danger" aria-label="Close" @click="actionError = ''">&times;</button>
+      </span> <button type="button" class="close text-danger" aria-label="Close" @click="actionError = ''">&times;</button>
     </div>
 
     <!-- Single-Page Matrix Workspace -->
@@ -234,7 +231,7 @@
 
     <!-- Create Role Modal -->
     <CModal
-      :show.sync="showCreateModal"
+      v-model:show="showCreateModal"
       :title="locale === 'en' ? 'Create Custom Role' : 'สร้างบทบาทเจ้าหน้าที่ใหม่'"
       centered
       :fade="false"
@@ -541,7 +538,7 @@ export default {
       if (!target || this.isAdminRole(target)) return;
       this.statusMessage = '';
       this.actionError = '';
-      this.$set(target.permissions, tabKey, level);
+      target.permissions[tabKey] = level;
     },
     discardChanges() {
       this.statusMessage = '';
@@ -1111,11 +1108,11 @@ thead th.sticky-module-col {
   gap: 0.5rem;
 }
 
-::v-deep .role-form-modal .modal-dialog {
+:deep(.role-form-modal .modal-dialog) {
   max-width: 520px;
 }
 
-::v-deep .role-form-modal .modal-content {
+:deep(.role-form-modal .modal-content) {
   background-color: #ffffff;
 }
 </style>

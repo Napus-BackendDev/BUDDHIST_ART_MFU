@@ -83,13 +83,13 @@ const writeBackup = (updates) => {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const outputDir = path.resolve(__dirname, '../../outputs');
     const backupPath = path.join(outputDir, `artist_official_email_migration_${stamp}.json`);
-    fs.mkdirSync(outputDir, { recursive: true });
+    fs.mkdirSync(outputDir, { recursive: true, mode: 0o700 });
     fs.writeFileSync(backupPath, JSON.stringify(updates.map(update => ({
         _id: String(update.user._id),
         studentId: update.studentId,
         before: update.before,
         after: update.after
-    })), null, 2), 'utf8');
+    })), null, 2), { encoding: 'utf8', mode: 0o600 });
     return backupPath;
 };
 
@@ -148,7 +148,7 @@ const run = async () => {
     }, null, 2));
 };
 
-mongoose.connect(process.env.MONGODB, { useNewUrlParser: true, useUnifiedTopology: true })
+mongoose.connect(process.env.MONGODB)
     .then(run)
     .catch(error => {
         console.error(`Artist Official Email migration failed: ${error.message}`);

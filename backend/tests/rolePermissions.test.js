@@ -1,6 +1,7 @@
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
-const { getApp, closeDatabase } = require('./appHelper');
+const { signedIn } = require('./jestSupport/session');
+const { getApp, closeDatabase, signInAs } = require('./appHelper');
 const Role = require('../server/Project/Settings/models/role.model');
 const User = require('../server/Project/User/models/user.model');
 const Status = require('../server/Project/Settings/models/status.model');
@@ -18,7 +19,7 @@ describe('Dynamic Roles & Permissions (RBAC)', () => {
 
   const call = (method, token, path) => {
     const agent = request(app)[method](path);
-    return token ? agent.set('x-access-token', token) : agent;
+    return token ? agent.set(signedIn(token)) : agent;
   };
 
   beforeAll(async () => {
@@ -61,7 +62,7 @@ describe('Dynamic Roles & Permissions (RBAC)', () => {
     adminToken = jwt.sign({ userId: adminUser._id, role: 'Admin' }, cfg.jwtSecret);
     reviewerToken = jwt.sign({ userId: reviewerUser._id, role: 'Reviewer' }, cfg.jwtSecret);
     artistToken = jwt.sign({ userId: artistUser._id, role: 'Artist' }, cfg.jwtSecret);
-    customerToken = jwt.sign({ userId: '000000000000000000000099', role: 'Customer' }, cfg.jwtSecret);
+    customerToken = await signInAs('Customer');
 
     submissionDoc = await Submission.create({
       title: [{ key: 'en', value: 'Round 1' }],
@@ -175,6 +176,11 @@ describe('Dynamic Roles & Permissions (RBAC)', () => {
     // Assign custom role to reviewerUser temporarily via admin PUT /user
     const assignRes = await call('put', adminToken, '/api/v1/user').send({ _id: reviewerUser._id, role: customRoleId });
     expect(assignRes.status).toBe(200);
+
+    // The role change ended the old session; the reviewer signs in again (F-03)
+    expect((await call('get', reviewerToken, '/api/v1/user')).status).toBe(401);
+    const { tokenVersion } = await User.findById(reviewerUser._id).select('+tokenVersion').lean();
+    reviewerToken = jwt.sign({ userId: reviewerUser._id, role: 'News Editor', tokenVersion }, cfg.jwtSecret);
 
     // Same token cannot create news while news === 'view'
     expect((await call('post', reviewerToken, '/api/v1/news').send({ title: [{ key: 'en', value: 'View Only Fail' }] })).status).toBe(403);

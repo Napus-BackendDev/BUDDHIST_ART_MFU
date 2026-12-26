@@ -95,6 +95,7 @@ import { mapGetters } from 'vuex'
 
 export default {
     name: 'SubmissionTable',
+    emits: ['view'],
     props: {
         filters: {
             type: Object,

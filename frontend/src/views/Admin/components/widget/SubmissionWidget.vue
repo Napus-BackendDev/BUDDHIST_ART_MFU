@@ -1,8 +1,8 @@
 <template>
     <CRow class="mb-4">
         <!-- Total Submissions -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'All Time')" style="cursor: pointer;">
-            <CCard :class="['widget-card', { 'active-widget': value === 'All Time' }]">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'All Time')" style="cursor: pointer;">
+            <CCard :class="['widget-card', { 'active-widget': modelValue === 'All Time' }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
                         <div class="widget-title">{{ $i18n.locale === 'en' ? 'Total Submissions' : 'ส่งงานทั้งหมด' }}</div>
@@ -16,7 +16,7 @@
         </CCol>
 
         <!-- Active Assignments -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'All Time')" style="cursor: pointer;">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'All Time')" style="cursor: pointer;">
             <CCard :class="['widget-card', { 'active-widget': false }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
@@ -31,7 +31,7 @@
         </CCol>
 
         <!-- Students -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'All Time')" style="cursor: pointer;">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'All Time')" style="cursor: pointer;">
             <CCard :class="['widget-card', { 'active-widget': false }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
@@ -46,8 +46,8 @@
         </CCol>
 
         <!-- New Submissions -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'Today')" style="cursor: pointer;">
-            <CCard :class="['widget-card', { 'active-widget': value === 'Today' }]">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'Today')" style="cursor: pointer;">
+            <CCard :class="['widget-card', { 'active-widget': modelValue === 'Today' }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
                         <div class="widget-title">{{ $i18n.locale === 'en' ? 'New Today' : 'มาใหม่วันนี้' }}</div>
@@ -68,8 +68,9 @@ import moment from 'moment'
 
 export default {
     name: 'SubmissionWidget',
+    emits: ['update:modelValue'],
     props: {
-        value: {
+        modelValue: {
             type: String,
             default: 'All Time'
         }

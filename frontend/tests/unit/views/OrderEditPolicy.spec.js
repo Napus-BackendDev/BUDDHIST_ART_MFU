@@ -1,5 +1,5 @@
-import { mount, createLocalVue } from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { mount, createLocalVue } from '../mount'
+import Coreui from '@/coreui'
 import Editor from '@/views/Admin/components/modal/order/OrderEditModal.vue'
 
 test.each(['en','th'].flatMap(locale => [
@@ -13,7 +13,7 @@ test.each(['en','th'].flatMap(locale => [
   await wrapper.setProps({show:true})
   const fields = wrapper.findAll('input:not([type="file"]), select, textarea')
   expect(fields.length).toBe(7)
-  for (const field of fields.wrappers) expect(field.element.labels.length).toBeGreaterThan(0)
+  for (const field of fields) expect(field.element.labels.length).toBeGreaterThan(0)
   expect(wrapper.find('.close-btn').attributes('aria-label')).toBe(locale === 'en' ? 'Close' : 'ปิด')
   expect(wrapper.find('.search-box-container').exists()).toBe(false)
   expect(wrapper.find('.btn-remove').exists()).toBe(false)
@@ -23,7 +23,7 @@ test.each(['en','th'].flatMap(locale => [
   expect(wrapper.find('.preview-overlay').exists()).toBe(false)
   wrapper.vm.handleSave()
   expect(wrapper.emitted('save')[0][0].artwork).toBeUndefined()
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('an expired unpaid reservation cannot attach a slip from the admin editor',()=>{

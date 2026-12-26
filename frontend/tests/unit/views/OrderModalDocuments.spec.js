@@ -1,5 +1,5 @@
-import Vue from 'vue'
-import { shallowMount } from '@vue/test-utils'
+import { reactive } from 'vue'
+import { shallowMount } from '../mount'
 jest.doMock('@/service/api', () => ({ __esModule:true, default:{order:jest.fn()} }))
 const Service = require('@/service/api').default
 const OrderModal = require('@/views/User/components/modal/OrderModal.vue').default
@@ -16,9 +16,9 @@ test.each([['APPROVED',true],['RESERVED',false],['PENDING',false],['REJECTED',fa
  expect(w.vm.isApproved).toBe(approved)
  expect(w.vm.getStatusTextColor(w.vm.order.status)).toBe(approved?'text-success':['REJECTED','CANCELLED'].includes(code)?'text-danger':'text-warning')
  expect(w.vm.orderStatusBadge.class).toBe(approved?'badge-completed':['REJECTED','CANCELLED'].includes(code)?'badge-cancelled':code==='RESERVED'?'badge-info':'badge-pending')
- const certificate=w.findAll('button.doc-pill-btn').wrappers.find(button=>button.text().includes('Certificate'))
+ const certificate=w.findAll('button.doc-pill-btn').find(button=>button.text().includes('Certificate'))
  expect(certificate.element.disabled).toBe(!approved)
- w.destroy()
+ w.unmount()
 })
 
 test('modal countdown follows RESERVED code instead of an editable status label', () => {
@@ -34,7 +34,7 @@ beforeEach(()=>{jest.clearAllMocks();jest.spyOn(console,'error').mockImplementat
 afterEach(()=>{jest.restoreAllMocks()})
 
 test.each(['invoice','certificate'])('%s failure is visible, localized and clears on a successful retry', async kind=>{
-  const locale=Vue.observable({locale:'en'}),w=mountModal(locale)
+  const locale=reactive({locale:'en'}),w=mountModal(locale)
   const download=kind==='invoice'?'downloadInvoice':'downloadCertificate'
   w.vm.downloadFile=jest.fn()
   Service.order.mockRejectedValueOnce(new Error('OFFLINE'))
@@ -46,7 +46,7 @@ test.each(['invoice','certificate'])('%s failure is visible, localized and clear
   await w.vm[download]();await w.vm.$nextTick()
   expect(w.find('[role="alert"]').exists()).toBe(false)
   expect(w.vm.downloadFile).toHaveBeenCalledTimes(1)
-  w.destroy()
+  w.unmount()
 })
 
 test('pending download disables both document buttons and ignores repeated requests',async()=>{
@@ -60,11 +60,11 @@ test('pending download disables both document buttons and ignores repeated reque
   expect(Service.order).toHaveBeenCalledTimes(1)
   finish({data:'qa-pdf'});await first;await w.vm.$nextTick()
   expect(w.find('button[title="Download Invoice PDF"]').element.disabled).toBe(false)
-  w.destroy()
+  w.unmount()
 })
 
 test.each([['en','Close'],['th','ปิด']])('%s modal header close has a localized name', (locale,name)=>{
   const w=mountModal({locale})
   expect(w.find('.close-btn').attributes('aria-label')).toBe(name)
-  w.destroy()
+  w.unmount()
 })

@@ -18,6 +18,17 @@ class PdfService {
         return this.browser;
     }
 
+    /** A page that can use only what is embedded in its HTML: every network and file request is cancelled (F-07). */
+    async newOfflinePage() {
+        const page = await (await this.getBrowser()).newPage();
+        await page.setRequestInterception(true);
+        page.on('request', request => {
+            const isEmbedded = /^(data:|about:blank$)/i.test(request.url());
+            (isEmbedded ? request.continue() : request.abort('blockedbyclient')).catch(() => undefined);
+        });
+        return page;
+    }
+
     readLogoDataUri() {
         const logoFilePath = path.resolve(__dirname, '../public/assets/img/logo.png');
         if (!fs.existsSync(logoFilePath)) return '';
@@ -31,10 +42,10 @@ class PdfService {
      * @returns {Promise<Buffer>} - PDF buffer
      */
     async generateInvoice(data) {
-        const browser = await this.getBrowser();
+        let page;
 
         try {
-            const page = await browser.newPage();
+            page = await this.newOfflinePage();
 
             const logoBase64 = this.readLogoDataUri();
 
@@ -166,7 +177,7 @@ class PdfService {
                     <tbody>
                         ${data.items.map(item => `
                             <tr>
-                                <td>${item.image && String(item.image).trim() && String(item.image).trim() !== 'null'
+                                <td>${/^data:image\/(?:jpeg|png);base64,/.test(item.image || '')
                                     ? `<img src="${escapeHtml(item.image)}" class="artwork-preview" />`
                                     : `<div class="artwork-preview-empty">ไม่มีรูปภาพ</div>`}</td>
                                 <td>
@@ -199,19 +210,17 @@ class PdfService {
             </html>
             `;
 
-            await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+            await page.setContent(htmlContent, { waitUntil: 'load' });
 
-            const pdfBuffer = await page.pdf({
+            const pdfBuffer = Buffer.from(await page.pdf({
                 format: 'A4',
                 printBackground: true,
                 margin: { top: '20px', right: '20px', bottom: '20px', left: '20px' }
-            });
+            }));
 
             return pdfBuffer;
         } finally {
-            if (typeof page !== 'undefined') {
-                await page.close();
-            }
+            if (page) await page.close();
         }
     }
 
@@ -222,11 +231,10 @@ class PdfService {
      * @returns {Promise<Buffer>} - PDF buffer
      */
     async generateCertificateOfAuthenticity(data) {
-        const browser = await this.getBrowser();
         let page;
 
         try {
-            page = await browser.newPage();
+            page = await this.newOfflinePage();
 
             let imageSrc = '';
             if (Buffer.isBuffer(data?.artworkBuffer)) {
@@ -266,270 +274,13 @@ class PdfService {
 
             await page.setContent(htmlContent, { waitUntil: 'load' });
 
-            return await page.pdf({
+            return Buffer.from(await page.pdf({
                 format: 'A4',
                 printBackground: true,
                 margin: { top: '0', right: '0', bottom: '0', left: '0' }
-            });
+            }));
         } finally {
             if (page) await page.close();
-        }
-    }
-
-    /**
-     * Generate a PDF Certificate of Authenticity using Puppeteer
-     * @param {Object} data - Certificate data (artwork, artist, etc.)
-     * @returns {Promise<Buffer>} - PDF buffer
-     */
-    async generateCertificate(data) {
-        const browser = await this.getBrowser();
-
-        try {
-            const page = await browser.newPage();
-
-            // Load logo and convert to Base64
-            const logoFilePath = path.resolve(__dirname, '../public/assets/img/logo.png');
-            let logoBase64 = '';
-            if (fs.existsSync(logoFilePath)) {
-                const logoData = fs.readFileSync(logoFilePath);
-                logoBase64 = `data:image/png;base64,${logoData.toString('base64')}`;
-            }
-
-            // Load artwork image and convert to Base64
-            let artworkBase64 = '';
-            if (data.artworkPath && fs.existsSync(data.artworkPath)) {
-                const artworkData = fs.readFileSync(data.artworkPath);
-                const ext = path.extname(data.artworkPath).toLowerCase() === '.png' ? 'png' : 'jpeg';
-                artworkBase64 = `data:image/${ext};base64,${artworkData.toString('base64')}`;
-            }
-
-            const fontPath = `file://${path.join(__dirname, '../public/assets/fonts/mfu.ttf').replace(/\\/g, '/')}`;
-
-            // Dynamic Font Size Calculation for Technique based on character length
-            const techLength = data.info.technique ? data.info.technique.length : 0;
-            let techFontSize = '20px'; // default
-            if (techLength > 150 && techLength <= 250) techFontSize = '18px';
-            else if (techLength > 250 && techLength <= 350) techFontSize = '16px';
-            else if (techLength > 350) techFontSize = '14px';
-
-            const htmlContent = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <style>
-                    @page {
-                        size: A4 landscape;
-                        margin: 0;
-                    }
-                    @font-face {
-                        font-family: 'MFUFont';
-                        src: url('${fontPath}');
-                    }
-                    html, body {
-                        font-family: 'MFUFont', serif;
-                        margin: 0;
-                        padding: 0;
-                        width: 297mm;
-                        height: 210mm;
-                        overflow: hidden;
-                        background-color: #fff;
-                        -webkit-print-color-adjust: exact;
-                    }
-                    .watermark {
-                        position: absolute;
-                        top: 50%;
-                        left: 50%;
-                        transform: translate(-50%, -50%);
-                        width: 140mm;
-                        height: 140mm;
-                        background-image: url('${logoBase64}');
-                        background-size: contain;
-                        background-repeat: no-repeat;
-                        background-position: center;
-                        opacity: 0.08; 
-                        z-index: 0;
-                        pointer-events: none;
-                    }
-                    .certificate-container {
-                        width: 297mm;
-                        height: 210mm;
-                        padding: 30px 60px 40px 60px;
-                        position: relative;
-                        box-sizing: border-box;
-                        display: flex;
-                        flex-direction: column;
-                        align-items: center;
-                        justify-content: space-between;
-                        z-index: 1;
-                        overflow: hidden;
-                    }
-                    .header-logo {
-                        width: 85px;
-                        height: 100px;
-                        background-image: url('${logoBase64}');
-                        background-size: contain;
-                        background-repeat: no-repeat;
-                        background-position: center;
-                        margin-bottom: 5px;
-                    }
-                    .cert-title {
-                        font-size: 22px;
-                        color: #000;
-                        margin: 5px 0;
-                        text-align: center;
-                        line-height: 1.4;
-                    }
-                    .content-wrapper {
-                        display: flex;
-                        width: 100%;
-                        justify-content: center;
-                        align-items: flex-start;
-                        margin-top: 20px;
-                    }
-                    .artwork-container {
-                        width: 210px;
-                        height: 280px;
-                        border: 4px solid #d4af37;
-                        padding: 5px;
-                        background-color: #fcfcfc;
-                        margin-right: 40px; 
-                        display: flex;
-                        justify-content: center;
-                        align-items: center;
-                        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-                        flex-shrink: 0; 
-                    }
-                    .artwork-img {
-                        max-width: 100%;
-                        max-height: 100%;
-                        object-fit: scale-down; /* Scales down if too big, but won't scale up if too small */
-                    }
-                    .artwork-placeholder {
-                        width: 100%;
-                        height: 100%;
-                        background-color: #e9ecef;
-                        display: flex;
-                        justify-content: center;
-                        align-items: center;
-                        color: #888;
-                        font-size: 16px;
-                        text-align: center;
-                        line-height: 1.5;
-                    }
-                    .info-block {
-                        font-size: 18px;
-                        line-height: 1.6;
-                        color: #000;
-                        text-align: left;
-                        width: 400px; 
-                    }
-                    .info-row {
-                        display: flex;
-                        margin-bottom: 6px;
-                    }
-                    .info-label {
-                        width: 100px;
-                        flex-shrink: 0;
-                    }
-                    .info-value {
-                        flex: 1;
-                    }
-                    .footer-signatures {
-                        width: 100%;
-                        display: flex;
-                        justify-content: space-between;
-                        margin-top: auto;
-                        padding: 0 40px;
-                        text-align: center;
-                        font-size: 16px;
-                        line-height: 1.5;
-                    }
-                    .sign-box {
-                        width: 300px;
-                        display: flex;
-                        flex-direction: column;
-                        align-items: center;
-                    }
-                    .sign-img {
-                        height: 50px;
-                        margin-bottom: -10px;
-                    }
-                </style>
-            </head>
-            <body>
-                <div class="certificate-container">
-                    <div class="watermark"></div>
-                    
-                    <div class="header-logo"></div>
-                    <div class="cert-title">
-                        เอกสารรับรองผลงานสร้างสรรค์ที่เกิดขึ้น หรือ "ทรัพย์สินทางปัญญาที่รับรอง"<br/>
-                        ภายใต้หลักสูตรระยะสั้น สาขาวิชาพุทธศิลปกรรม มหาวิทยาลัยแม่ฟ้าหลวง
-                    </div>
-
-                    <div class="content-wrapper">
-                        <!-- Artwork Image Placeholder -->
-                        <div class="artwork-container">
-                            ${artworkBase64 ? '<img src="' + artworkBase64 + '" class="artwork-img" />' : '<div class="artwork-placeholder">ไม่มีรูปผลงาน<br/>(No Image)</div>'}
-                        </div>
-
-                        <!-- Information Block -->
-                        <div class="info-block">
-                            <div class="info-row">
-                                <div class="info-label">ชื่อศิลปิน</div>
-                                <div class="info-value">${data.info.artistName || '-'}</div>
-                            </div>
-                            <div class="info-row">
-                                <div class="info-label">ชื่อผลงาน</div>
-                                <div class="info-value">${data.info.artworkNameTH || '-'}</div>
-                            </div>
-                            <div class="info-row">
-                                <div class="info-label">ขนาด</div>
-                                <div class="info-value">${data.info.size || '-'}</div>
-                            </div>
-                            <div class="info-row">
-                                <div class="info-label">เทคนิค</div>
-                                <div class="info-value" style="font-size: ${techFontSize}; line-height: 1.5;">${data.info.technique || '-'}</div>
-                            </div>
-                            <div class="info-row">
-                                <div class="info-label">ราคา</div>
-                                <div class="info-value">${data.info.price || '-'}</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="footer-signatures">
-                        <div class="sign-box">
-                            <div style="height: 50px;"></div>
-                            <div>(อาจารย์ทรงเดช ทิพย์ทอง)</div>
-                            <div>อาจารย์ประจำหลักสูตร</div>
-                            <div>ผู้รับรองผลงาน</div>
-                        </div>
-                        <div class="sign-box">
-                            <div style="height: 50px;"></div>
-                            <div>(${data.info.artistName || '...................................'})</div>
-                            <div>ผู้เรียนหลักสูตรระยะสั้น สาขาวิชาพุทธศิลปกรรม</div>
-                            <div>มหาวิทยาลัยแม่ฟ้าหลวง รุ่นที่ 5 พ.ศ. 2568</div>
-                        </div>
-                    </div>
-                </div>
-            </body>
-            </html>
-            `;
-
-            await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
-
-            const pdfBuffer = await page.pdf({
-                format: 'A4',
-                landscape: true,
-                printBackground: true,
-                margin: { top: '0', right: '0', bottom: '0', left: '0' }
-            });
-
-            return pdfBuffer;
-        } finally {
-            if (typeof page !== 'undefined') {
-                await page.close();
-            }
         }
     }
 }

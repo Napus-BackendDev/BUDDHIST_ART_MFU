@@ -1,5 +1,6 @@
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
+const { signedIn } = require('./jestSupport/session');
 const { getApp, closeDatabase } = require('./appHelper');
 const User = require('../server/Project/User/models/user.model');
 const Role = require('../server/Project/Settings/models/role.model');
@@ -9,7 +10,7 @@ describe('User resource authorization', () => {
   let app, buyer, admin, buyerToken, adminToken;
   const call = (method, token, path = '/api/v1/user') => {
     const agent = request(app)[method](path);
-    return token ? agent.set('x-access-token', token) : agent;
+    return token ? agent.set(signedIn(token)) : agent;
   };
   beforeAll(async () => {
     app = await getApp();
@@ -42,7 +43,7 @@ describe('User resource authorization', () => {
     }
     const own = await call('post', buyerToken, '/api/v1/user/explore').send({ _id: buyer._id });
     expect(own.body.data.contact.studentEmail).toBe('buyer@example.test');
-    expect((await call('post', 'invalid', '/api/v1/user/explore').send({ _id: buyer._id })).status).toBe(401);
+    expect((await call('post', 'invalid', '/api/v1/user/explore').set('X-Session-Id', 'qa-session').send({ _id: buyer._id })).status).toBe(401);
   });
   it('rejects cross-account edits without changing stored data', async () => {
     expect((await call('put', buyerToken).send({ _id: admin._id, bio: 'Unauthorized' })).status).toBe(403);

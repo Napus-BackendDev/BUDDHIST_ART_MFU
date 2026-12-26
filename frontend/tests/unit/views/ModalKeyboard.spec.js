@@ -1,5 +1,6 @@
-import {createLocalVue,mount} from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { nextTick } from 'vue'
+import {createLocalVue,mount} from '../mount'
+import Coreui from '@/coreui'
 import installModalKeyboard from '@/utils/modalKeyboard'
 const localVue=createLocalVue();localVue.use(Coreui);installModalKeyboard(localVue)
 test('Escape closes a visible CoreUI modal while ordinary typing keeps it open',async()=>{
@@ -7,9 +8,9 @@ test('Escape closes a visible CoreUI modal while ordinary typing keeps it open',
  window.dispatchEvent(new KeyboardEvent('keydown',{key:'a',keyCode:65}))
  expect(w.emitted('update:show')).toBeUndefined()
  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',keyCode:27}))
- await localVue.nextTick()
+ await nextTick()
  expect(w.emitted('update:show')).toBeTruthy()
- w.destroy()
+ w.unmount()
 })
 
 test('custom keyboard veto and hidden dialogs do not emit a close',()=>{
@@ -18,23 +19,23 @@ test('custom keyboard veto and hidden dialogs do not emit a close',()=>{
  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',keyCode:27}))
  expect(veto).toHaveBeenCalledWith('',27)
  expect(w.emitted('update:show')).toBeUndefined()
- w.destroy()
+ w.unmount()
  const hidden=mount(localVue.component('CModal'),{localVue,propsData:{show:false,fade:false}})
  window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',keyCode:27}))
  expect(hidden.emitted('update:show')).toBeUndefined()
- hidden.destroy()
+ hidden.unmount()
 })
 test('destroyed modals release their keyboard listeners',()=>{
  const w=mount(localVue.component('CModal'),{localVue,propsData:{show:true,fade:false}})
  const listener=w.vm.hideEsc
  const remove=jest.spyOn(window,'removeEventListener')
- w.destroy()
+ w.unmount()
  expect(remove).toHaveBeenCalledWith('keydown',listener)
  remove.mockRestore()
 })
 
 
-const settle = async () => { await new Promise(resolve => setTimeout(resolve, 0)); await localVue.nextTick() }
+const settle = async () => { await new Promise(resolve => setTimeout(resolve, 0)); await nextTick() }
 
 test('opening a modal moves focus inside, traps Tab at both boundaries, and restores the opener', async () => {
  const opener=document.createElement('button');document.body.appendChild(opener);opener.focus()
@@ -51,7 +52,7 @@ test('opening a modal moves focus inside, traps Tab at both boundaries, and rest
   expect(document.activeElement).toBe(controls[controls.length-1])
   await w.setProps({show:false});await settle()
   expect(document.activeElement).toBe(opener)
- } finally {w.destroy();opener.remove()}
+ } finally {w.unmount();opener.remove()}
 })
 
 test('Escape closes only the top nested modal and focus returns to its parent', async () => {
@@ -69,5 +70,5 @@ test('Escape closes only the top nested modal and focus returns to its parent', 
   expect(parent.emitted('update:show')).toBeUndefined()
   await child.setProps({show:false});await settle()
   expect(document.activeElement).toBe(opener)
- } finally {child.destroy();parent.destroy()}
+ } finally {child.unmount();parent.unmount()}
 })

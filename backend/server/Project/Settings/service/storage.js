@@ -1,13 +1,15 @@
 'use strict';
 
-var mongo = require('mongodb');
 var Storage = require('../controller/storage');
 const resMsg = require("../service/message");
+const { pickFields, objectIdOf } = require('../../../../helpers/requestFields');
+
+const FIELDS = ['title'];
 
 exports.onQuerys = async function (request, response, next) {
     try {
-        var querys = request.body || {};
-        const doc = await Storage.onQuerys(querys);
+        // The request body is never used as a database filter (F-11).
+        const doc = await Storage.onQuerys({});
 
         var resData = await resMsg.onMessage_Response(0, 20000);
         resData.data = doc;
@@ -21,7 +23,7 @@ exports.onQuerys = async function (request, response, next) {
 
 exports.onCreate = async function (request, response, next) {
     try {
-        const doc = await Storage.onCreate(request.body);
+        const doc = await Storage.onCreate(pickFields(request.body, FIELDS));
         var resData = await resMsg.onMessage_Response(0, 20000);
         resData.data = doc;
         response.status(200).json(resData);
@@ -34,10 +36,9 @@ exports.onCreate = async function (request, response, next) {
 
 exports.onUpdate = async function (request, response, next) {
     try {
-        var query = {};
-        const { _id, ...updateData } = request.body;
-        query._id = new mongo.ObjectId(_id);
-        const doc = await Storage.onUpdate(query, updateData);
+        const id = objectIdOf(request.body && request.body._id);
+        if (!id) return response.status(400).json({ code: '40000', message: 'A valid _id is required.' });
+        const doc = await Storage.onUpdate({ _id: id }, pickFields(request.body, FIELDS));
 
         var resData = await resMsg.onMessage_Response(0, 20000);
         resData.data = doc;
@@ -51,9 +52,9 @@ exports.onUpdate = async function (request, response, next) {
 
 exports.onDelete = async function (request, response, next) {
     try {
-        var query = {};
-        query._id = new mongo.ObjectId(request.body._id);
-        const doc = await Storage.onDelete(query);
+        const id = objectIdOf(request.body && request.body._id);
+        if (!id) return response.status(400).json({ code: '40000', message: 'A valid _id is required.' });
+        const doc = await Storage.onDelete({ _id: id });
 
         var resData = await resMsg.onMessage_Response(0, 20000);
         resData.data = doc;

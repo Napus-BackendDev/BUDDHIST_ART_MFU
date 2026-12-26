@@ -8,12 +8,12 @@
         <OrderWidget v-model="filters.status" :orders="orders" />
         <OrderFilter v-model="filters" />
         <OrderTable ref="orderTable" :filters="filters" :items="orders" :loadingItems="loadingItems" :loadingActions="loadingActions" :read-only="!canEdit" @view-order="onViewOrder" @edit-order="onEditOrder" @approve="handleApproveOrder" @reject="handleRejectOrder"/>
-        <OrderCreateModal :show.sync="showCreateModal" :saving="loading" :error="createError" @save="handleSaveOrder" />
-        <OrderViewModal :requested-document="requestedDocument" :show.sync="showViewModal" :order="selectedOrder" />
-        <OrderEditModal :show.sync="showEditModal" :order="selectedOrder" :saving="loading" @save="handleUpdateOrder" />
+        <OrderCreateModal v-model:show="showCreateModal" :saving="loading" :error="createError" @save="handleSaveOrder" />
+        <OrderViewModal :requested-document="requestedDocument" v-model:show="showViewModal" :order="selectedOrder" />
+        <OrderEditModal v-model:show="showEditModal" :order="selectedOrder" :saving="loading" @save="handleUpdateOrder" />
         
         <!-- Approval confirmation: approving sells the artwork and emails documents to the buyer -->
-        <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Approve Order' : 'อนุมัติคำสั่งซื้อ'" :show.sync="showApproveModal" color="success">
+        <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Approve Order' : 'อนุมัติคำสั่งซื้อ'" v-model:show="showApproveModal" color="success">
             <div class="p-3">
                 <p class="mb-0">
                     {{ $i18n.locale === 'en' ? 'Approving marks the artwork as sold and emails the invoice and certificate to the buyer. This cannot be undone.' : 'การอนุมัติจะเปลี่ยนผลงานเป็นขายแล้ว และส่งใบยืนยันการจองกับใบรับรองให้ผู้ซื้อทางอีเมล ไม่สามารถย้อนกลับได้' }}
@@ -27,7 +27,7 @@
         </CModal>
 
         <!-- Rejection Reason Modal -->
-        <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Reject Order' : 'ปฏิเสธคำสั่งซื้อ'" :show.sync="showRejectModal" color="danger" size="lg">
+        <CModal class="admin-modal" :title="$i18n.locale === 'en' ? 'Reject Order' : 'ปฏิเสธคำสั่งซื้อ'" v-model:show="showRejectModal" color="danger" size="lg">
             <div class="p-3">
                 <p class="text-muted mb-3">
                     {{ $i18n.locale === 'en' ? 'Please provide a reason for rejecting this order. This message will be sent to the customer via email.' : 'กรุณาระบุเหตุผลในการปฏิเสธคำสั่งซื้อนี้ ข้อความนี้จะถูกส่งไปยังอีเมลของลูกค้า' }}
@@ -113,7 +113,7 @@ export default {
     methods: {
         async openDocumentFromQuery() {
             const query = this.$route?.query || {};
-            if (typeof query.order !== 'string' || !['invoice', 'certificate'].includes(query.document)) return;
+            if (typeof query.order !== 'string' || !['invoice', 'certificate', 'slip'].includes(query.document)) return;
             const order = (this.$store.getters['order/orders'] || []).find(item => item._id === query.order);
             if (!order) return;
             this.selectedOrder = order;
@@ -254,7 +254,7 @@ export default {
             try {
                 this.loading = true;
                 this.loadingItems.push(order._id);
-                this.$set(this.loadingActions, order._id, statusName);
+                this.loadingActions[order._id] = statusName;
                 await this.$store.dispatch('setting/status/get');
                 const statuses = this.$store.getters['setting/status/item'] || [];
                 const targetStatus = statuses.find(s => {
@@ -302,7 +302,7 @@ export default {
             } finally {
                 this.loading = false;
                 this.loadingItems = this.loadingItems.filter(id => id !== order._id);
-                this.$delete(this.loadingActions, order._id);
+                delete this.loadingActions[order._id];
             }
         },
         async handleExport() {

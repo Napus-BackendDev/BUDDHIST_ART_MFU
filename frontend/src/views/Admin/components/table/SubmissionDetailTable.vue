@@ -113,7 +113,7 @@
             </CDataTable>
         </div>
 
-        <TablePaginationFooter :total="filteredItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="assignments" noun-th="รายการ" />
+        <TablePaginationFooter :total="filteredItems.length" v-model:active-page="activePage" v-model:items-per-page="itemsPerPage" noun-en="assignments" noun-th="รายการ" />
     </CCard>
 </template>
 
@@ -125,6 +125,7 @@ import TablePaginationFooter from './TablePaginationFooter.vue'
 
 export default {
     name: 'SubmissionDetailTable',
+    emits: ['view', 'edit', 'delete'],
     components: { TablePaginationFooter },
     mixins: [statusBadgeMixin],
     props: {
@@ -347,8 +348,8 @@ export default {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
-.status-box ::v-deep svg, 
-.status-box ::v-deep i {
+.status-box :deep(svg), 
+.status-box :deep(i) {
     width: 14px;
     height: 14px;
 }

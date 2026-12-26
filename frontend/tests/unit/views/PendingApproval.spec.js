@@ -1,14 +1,13 @@
-import { createLocalVue, shallowMount } from '@vue/test-utils'
-import Vuex from 'vuex'
-import CoreuiVue from '@coreui/vue'
+import { createLocalVue, shallowMount } from '../mount'
+import { createStore } from 'vuex'
+import CoreuiVue from '@/coreui'
 import PendingApproval from '@/views/Admin/components/PendingApproval.vue'
 
 const localVue = createLocalVue()
-localVue.use(Vuex)
 localVue.use(CoreuiVue)
 
 test.each(['th', 'en'])('pending artwork actions have translated accessible names in %s', async locale => {
-  const store = new Vuex.Store({modules: {dashboard: {namespaced: true, state: {stats: {pendingArtworks: [
+  const store = createStore({modules: {dashboard: {namespaced: true, state: {stats: {pendingArtworks: [
     {_id: 'qa-artwork', title: [{key: 'th', value: 'งานทดสอบ'}, {key: 'en', value: 'Test Artwork'}]}
   ]}}}}})
   const router = {push: jest.fn()}
@@ -17,7 +16,7 @@ test.each(['th', 'en'])('pending artwork actions have translated accessible name
     stubs: {CCard: {template: '<section><slot/></section>'}, CCardBody: {template: '<div><slot/></div>'},
       CCardHeader: {template: '<div><slot/></div>'}, CButton: {template: '<button v-bind="$attrs" @click="$emit(\'click\')"><slot/></button>'},
       'router-link': true}})
-  const names = wrapper.findAll('.action-buttons button').wrappers.map(button => button.attributes('aria-label'))
+  const names = wrapper.findAll('.action-buttons button').map(button => button.attributes('aria-label'))
   expect(names).toEqual(locale === 'en'
     ? ['View artwork: Test Artwork', 'Approve artwork: Test Artwork', 'Reject artwork: Test Artwork']
     : ['ดูผลงาน: งานทดสอบ', 'อนุมัติผลงาน: งานทดสอบ', 'ปฏิเสธผลงาน: งานทดสอบ'])
@@ -27,7 +26,7 @@ test.each(['th', 'en'])('pending artwork actions have translated accessible name
   expect(wrapper.find('[role="alert"]').text()).toContain('QA failure')
   await wrapper.find('[role="alert"] button').trigger('click')
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 
@@ -73,7 +72,7 @@ describe('pending artwork type tabs and sorting (00 vs 06)', () => {
       { _id: 'sub-1', artworkCode: 'BA-69-06-049-01', courseLevel: '06', submissionArtworkId: 's1', title: [{ key: 'th', value: 'งานเรียน 1' }], createdAt: '2026-12-09T08:00:00Z' },
       { _id: 'sub-2', artworkCode: 'BA-68-05-012-01', courseLevel: '05', title: [{ key: 'th', value: 'งานเรียนรุ่น 5' }], createdAt: '2026-12-09T07:00:00Z' }
     ]
-    const store = new Vuex.Store({ modules: { dashboard: { namespaced: true, state: { stats: { pendingArtworks: items } } } } })
+    const store = createStore({ modules: { dashboard: { namespaced: true, state: { stats: { pendingArtworks: items } } } } })
     const wrapper = shallowMount(PendingApproval, {
       localVue,
       store,
@@ -90,7 +89,7 @@ describe('pending artwork type tabs and sorting (00 vs 06)', () => {
 
     // Default: all tab, coursework first
     expect(wrapper.vm.filteredPendingArtworks.map(i => i._id)).toEqual(['sub-1', 'sub-2', 'ind-1'])
-    expect(wrapper.findAll('.pending-tab-btn').wrappers.map(b => b.text().trim())).toEqual(['ทั้งหมด (3)', 'งานเรียน (2)', 'อิสระ (1)'])
+    expect(wrapper.findAll('.pending-tab-btn').map(b => b.text().trim())).toEqual(['ทั้งหมด (3)', 'งานเรียน (2)', 'อิสระ (1)'])
 
     // Switch to independent tab
     await wrapper.findAll('.pending-tab-btn').at(2).trigger('click')
@@ -104,6 +103,6 @@ describe('pending artwork type tabs and sorting (00 vs 06)', () => {
     // Sort by code ascending
     await wrapper.find('.pending-sort-select').setValue('code')
     expect(wrapper.vm.filteredPendingArtworks.map(i => i._id)).toEqual(['sub-2', 'ind-1', 'sub-1'])
-    wrapper.destroy()
+    wrapper.unmount()
   })
 })

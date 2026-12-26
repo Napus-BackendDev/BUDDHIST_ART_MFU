@@ -27,7 +27,7 @@
             </CButton>
         </div>
         <template v-else>
-        <UserWidget v-model="filters.status" :currentRole.sync="filters.role" :roles="roles" />
+        <UserWidget v-model="filters.status" v-model:currentRole="filters.role" :roles="roles" />
 
         <UserFilter v-model="filters" :roles="roles" :statuses="studentStatuses" />
 
@@ -44,14 +44,14 @@
 
         <!-- Choice Modal -->
         <UserCreateChoiceModal 
-            :show.sync="showChoiceModal"
+            v-model:show="showChoiceModal"
             @manual="handleManualChoice"
             @import="handleFileUpload"
             @download-template="downloadTemplate"
         />
 
         <UserCreateModal 
-            :show.sync="showManualImportModal"
+            v-model:show="showManualImportModal"
             :roles="roles"
             :statuses="studentStatuses"
             :saving="saving"
@@ -61,7 +61,7 @@
 
         <!-- View User Modal -->
         <UserViewModal 
-            :show.sync="showViewModal"
+            v-model:show="showViewModal"
             :user="selectedUser"
             :read-only="!canEdit"
             @edit="handleEditUser"
@@ -69,7 +69,7 @@
 
         <!-- Edit User Modal -->
         <UserEditModal 
-            :show.sync="showEditModal"
+            v-model:show="showEditModal"
             :user="selectedUser"
             :roles="roles"
             :statuses="studentStatuses"
@@ -82,6 +82,7 @@
 <script>
 import { mapGetters } from 'vuex';
 import * as XLSX from 'xlsx';
+import { appPage, excelBytes, excelFileError, linkCell, safeSheet } from '@/utils/excelFile'
 import UsersTable from './components/table/UsersTable.vue';
 import UserWidget from './components/widget/UserWidget.vue';
 import UserFilter from './components/filter/UserFilter.vue';
@@ -188,7 +189,7 @@ export default {
     created() {
         this.fetchUsers();
     },
-    beforeDestroy() {
+    beforeUnmount() {
         clearTimeout(this.usersRetryTimer);
     },
     methods: {
@@ -273,11 +274,13 @@ export default {
         },
         handleFileUpload(file) {
             if (!file) return;
+            const sizeError = excelFileError(file, this.$i18n.locale);
+            if (sizeError) return alert(sizeError);
 
             const reader = new FileReader();
             reader.onload = (e) => {
                 try {
-                    const data = new Uint8Array(e.target.result);
+                    const data = excelBytes(e.target.result, this.$i18n.locale);
                     const workbook = XLSX.read(data, { type: 'array' });
                     const firstSheetName = workbook.SheetNames[0];
                     const worksheet = workbook.Sheets[firstSheetName];
@@ -411,7 +414,7 @@ ${updating} of them already exist and will be UPDATED (name, contact and status 
         },
         downloadTemplate() {
             const data = [learnerImportHeaders];
-            const worksheet = XLSX.utils.aoa_to_sheet(data);
+            const worksheet = safeSheet(XLSX.utils.aoa_to_sheet(data));
             const workbook = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(workbook, worksheet, "Template");
             
@@ -470,11 +473,15 @@ ${updating} of them already exist and will be UPDATED (name, contact and status 
                     'Role': this.getRoleName(user.role),
                     'Status': resolveUserStatusMeta(user, this.$i18n.locale, this.roles).label,
                     'Course': courseLabel(user.course, this.$i18n.locale) || '-',
-                    'Profile Image': user.image || '-'
+                    'Profile Image': user.image ? 'View Image' : '-'
                 };
             });
 
-            const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+            const worksheet = safeSheet(XLSX.utils.json_to_sheet(dataToExport));
+            const imageColumn = XLSX.utils.encode_col(Object.keys(dataToExport[0]).indexOf('Profile Image'));
+            users.forEach((user, index) => {
+                if (user.image) worksheet[`${imageColumn}${index + 2}`] = linkCell(appPage(`/u/${user.studentId || user._id}`), 'View Image');
+            });
             const workbook = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(workbook, worksheet, "Users List");
             
@@ -489,7 +496,7 @@ ${updating} of them already exist and will be UPDATED (name, contact and status 
                 {wch: 15}, // Role
                 {wch: 15}, // Status
                 {wch: 22}, // Course
-                {wch: 50}  // Profile Image (Longer for URL)
+                {wch: 15}  // Profile Image
             ];
             worksheet['!cols'] = wscols;
 
@@ -522,14 +529,14 @@ ${updating} of them already exist and will be UPDATED (name, contact and status 
     overflow: visible !important;
 }
 
-::v-deep .form-control {
+:deep(.form-control) {
     border-radius: 8px;
     border: 1px solid #e2e8f0;
     padding: 0.6rem 1rem;
     height: auto;
 }
 
-::v-deep .form-control:focus {
+:deep(.form-control:focus) {
     border-color: #321fdb;
     box-shadow: 0 0 0 3px rgba(50, 31, 219, 0.1);
 }

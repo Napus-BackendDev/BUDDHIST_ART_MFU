@@ -17,8 +17,7 @@
 
             <!-- Expiry limit warning block -->
             <div class="p-3 mb-5 mx-auto text-center font-weight-bold rounded-lg border-0 shadow-sm d-inline-flex align-items-center justify-content-center" style="max-width: 500px; background-color: #fff5f5; color: #e55b5b; font-size: 0.95rem; border-radius: 12px; gap: 8px;">
-                <CIcon name="cil-warning" size="sm" />
-                <span>
+                <CIcon name="cil-warning" size="sm" /> <span>
                     {{ $i18n.locale === 'en' 
                         ? 'Please upload the payment slip within 24 hours to secure your artwork reservation.' 
                         : 'กรุณาอัปโหลดหลักฐานการชำระเงินภายใน 24 ชั่วโมง เพื่อรักษาสิทธิ์การจองผลงานศิลปะของคุณ' }}

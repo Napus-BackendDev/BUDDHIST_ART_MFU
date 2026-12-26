@@ -1,5 +1,5 @@
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
+const { signedIn } = require('./jestSupport/session');
 
 // --- Mock external side-effects BEFORE requiring the app ---------------------
 
@@ -13,7 +13,7 @@ jest.mock('../helpers/google/Mail', () => ({
   sendMail: jest.fn().mockResolvedValue({ success: true, messageId: 'test' }),
 }));
 
-const { getApp, closeDatabase } = require('./appHelper');
+const { getApp, closeDatabase, signInAs } = require('./appHelper');
 const { sendMail } = require('../helpers/google/Mail');
 const User = require('../server/Project/User/models/user.model');
 const Status = require('../server/Project/Settings/models/status.model');
@@ -37,7 +37,6 @@ describe('Artwork Code format — prefix + student first 2 + cohort + student la
   beforeAll(async () => {
     process.env.JWT_SECRET = 'testSecret';
     app = await getApp();
-    token = jwt.sign({ userId: '000000000000000000000001', role: 'Admin' }, 'testSecret');
   });
 
   afterAll(async () => {
@@ -51,6 +50,7 @@ describe('Artwork Code format — prefix + student first 2 + cohort + student la
     await User.deleteMany({});
     await Status.deleteMany({});
     await Role.deleteMany({});
+    token = await signInAs('Admin');
     sendMail.mockClear();
   });
 
@@ -63,7 +63,7 @@ describe('Artwork Code format — prefix + student first 2 + cohort + student la
 
     const res = await request(app)
       .post('/api/v1/artwork')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({
         artist: artist._id,
         courseLevel: '6',
@@ -98,7 +98,7 @@ describe('Artwork Code format — prefix + student first 2 + cohort + student la
     const post = () =>
       request(app)
         .post('/api/v1/artwork')
-        .set('Authorization', `Bearer ${token}`)
+        .set(signedIn(token))
         .send({ artist: artist._id, courseLevel: '6', title: [{ key: 'en', value: 'Piece' }] });
 
     const first = await post();
@@ -118,7 +118,7 @@ describe('Artwork Code format — prefix + student first 2 + cohort + student la
 
     const res = await request(app)
       .post('/api/v1/artwork')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ artist: artist._id, courseLevel: '1', title: [{ key: 'en', value: 'Fallback Piece' }] });
 
     expect(res.status).toBe(200);
@@ -167,7 +167,7 @@ describe('Artwork Code format — prefix + student first 2 + cohort + student la
 
     const res = await request(app)
       .put('/api/v1/submission')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ _id: submission._id, title: [{ key: 'en', value: 'Sub Title Updated' }] });
 
     expect(res.status).toBe(200);
@@ -218,7 +218,7 @@ describe('Artwork Code format — prefix + student first 2 + cohort + student la
 
     const response = await request(app)
       .put('/api/v1/submission')
-      .set('Authorization', `Bearer ${token}`)
+      .set(signedIn(token))
       .send({ _id: submission._id });
 
     expect(response.status).toBe(200);
@@ -255,7 +255,7 @@ describe('Artwork Code format — prefix + student first 2 + cohort + student la
       publishedAtNotification = Boolean(await Artwork.findOne({ submissionArtworkId: workId }));
       return { success: true };
     });
-    const result = await request(app).put('/api/v1/submission').set('Authorization', `Bearer ${token}`).send({ _id: submission._id });
+    const result = await request(app).put('/api/v1/submission').set(signedIn(token)).send({ _id: submission._id });
     expect(result.body.code).toBe(20000);
     const published = await Artwork.findOne({ submissionArtworkId: workId });
     expect(published).not.toBeNull();
@@ -263,7 +263,7 @@ describe('Artwork Code format — prefix + student first 2 + cohort + student la
     expect((await Artwork.findById(existing._id)).title[0].value).toBe('Existing');
     expect(sendMail).toHaveBeenCalled();
     expect(publishedAtNotification).toBe(true);
-    await request(app).put('/api/v1/submission').set('Authorization', `Bearer ${token}`).send({ _id: submission._id });
+    await request(app).put('/api/v1/submission').set(signedIn(token)).send({ _id: submission._id });
     expect(await Artwork.countDocuments({ submissionArtworkId: workId })).toBe(1);
     expect(sendMail).toHaveBeenCalledTimes(1);
   });

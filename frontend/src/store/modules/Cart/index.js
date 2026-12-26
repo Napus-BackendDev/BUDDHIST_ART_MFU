@@ -50,13 +50,10 @@ const getters = {
 
 const actions = {
     addToCart({ commit, getters }, artwork) {
-        console.log(`[Checkout Flow 2] Store: Received addToCart action for ID: ${artwork._id}`);
         if (getters.isInCart(artwork._id)) {
-            console.log(`[Checkout Flow 2] Store: Item already in cart, updating...`);
             commit('UPDATE_CART_ITEM', artwork);
             return;
         }
-        console.log(`[Checkout Flow 2] Store: Adding new item to cart state.`);
         commit('ADD_TO_CART', artwork);
     },
     updateCartItem({ commit }, artwork) {

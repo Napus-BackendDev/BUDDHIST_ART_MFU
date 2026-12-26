@@ -51,7 +51,7 @@
 export default {
     name: 'NewsWidget',
     props: {
-        value: {
+        modelValue: {
             type: String,
             default: 'All Status'
         },
@@ -146,7 +146,7 @@ export default {
         margin-bottom: 0;
     }
 
-    .widget-card ::v-deep .card-body {
+    .widget-card :deep(.card-body) {
         padding: 1.25rem !important;
     }
 }

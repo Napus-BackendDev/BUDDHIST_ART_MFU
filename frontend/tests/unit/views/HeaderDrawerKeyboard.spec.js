@@ -1,12 +1,12 @@
-import {createLocalVue,mount} from '@vue/test-utils'
-import Vuex from 'vuex'
-import CoreuiVue from '@coreui/vue-pro'
+import {createLocalVue,mount} from '../mount'
+import { createStore } from 'vuex'
+import CoreuiVue from '@/coreui'
 import Header from '@/containers/page/TheHeader.vue'
 import i18nMixin from '@/mixins/i18nMixin'
 
 const mountHeader=(items=[])=>{
- const localVue=createLocalVue();localVue.use(Vuex);localVue.use(CoreuiVue);localVue.mixin(i18nMixin)
- const store=new Vuex.Store({modules:{cart:{
+ const localVue=createLocalVue();localVue.use(CoreuiVue);localVue.mixin(i18nMixin)
+ const store=createStore({modules:{cart:{
   namespaced:true,state:{open:false,items},
   getters:{isCartOpen:s=>s.open,cartItems:s=>s.items,cartCount:s=>s.items.length,cartTotal:()=>0},
   mutations:{open(s,v){s.open=v},remove(s,id){s.items=s.items.filter(i=>i._id!==id)}},
@@ -25,14 +25,14 @@ test.each([['cart','Open cart','Close cart','#shopping-cart-panel'],['navigation
   const panel=w.find(selector)
   expect(panel.attributes('role')).toBe('dialog');expect(panel.attributes('aria-modal')).toBe('true');expect(document.activeElement).toBe(panel.element)
   await panel.trigger('keydown',{key:'Tab'})
-  const controls=panel.findAll('button,a[href]').wrappers.filter(x=>!x.element.disabled),first=controls[0],last=controls[controls.length-1]
+  const controls=panel.findAll('button,a[href]').filter(x=>!x.element.disabled),first=controls[0],last=controls[controls.length-1]
   expect(document.activeElement).toBe(first.element)
   first.element.focus();await first.trigger('keydown',{key:'Tab',shiftKey:true});expect(document.activeElement).toBe(last.element)
   await last.trigger('keydown',{key:'Tab'});expect(document.activeElement).toBe(first.element)
   await panel.find(`button[aria-label="${closeName}"]`).trigger('keydown',{key:'Escape'});await w.vm.$nextTick()
   expect(kind==='cart'?store.getters['cart/isCartOpen']:w.vm.mobileMenu).toBe(false)
   expect(document.activeElement).toBe(opener.element)
- }finally{w.destroy()}
+ }finally{w.unmount()}
 })
 
 test('opening a drawer closes the other drawer and account menu',async()=>{
@@ -43,7 +43,7 @@ test('opening a drawer closes the other drawer and account menu',async()=>{
   await w.setData({mobileMenu:true});await w.vm.$nextTick()
   expect(store.getters['cart/isCartOpen']).toBe(false)
   expect(document.activeElement).toBe(w.find('.mobile-menu-content').element)
- }finally{w.destroy()}
+ }finally{w.unmount()}
 })
 
 test('removing the focused last item keeps keyboard focus inside the open cart',async()=>{
@@ -53,5 +53,5 @@ test('removing the focused last item keeps keyboard focus inside the open cart',
   const remove=w.find('button[aria-label="Remove from cart: QA item"]');remove.element.focus();await remove.trigger('click');await w.vm.$nextTick()
   expect(store.getters['cart/cartCount']).toBe(0)
   expect(document.activeElement).toBe(w.find('#shopping-cart-panel').element)
- }finally{w.destroy()}
+ }finally{w.unmount()}
 })

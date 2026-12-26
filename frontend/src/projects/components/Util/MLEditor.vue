@@ -27,7 +27,6 @@
 
 <script>
 
-import Vue from 'vue'
 import {mapGetters} from 'vuex'
 import QEditor from "@/projects/components/Util/QEditor";
 
@@ -63,7 +62,7 @@ export default {
     this.onInit()
 
   },
-  beforeDestroy () {
+  beforeUnmount () {
 
   },
 

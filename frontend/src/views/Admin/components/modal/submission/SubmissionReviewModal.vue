@@ -303,8 +303,7 @@
                                     <label class="form-label">{{ $i18n.locale === 'en' ? 'Submission Status' : 'สถานะการส่งงาน' }}</label>
                                     <div class="custom-display-box bg-white">
                                         <div class="d-flex align-items-center">
-                                            <CIcon :name="getStatusBadge(artwork.status).icon" class="mr-2" :class="getStatusBadge(artwork.status).iconColor" />
-                                            <span class="font-weight-500" :class="getStatusBadge(artwork.status).textColor">
+                                            <CIcon :name="getStatusBadge(artwork.status).icon" class="mr-2" :class="getStatusBadge(artwork.status).iconColor" /> <span class="font-weight-500" :class="getStatusBadge(artwork.status).textColor">
                                                 {{ getTranslatedStatus(artwork.status) }}
                                             </span>
                                         </div>
@@ -321,8 +320,7 @@
                                     <label class="form-label">{{ $i18n.locale === 'en' ? 'Deadline Progress' : 'ความตรงต่อเวลา' }}</label>
                                     <div class="custom-display-box bg-white">
                                         <div class="d-flex align-items-center">
-                                            <CIcon :name="artwork.on_time ? 'cil-check-circle' : 'cil-warning'" class="mr-2" :class="artwork.on_time ? 'text-success' : 'text-danger'" />
-                                            <span class="font-weight-500" :class="artwork.on_time ? 'text-success' : 'text-danger'">
+                                            <CIcon :name="artwork.on_time ? 'cil-check-circle' : 'cil-warning'" class="mr-2" :class="artwork.on_time ? 'text-success' : 'text-danger'" /> <span class="font-weight-500" :class="artwork.on_time ? 'text-success' : 'text-danger'">
                                                 {{ artwork.on_time ? ($i18n.locale === 'en' ? 'On Time' : 'ตรงเวลา') : ($i18n.locale === 'en' ? 'Late' : 'ส่งช้า') }}
                                             </span>
                                         </div>
@@ -481,6 +479,7 @@
 <script>
 export default {
     name: 'SubmissionReviewModal',
+    emits: ['update:show', 'save-review', 'update-status'],
     props: {
         readOnly: {
             type: Boolean,
@@ -767,14 +766,14 @@ export default {
 
 <style scoped>
 /* Modal Structure & Layout */
-::v-deep .modal-dialog {
+:deep(.modal-dialog) {
     width: calc(100% - 2rem);
     max-width: 1100px;
     min-height: calc(100% - 2rem);
     margin: 1rem auto;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     max-height: calc(100vh - 2rem);
     display: flex;
     border-radius: 20px;
@@ -782,12 +781,12 @@ export default {
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     border-bottom: 1px solid #f1f5f9;
     padding: 1.5rem 2rem;
 }
 
-::v-deep .modal-body {
+:deep(.modal-body) {
     flex: 1;
     min-height: 0;
     max-height: none;
@@ -797,7 +796,7 @@ export default {
     padding: 1rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     border-top: 1px solid #f1f5f9;
     padding: 1.25rem 2rem;
 }
@@ -1029,12 +1028,12 @@ export default {
     border-top: 1px solid #e8edf5;
 }
 
-.sale-settings-under-image ::v-deep .row {
+.sale-settings-under-image :deep(.row) {
     display: block;
     margin: 0;
 }
 
-.sale-settings-under-image ::v-deep [class*="col-"] {
+.sale-settings-under-image :deep([class*="col-"]) {
     width: 100%;
     max-width: 100%;
     flex: 0 0 100%;
@@ -1048,12 +1047,12 @@ export default {
     border-top: 1px solid #e8edf5;
 }
 
-.storage-location-row ::v-deep .row {
+.storage-location-row :deep(.row) {
     display: block;
     margin: 0;
 }
 
-.storage-location-row ::v-deep [class*="col-"] {
+.storage-location-row :deep([class*="col-"]) {
     width: 100%;
     max-width: 100%;
     flex: 0 0 100%;
@@ -1181,13 +1180,13 @@ export default {
 
 /* Responsive Rules */
 @media (max-width: 767px) {
-    ::v-deep .modal-dialog {
+    :deep(.modal-dialog) {
         width: calc(100% - 1rem);
         min-height: calc(100% - 1rem);
         margin: 0.5rem auto;
     }
 
-    ::v-deep .modal-body {
+    :deep(.modal-body) {
         padding: 0.75rem 1rem;
     }
 

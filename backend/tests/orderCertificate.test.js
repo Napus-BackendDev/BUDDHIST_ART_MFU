@@ -71,6 +71,7 @@ test('keeps local artwork images working without a remote download', async () =>
     doc.artwork = [{ image: '/uploads/certificate-test.jpg' }];
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
     jest.spyOn(fs, 'statSync').mockReturnValue({ isFile: () => true });
+    jest.spyOn(fs, 'realpathSync').mockImplementation(file => file);
     await onDownloadCertificate({ params: { id: orderId } }, response);
     expect(getImageBuffer).not.toHaveBeenCalled();
     expect(PdfService.generateCertificateOfAuthenticity.mock.calls[0][0].artworkPath).toBeTruthy();

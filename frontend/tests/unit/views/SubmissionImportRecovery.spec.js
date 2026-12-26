@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount } from '../mount'
 import * as XLSX from 'xlsx'
 import i18nMixin from '@/mixins/i18nMixin'
 import Choice from '@/views/Admin/components/modal/submission/SubmissionCreateChoiceModal.vue'
@@ -11,7 +11,7 @@ test('file choice stays open to review data and exposes inline errors and confir
  expect(w.emitted('update:show')).toBeUndefined()
  expect(w.find('[role="alert"]').text()).toBe('offline')
  expect(w.find('[data-testid="confirm-import"]').text()).toContain('Confirm Import')
- w.destroy()
+ w.unmount()
 })
 
 test.each(['en','th'].flatMap(locale=>['csv','xlsx'].map(extension=>[locale,extension])))('import failure keeps payload for retry and guards duplicate saves (%s, %s)',async(locale,extension)=>{

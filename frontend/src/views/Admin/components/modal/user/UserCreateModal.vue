@@ -203,13 +203,15 @@
 
 <script>
 import { buildOfficialEmail, isArtistRole } from '@/utils/officialEmail';
-import { dedupeRoles } from '@/utils/roles';
+import { dedupeRoles, getRoleEnName } from '@/utils/roles';
+import { isAdminSession } from '@/utils/permissions';
 import MissingFieldsHint from '@/components/MissingFieldsHint.vue';
 import { missingLabels, dimensionsOk, priceOk } from '@/utils/missingFields';
 import { COURSES, normalizeCourse } from '@/utils/courses';
 
 export default {
     name: 'UserCreateModal',
+    emits: ['update:show', 'save'],
     components: { MissingFieldsHint },
     props: {
         show: {
@@ -258,7 +260,8 @@ export default {
             return String(this.form.roleNameEn).toLowerCase() === 'customer';
         },
         roleOptions() {
-            return dedupeRoles(this.roles);
+            const mayAssignAdmin = isAdminSession(this);
+            return dedupeRoles(this.roles).filter(role => mayAssignAdmin || getRoleEnName(role) !== 'Admin');
         },
         isArtist() {
             return isArtistRole(this.form.roleNameEn);
@@ -307,24 +310,24 @@ export default {
             return found ? found.name : this.form.statusName;
         },
         handleRoleSelect(role) {
-            this.$set(this.form, 'roleId', role._id);
-            this.$set(this.form, 'roleName', role.name);
-            this.$set(this.form, 'roleNameEn', role.nameEn);
+            this.form.roleId = role._id;
+            this.form.roleName = role.name;
+            this.form.roleNameEn = role.nameEn;
             // Non-Artist roles do not carry learner statuses or cohort courses
             if (!isArtistRole(role.nameEn)) {
-                this.$set(this.form, 'statusId', '');
-                this.$set(this.form, 'statusName', '');
-                this.$set(this.form, 'statusNameEn', '');
-                this.$set(this.form, 'course', '');
+                this.form.statusId = '';
+                this.form.statusName = '';
+                this.form.statusNameEn = '';
+                this.form.course = '';
             } else if (!this.form.statusId && Array.isArray(this.statuses) && this.statuses.length) {
                 const defaultLearnerStatus = this.statuses.find(s => String(s.nameEn || '').toLowerCase().includes('new')) || this.statuses[0];
                 if (defaultLearnerStatus) this.handleStatusSelect(defaultLearnerStatus);
             }
         },
         handleStatusSelect(status) {
-            this.$set(this.form, 'statusId', status._id);
-            this.$set(this.form, 'statusName', status.name);
-            this.$set(this.form, 'statusNameEn', status.nameEn);
+            this.form.statusId = status._id;
+            this.form.statusName = status.name;
+            this.form.statusNameEn = status.nameEn;
         },
         handleSave() {
             if (!this.isFormValid) return;
@@ -389,13 +392,13 @@ export default {
     margin-top: 0.4rem;
 }
 
-.official-email-readonly ::v-deep .form-control {
+.official-email-readonly :deep(.form-control) {
     background-color: #eef2ff;
     color: #475569;
     cursor: copy;
 }
 
-.custom-input ::v-deep .form-control {
+.custom-input :deep(.form-control) {
     border-radius: 12px;
     border: 1px solid #f1f5f9;
     padding: 0.85rem 1.25rem;
@@ -406,7 +409,7 @@ export default {
     color: #1e293b;
 }
 
-.custom-input ::v-deep .form-control:focus {
+.custom-input :deep(.form-control:focus) {
     border-color: #3b82f633;
     background-color: #ffffff;
     box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.05);
@@ -461,18 +464,18 @@ export default {
     transition: color 0.2s;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     border-radius: 20px;
     border: none;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     border-bottom: 1px solid #f1f5f9;
     padding: 1.5rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     border-top: 1px solid #f1f5f9;
     padding: 1.5rem 2.5rem;
 }

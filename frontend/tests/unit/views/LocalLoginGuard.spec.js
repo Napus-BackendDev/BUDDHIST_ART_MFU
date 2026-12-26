@@ -1,10 +1,10 @@
-import { shallowMount } from '@vue/test-utils'
+import { nextTick, reactive } from 'vue'
+import { shallowMount } from '../mount'
 import SignIn from '@/projects/components/dialog/SignIn.vue'
 import LoginRoute from '@/projects/views/Login.vue'
-import Vue from 'vue'
 
 const signInWrapper = locale => shallowMount({...SignIn,mounted(){}},{
- mocks:{$i18n:Vue.observable({locale}),$store:{getters:{'auth/showSignInModal':true}}},
+ mocks:{$i18n:reactive({locale}),$store:{getters:{'auth/showSignInModal':true}}},
  stubs:{CModal:{template:'<div><slot name="header-wrapper"/><slot name="body-wrapper"/><slot name="footer-wrapper"/></div>'}}
 })
 
@@ -25,19 +25,19 @@ describe('Google SDK loading recovery',()=>{
  test('failed SDK loads are not cached and the visible retry uses Google verification again',async()=>{
   const w=signInWrapper('th')
   try {
-   const failed=w.vm.initializeGoogleSignIn();scripts[0].onerror();await failed;await Vue.nextTick()
-   const retry=w.findAll('button').wrappers.find(b=>b.text()==='ลองอีกครั้ง')
+   const failed=w.vm.initializeGoogleSignIn();scripts[0].onerror();await failed;await nextTick()
+   const retry=w.findAll('button').find(b=>b.text()==='ลองอีกครั้ง')
    expect(retry).toBeDefined()
    await retry.trigger('click');expect(scripts).toHaveLength(2)
    expect(retry.attributes('disabled')).toBeDefined()
    const initialize=jest.fn(),renderButton=jest.fn()
    window.google={accounts:{id:{initialize,renderButton}}};scripts[1].onload()
-   await Vue.nextTick();await Vue.nextTick();await Vue.nextTick();await Vue.nextTick()
+   await nextTick();await nextTick();await nextTick();await nextTick()
    expect(initialize).toHaveBeenCalledTimes(1)
    expect(initialize.mock.calls[0][0]).toEqual(expect.objectContaining({client_id:'qa-google-client',callback:w.vm.onGoogleCredential}))
    expect(w.find('[role="alert"]').exists()).toBe(false)
    expect(w.find('input').exists()).toBe(false)
-  } finally {w.destroy()}
+  } finally {w.unmount()}
  })
  test('concurrent callers share one load and a stalled download can be retried',async()=>{
   jest.useFakeTimers()
@@ -51,20 +51,20 @@ describe('Google SDK loading recovery',()=>{
    const retry=w.vm.loadGoogleIdentity();expect(scripts).toHaveLength(2)
    scripts[1].onload();await retry
    expect(jest.getTimerCount()).toBe(0)
-  } finally {w.destroy()}
+  } finally {w.unmount()}
  })
 })
 
 describe('Google Identity visibility lifecycle',()=>{
  let previousGoogle,previousClient,initialize,renderButton
  const create = (shown, methods={}) => {
-  const getters=Vue.observable({'auth/showSignInModal':shown})
-  const locale=Vue.observable({locale:'th'})
+  const getters=reactive({'auth/showSignInModal':shown})
+  const locale=reactive({locale:'th'})
   const wrapper=shallowMount(SignIn,{methods,mocks:{$i18n:locale,$store:{getters,commit:jest.fn()}},
    stubs:{CModal:{template:'<div><slot name="body-wrapper"/></div>'}}})
   return {wrapper,getters,locale}
  }
- const settle=async()=>{await Vue.nextTick();await Vue.nextTick();await Vue.nextTick()}
+ const settle=async()=>{await nextTick();await nextTick();await nextTick()}
  beforeEach(()=>{
   previousGoogle=window.google;previousClient=process.env.VUE_APP_CLIENTID
   initialize=jest.fn();renderButton=jest.fn()
@@ -81,7 +81,7 @@ describe('Google Identity visibility lifecycle',()=>{
    await settle();locale.locale='en';await settle();await wrapper.vm.initializeGoogleSignIn()
    expect(loadGoogleIdentity).not.toHaveBeenCalled()
    expect(initialize).not.toHaveBeenCalled();expect(renderButton).not.toHaveBeenCalled()
-  }finally{wrapper.destroy()}
+  }finally{wrapper.unmount()}
  })
  test('opening initializes once and reopening redraws the current locale',async()=>{
   const {wrapper,getters,locale}=create(false)
@@ -94,7 +94,7 @@ describe('Google Identity visibility lifecycle',()=>{
    getters['auth/showSignInModal']=true;await settle()
    expect(initialize).toHaveBeenCalledTimes(1)
    expect(renderButton).toHaveBeenLastCalledWith(wrapper.vm.$refs.googleSignInButton,expect.objectContaining({locale:'en'}))
-  }finally{wrapper.destroy()}
+  }finally{wrapper.unmount()}
  })
  test('closing during SDK load skips hidden initialization and reopening can recover',async()=>{
   let finish;const pending=new Promise(resolve=>{finish=resolve})
@@ -104,7 +104,7 @@ describe('Google Identity visibility lifecycle',()=>{
    expect(initialize).not.toHaveBeenCalled();expect(renderButton).not.toHaveBeenCalled()
    getters['auth/showSignInModal']=true;await settle()
    expect(initialize).toHaveBeenCalledTimes(1);expect(renderButton).toHaveBeenCalledTimes(1)
-  }finally{wrapper.destroy()}
+  }finally{wrapper.unmount()}
  })
  test('overlapping opens share initialization and use the latest visible locale',async()=>{
   let finish;const pending=new Promise(resolve=>{finish=resolve})
@@ -116,12 +116,12 @@ describe('Google Identity visibility lifecycle',()=>{
    const extra=wrapper.vm.initializeGoogleSignIn();finish();await extra;await settle()
    expect(loadGoogleIdentity).toHaveBeenCalledTimes(1);expect(initialize).toHaveBeenCalledTimes(1)
    expect(renderButton).toHaveBeenLastCalledWith(wrapper.vm.$refs.googleSignInButton,expect.objectContaining({locale:'en'}))
-  }finally{wrapper.destroy()}
+  }finally{wrapper.unmount()}
  })
  test('destroying a dialog while SDK loads prevents late initialization',async()=>{
   let finish;const pending=new Promise(resolve=>{finish=resolve})
   const {wrapper}=create(true,{loadGoogleIdentity:()=>pending})
-  wrapper.destroy();finish();await settle()
+  wrapper.unmount();finish();await settle()
   expect(initialize).not.toHaveBeenCalled();expect(renderButton).not.toHaveBeenCalled()
  })
 })
@@ -138,7 +138,7 @@ test.each(['th','en'])('Google library uses the initial %s locale',async locale=
   script.onload()
   await loaded
  } finally {
-  append.mockRestore();wrapper.destroy();window.google=oldGoogle
+  append.mockRestore();wrapper.unmount();window.google=oldGoogle
   if(oldPromise===undefined)delete window.__googleIdentityScriptPromise;else window.__googleIdentityScriptPromise=oldPromise
  }
 })
@@ -155,7 +155,7 @@ test('Google initialization error is localized and announced without a credentia
   expect(wrapper.find('[role="alert"]').text()).toBe('Google Sign-In is unavailable. Please refresh and try again.')
   expect(wrapper.find('input').exists()).toBe(false)
  }finally{
-  log.mockRestore();wrapper.destroy()
+  log.mockRestore();wrapper.unmount()
   if(previousClient===undefined)delete process.env.VUE_APP_CLIENTID;else process.env.VUE_APP_CLIENTID=previousClient
  }
 })
@@ -169,7 +169,7 @@ test.each([
  expect(wrapper.find('button').attributes('aria-label')).toBe(close)
  expect(wrapper.text()).toContain(description)
  expect(wrapper.text()).toContain(String(new Date().getFullYear()))
- wrapper.destroy()
+ wrapper.unmount()
 })
 
 test('locale changes redraw the Google button without initializing Google twice', async()=>{
@@ -186,7 +186,7 @@ test('locale changes redraw the Google button without initializing Google twice'
   expect(renderButton).toHaveBeenLastCalledWith(wrapper.vm.$refs.googleSignInButton,expect.objectContaining({locale:'en'}))
   expect(initialize).toHaveBeenCalledTimes(1)
  } finally {
-  wrapper.destroy();window.google=previousGoogle
+  wrapper.unmount();window.google=previousGoogle
   if(previousClient===undefined)delete process.env.VUE_APP_CLIENTID;else process.env.VUE_APP_CLIENTID=previousClient
  }
 })
@@ -199,7 +199,7 @@ test('missing Google credential error is announced and follows locale changes',a
  wrapper.vm.$i18n.locale='en'
  await wrapper.vm.$nextTick()
  expect(wrapper.find('[role="alert"]').text()).toBe('Google did not return an identity token. Please try again.')
- wrapper.destroy()
+ wrapper.unmount()
 })
 
 test.each([
@@ -218,7 +218,7 @@ test.each([
  expect(wrapper.find('a').attributes('href')).toBe('/')
  expect(wrapper.find('a').text()).toBe(home)
  expect(wrapper.find('input').exists()).toBe(false)
- wrapper.destroy()
+ wrapper.unmount()
 })
 test('sign in exposes Google OAuth only, even when the old QA flag is set',()=>{
  const old=process.env.VUE_APP_LOCAL_LOGIN;process.env.VUE_APP_LOCAL_LOGIN='true'
@@ -227,6 +227,6 @@ test('sign in exposes Google OAuth only, even when the old QA flag is set',()=>{
   expect(wrapper.find('[aria-label="Sign in with Google"]').exists()).toBe(true)
   expect(wrapper.find('input').exists()).toBe(false)
   expect(SignIn.methods.signInLocal).toBeUndefined()
-  wrapper.destroy()
+  wrapper.unmount()
  }finally{if(old===undefined)delete process.env.VUE_APP_LOCAL_LOGIN;else process.env.VUE_APP_LOCAL_LOGIN=old}
 })

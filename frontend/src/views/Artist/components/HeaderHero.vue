@@ -40,6 +40,7 @@
 <script>
 export default {
   name: 'HeaderHero',
+  emits: ['export', 'create'],
   props: {
     title: {
       type: String,
@@ -122,13 +123,13 @@ export default {
   color: #172b4d;
 }
 
-::v-deep .btn-primary {
+:deep(.btn-primary) {
   background-color: #8c1515 !important;
   border-color: #8c1515 !important;
   color: white !important;
 }
 
-::v-deep .btn-primary:hover {
+:deep(.btn-primary:hover) {
   background-color: #701111 !important;
   border-color: #701111 !important;
   transform: translateY(-2px);

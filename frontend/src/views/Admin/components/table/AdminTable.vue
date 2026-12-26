@@ -26,7 +26,7 @@
                             @keydown.enter="zoomImg(item)"
                             @keydown.space.prevent="zoomImg(item)"
                         >
-                            <img :src="artworkImageUrl(item) || `https://via.placeholder.com/40/e2e8f0/808080?text=${getName($i18n.locale, item).charAt(0)}`"
+                            <img :src="artworkImageUrl(item) || '/img/artwork-placeholder.svg'"
                                 :alt="getName($i18n.locale, item)" class="thumbnail-img">
                              <div class="zoom-overlay">
                                 <CIcon name="cil-search" />
@@ -40,8 +40,7 @@
                         <div class="d-flex flex-wrap align-items-center mt-1" style="gap: 6px;">
                             <span v-if="codeParts(item)" class="code-inline">
                                 {{ codeParts(item).prefix }}<span v-if="codeParts(item).level" :class="['code-hl', isSubmission(item) ? 'is-submission' : 'is-independent']">{{ codeParts(item).level }}</span>{{ codeParts(item).suffix }}
-                            </span>
-                            <span :class="['source-pill-admin', isSubmission(item) ? 'is-submission' : 'is-independent']">
+                            </span> <span :class="['source-pill-admin', isSubmission(item) ? 'is-submission' : 'is-independent']">
                                 {{ getSourceLabel(item) }}
                             </span>
                         </div>
@@ -78,7 +77,7 @@
                             <div class="storage-main-row">
                                 <span class="storage-name">{{ item.storage ? (getName($i18n.locale, item.storage) || getName('en', item.storage)) : '-' }}</span>
                                 <span v-if="isUniversityStorage(item.storage) && !item.storageDetail" class="storage-warning" v-c-tooltip="$i18n.locale === 'en' ? 'Exact location required' : 'กรุณาระบุตำแหน่งจัดเก็บจริง'">!</span>
-                                <button v-if="isUniversityStorage(item.storage)" type="button" class="storage-edit-btn" @click="onEdit(item)" :aria-label="$i18n.locale === 'en' ? 'Edit exact location' : 'แก้ไขตำแหน่งจัดเก็บจริง'" v-c-tooltip="$i18n.locale === 'en' ? 'Edit exact location' : 'แก้ไขตำแหน่งจัดเก็บจริง'">
+                                <button v-if="!readOnly && isUniversityStorage(item.storage)" type="button" class="storage-edit-btn" @click="onEdit(item)" :aria-label="$i18n.locale === 'en' ? 'Edit exact location' : 'แก้ไขตำแหน่งจัดเก็บจริง'" v-c-tooltip="$i18n.locale === 'en' ? 'Edit exact location' : 'แก้ไขตำแหน่งจัดเก็บจริง'">
                                     <CIcon name="cil-pencil" size="sm" />
                                 </button>
                             </div>
@@ -161,7 +160,7 @@
             </CDataTable>
         </div>
 
-        <TablePaginationFooter :total="filteredItems.length" :active-page.sync="activePage" :items-per-page.sync="itemsPerPage" noun-en="artworks" noun-th="ผลงาน" />
+        <TablePaginationFooter :total="filteredItems.length" v-model:active-page="activePage" v-model:items-per-page="itemsPerPage" noun-en="artworks" noun-th="ผลงาน" />
     </CCard>
 
         <!-- Artwork Image Viewer: same immersive style as public artwork detail -->
@@ -206,6 +205,7 @@
 import moment from 'moment';
 import { artworkImageUrl } from '@/utils/submissionArtworkImport';
 import * as XLSX from 'xlsx';
+import { appPage, linkCell, safeSheet } from '@/utils/excelFile'
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 import TablePaginationFooter from './TablePaginationFooter.vue';
 import {
@@ -217,6 +217,7 @@ import {
 
 export default {
     name: 'AdminTable',
+    emits: ['view', 'approve', 'reject', 'edit', 'delete'],
     components: { TablePaginationFooter },
     mixins: [statusBadgeMixin],
     props: {
@@ -393,8 +394,6 @@ export default {
             this.activePage = val;
         },
         exportExcel() {
-            const baseUrl = process.env.VUE_APP_API_URL || window.location.origin;
-
             const headers = [
                 'Artwork Code', 'Artwork Image', 'Title (TH)', 'Title (EN)', 
                 'Artist Name', 'Artist ID', 'Category', 
@@ -404,8 +403,6 @@ export default {
             ];
 
             const data = this.filteredItems.map(item => {
-                const artworkUrl = item.image ? (item.image.startsWith('http') ? item.image : `${baseUrl}${item.image}`) : null;
-                
                 // Status Helpers
                 const approvalStatus = this.getStatusBadge(item.status && item.status.approval ? this.getName('en', item.status.approval) : 'Pending').label;
                 const saleStatus = item.status && item.status.sale ? this.getName(this.$i18n.locale, item.status.sale) : (this.$i18n.locale === 'en' ? 'N/A' : 'ไม่มี');
@@ -413,7 +410,7 @@ export default {
                 return [
                     item.artworkCode || '-',
                     // Link column
-                    artworkUrl ? { t: 's', v: 'View Image', l: { Target: artworkUrl } } : 'No Image',
+                    item.image ? linkCell(appPage(`/artwork/${item._id}`), 'View Image') : 'No Image',
                     this.getName('th', item),
                     this.getName('en', item),
                     item.artist ? this.getName('en', item.artist) : 'N/A',
@@ -431,13 +428,13 @@ export default {
                 ];
             });
 
-            const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+            const ws = safeSheet(XLSX.utils.aoa_to_sheet([headers, ...data]));
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Artworks');
             XLSX.writeFile(wb, `Artworks_Export_${moment().format('YYYYMMDD_HHmm')}.xlsx`);
         }
     },
-    beforeDestroy() {
+    beforeUnmount() {
         this.setBodyScrollLock(false);
     }
 }

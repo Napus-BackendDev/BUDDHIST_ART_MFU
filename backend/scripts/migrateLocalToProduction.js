@@ -125,7 +125,7 @@ const getDatabaseSummary = async (db) => {
 };
 
 const writeBsonFile = async (filePath, docs) => {
-    const handle = await fs.promises.open(filePath, 'w');
+    const handle = await fs.promises.open(filePath, 'w', 0o600);
     try {
         for (const doc of docs) await handle.write(BSON.serialize(doc));
     } finally {
@@ -134,7 +134,8 @@ const writeBsonFile = async (filePath, docs) => {
 };
 
 const createBackup = async (db, backupDir) => {
-    await fs.promises.mkdir(backupDir, { recursive: true });
+    // The backup holds personal data: only the account that made it may read it.
+    await fs.promises.mkdir(backupDir, { recursive: true, mode: 0o700 });
     const infos = await listCollections(db);
     const metadata = {
         format: 'bson-concatenated-v1',
@@ -152,7 +153,7 @@ const createBackup = async (db, backupDir) => {
     await fs.promises.writeFile(
         path.join(backupDir, 'metadata.json'),
         EJSON.stringify(metadata, null, 2),
-        'utf8'
+        { encoding: 'utf8', mode: 0o600 }
     );
     return metadata;
 };

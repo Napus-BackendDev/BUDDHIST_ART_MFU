@@ -12,3 +12,10 @@ docker-compose.yml
 _srv.log
 _srv.err.log
 .idea
+# Test files, reports and uploads of the developer's computer do not belong in the image.
+tests
+coverage
+tmp
+public/account
+public.zip
+mock_certificate*

@@ -1,4 +1,4 @@
-import { shallowMount } from '@vue/test-utils'
+import { shallowMount } from '../mount'
 import Table from '@/views/Admin/components/table/AdminTable.vue'
 import Notice from '@/views/Artist/components/PostTermSaleNotice.vue'
 import Create from '@/views/Admin/components/modal/submission/SubmissionCreateModal.vue'
@@ -66,7 +66,7 @@ test('published submission storage detail is visible even without a storage cate
     }
   })
   expect(wrapper.find('.storage-detail').text()).toBe('QA ห้องทดสอบ')
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('artist decision notice includes only undecided artworks due within 30 days or overdue', () => {

@@ -1,5 +1,5 @@
 import Payment from '@/views/page/Payment.vue';
-import { shallowMount } from '@vue/test-utils';
+import { shallowMount } from '../../mount';
 
 const form = {
   name: 'Buyer',
@@ -66,10 +66,10 @@ describe('Payment checkout guards', () => {
       mocks:{$i18n:{locale},$store:{getters:{}}},
       stubs:{CContainer:{template:'<div><slot/></div>'},CIcon:true}
     });
-    expect(wrapper.find({name:'CardShipping'}).exists()).toBe(false);
+    expect(wrapper.findComponent({name:'CardShipping'}).exists()).toBe(false);
     expect(wrapper.text()).toContain(locale==='en'?'Your cart is empty':'ตะกร้าสินค้าว่างเปล่า');
     expect(wrapper.text()).toContain(locale==='en'?'View orders':'ดูคำสั่งซื้อ');
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   it('returns to the completed receipt after navigating back with an empty cart', () => {
@@ -95,7 +95,7 @@ describe('Payment checkout guards', () => {
     });
     expect(wrapper.text()).toContain(locale==='en'?'17 Oct 2026':'17 ต.ค. 2569');
     expect(wrapper.text()).not.toContain('Total Paid');
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   it.each([['', true], ['https://drive/slip.png', false]])('receipt reminds buyer to upload a missing slip (image=%p)', (image, shown) => {
@@ -107,7 +107,7 @@ describe('Payment checkout guards', () => {
       stubs:{CContainer:{template:'<div><slot/></div>'},CCard:{template:'<div><slot/></div>'},CCardHeader:{template:'<div><slot/></div>'},CCardBody:{template:'<div><slot/></div>'},CIcon:true,CLink:{template:'<a><slot/></a>'}}
     });
     expect(wrapper.text().includes('ยังไม่ได้แนบหลักฐานการชำระเงิน')).toBe(shown);
-    wrapper.destroy();
+    wrapper.unmount();
   });
 
   beforeEach(() => {
@@ -238,7 +238,7 @@ describe('Payment checkout guards', () => {
     });
     expect(wrapper.text()).toContain('Reservation Ended');
     expect(wrapper.text()).not.toContain('Order Confirmed!');
-    expect(wrapper.find({ name: 'CardShipping' }).exists()).toBe(false);
-    wrapper.destroy();
+    expect(wrapper.findComponent({ name: 'CardShipping' }).exists()).toBe(false);
+    wrapper.unmount();
   });
 });

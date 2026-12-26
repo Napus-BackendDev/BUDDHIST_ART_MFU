@@ -58,10 +58,10 @@
                         <CButton :aria-label="($i18n.locale === 'en' ? 'View artwork: ' : 'ดูผลงาน: ') + (getName($i18n.locale, item.title) || ($i18n.locale === 'en' ? 'Untitled' : 'ไม่มีชื่อ'))" @click="goToArtwork(item)" color="transparent" class="btn-icon p-1 text-info mr-1" v-c-tooltip="$i18n.locale === 'en' ? 'View Details' : 'ดูรายละเอียด'">
                             <CIcon name="cilMagnifyingGlass" size="lg" />
                         </CButton>
-                        <CButton :aria-label="($i18n.locale === 'en' ? 'Approve artwork: ' : 'อนุมัติผลงาน: ') + (getName($i18n.locale, item.title) || ($i18n.locale === 'en' ? 'Untitled' : 'ไม่มีชื่อ'))" @click="handleApprove(item)" color="transparent" class="btn-icon p-1 text-success mr-1" v-c-tooltip="$i18n.locale === 'en' ? 'Approve' : 'อนุมัติ'">
+                        <CButton v-if="!readOnly" :aria-label="($i18n.locale === 'en' ? 'Approve artwork: ' : 'อนุมัติผลงาน: ') + (getName($i18n.locale, item.title) || ($i18n.locale === 'en' ? 'Untitled' : 'ไม่มีชื่อ'))" @click="handleApprove(item)" color="transparent" class="btn-icon p-1 text-success mr-1" v-c-tooltip="$i18n.locale === 'en' ? 'Approve' : 'อนุมัติ'">
                             <CIcon name="cil-check" size="lg" />
                         </CButton>
-                        <CButton :aria-label="($i18n.locale === 'en' ? 'Reject artwork: ' : 'ปฏิเสธผลงาน: ') + (getName($i18n.locale, item.title) || ($i18n.locale === 'en' ? 'Untitled' : 'ไม่มีชื่อ'))" @click="handleReject(item)" color="transparent" class="btn-icon p-1 text-danger" v-c-tooltip="$i18n.locale === 'en' ? 'Reject' : 'ปฏิเสธ'">
+                        <CButton v-if="!readOnly" :aria-label="($i18n.locale === 'en' ? 'Reject artwork: ' : 'ปฏิเสธผลงาน: ') + (getName($i18n.locale, item.title) || ($i18n.locale === 'en' ? 'Untitled' : 'ไม่มีชื่อ'))" @click="handleReject(item)" color="transparent" class="btn-icon p-1 text-danger" v-c-tooltip="$i18n.locale === 'en' ? 'Reject' : 'ปฏิเสธ'">
                             <CIcon name="cil-x" size="lg" />
                         </CButton>
                     </div>
@@ -83,6 +83,9 @@ import {
 
 export default {
     name: 'PendingApproval',
+    props: {
+        readOnly: { type: Boolean, default: false }
+    },
     data() {
         return {
             actionError: '',

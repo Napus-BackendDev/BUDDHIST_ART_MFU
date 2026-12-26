@@ -1,7 +1,11 @@
 
-const mongo = require("mongodb");
+const logError = require('../../../../helpers/logError');
 var infomation_messages = require('../controller/message')
 var resMsg = require('./message');
+const { redactAccounts } = require('../../../../helpers/accountPrivacy');
+const { pickFields, objectIdOf } = require('../../../../helpers/requestFields');
+
+const FIELDS = ['number', 'code', 'message', 'status'];
 
 
 exports.onQuery = async function (request, response, next) {
@@ -32,7 +36,7 @@ exports.onQuerys = async function (request, response, next) {
         response.status(200).json(resData);
 
     } catch (err) {
-        console.log(err)
+        logError('[Message]', err)
         var resData = await resMsg.onMessage_Response(0, 40400)
         response.status(404).json(resData);
     }
@@ -41,14 +45,14 @@ exports.onQuerys = async function (request, response, next) {
 exports.onCreate = async function (request, response, next) {
     try {
 
-        const doc = await infomation_messages.onCreate(request.body);
+        const doc = await infomation_messages.onCreate(pickFields(request.body, FIELDS));
 
-        var resData = await resMsg.onMessage_Response(20000)
+        var resData = await resMsg.onMessage_Response(0, 20000)
         resData.data = doc
         response.status(200).json(resData);
 
     } catch (err) {
-        var resData = await resMsg.onMessage_Response(40400)
+        var resData = await resMsg.onMessage_Response(0, 40400)
         response.status(404).json(resData);
     }
 };
@@ -56,10 +60,9 @@ exports.onCreate = async function (request, response, next) {
 exports.onUpdate = async function (request, response, next) {
     try {
 
-        var query = {}
-        query._id = new mongo.ObjectId(request.body._id);
-
-        const doc = await infomation_messages.onUpdate(query, request.body);
+        const id = objectIdOf(request.body && request.body._id);
+        if (!id) return response.status(400).json({ code: '40000', message: 'A valid _id is required.' });
+        const doc = await infomation_messages.onUpdate({ _id: id }, pickFields(request.body, FIELDS));
 
 
         var resData = await resMsg.onMessage_Response(0, 20000)
@@ -75,9 +78,9 @@ exports.onUpdate = async function (request, response, next) {
 exports.onDelete = async function (request, response, next) {
     try {
 
-        var query = {};
-        query._id = new mongo.ObjectId(request.params.id)
-        const doc = await infomation_messages.onDelete(query);
+        const id = objectIdOf(request.body && request.body._id);
+        if (!id) return response.status(400).json({ code: '40000', message: 'A valid _id is required.' });
+        const doc = await infomation_messages.onDelete({ _id: id });
 
         var resData = await resMsg.onMessage_Response(0, 20000)
         resData.data = doc
@@ -128,6 +131,7 @@ exports.sendResponse = async function (response, numbers, code, data = null) {
             message: [{ key: 'en', value: httpCode >= 500 ? 'Server Error' : 'Request failed' }]
         };
     }
-    if (data !== null) resData.data = data;
+    // Account records inside any response are cut down to what this viewer may see (F-05).
+    if (data !== null) resData.data = response.req ? redactAccounts(response.req, data) : data;
     return response.status(httpCode).json(resData);
 }

@@ -8,9 +8,9 @@
         <NewsWidget v-model="filters.status" :items="newsItems" />
         <NewsFilter v-model="filters" />
         <NewsTable ref="adminTable" :filters="filters" :items="newsItems" :read-only="!canEdit" @view="handleViewNews" @edit="handleEditNews" @delete="handleDeleteNews" />
-        <NewsCreateModal :show.sync="showCreateModal" :saving="saving" @save="handleSaveNews"/>
-        <NewsViewModal :show.sync="showViewModal" :news="selectedNews" :read-only="!canEdit" @edit="handleEditNewsFromView"/>
-        <NewsEditModal :show.sync="showEditModal" :news="selectedNews" :saving="saving" @save="handleUpdateNews"/>
+        <NewsCreateModal v-model:show="showCreateModal" :saving="saving" @save="handleSaveNews"/>
+        <NewsViewModal v-model:show="showViewModal" :news="selectedNews" :read-only="!canEdit" @edit="handleEditNewsFromView"/>
+        <NewsEditModal v-model:show="showEditModal" :news="selectedNews" :saving="saving" @save="handleUpdateNews"/>
     </div>
 </template>
 
@@ -23,7 +23,7 @@ import NewsCreateModal from './components/modal/news/NewsCreateModal.vue';
 import NewsViewModal from './components/modal/news/NewsViewModal.vue';
 import NewsEditModal from './components/modal/news/NewsEditModal.vue';
 import { hasTabPermission } from '@/utils/permissions';
-import { buildNewsUploadBatches } from '@/utils/newsImages';
+import { asUploadableImage, buildNewsUploadBatches } from '@/utils/newsImages';
 
 async function uploadNewsImagesInBatches(store, newsId, images, newCoverIndex = null, onBatchSuccess = null) {
     const batches = buildNewsUploadBatches(images, newCoverIndex);
@@ -34,7 +34,7 @@ async function uploadNewsImagesInBatches(store, newsId, images, newCoverIndex = 
             formData.append('newCoverIndex', batch.newCoverIndex);
         }
         batch.files.forEach(image => {
-            formData.append('images', image);
+            formData.append('images', asUploadableImage(image));
         });
         const res = await store.dispatch('news/upload', formData);
         const updatedDoc = res && res.data && res.data.data;

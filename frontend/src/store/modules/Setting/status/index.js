@@ -24,8 +24,6 @@ const module = {
         get({commit}, data) {
             return Service.settings('get', 'status', data)
                 .then((response) => {
-                    console.log('--- Setting Status Get Response ---');
-                    console.log(response.data.data);
                     commit("item", response.data.data)
                     return response.data.data
                 }).catch((err) => {

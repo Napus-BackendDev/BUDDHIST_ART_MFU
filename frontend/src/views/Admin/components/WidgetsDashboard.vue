@@ -79,7 +79,7 @@
 </template>
 
 <script>
-import { CChartBar, CChartPie } from '@coreui/vue-chartjs'
+import { CChartBar, CChartPie } from '@/coreui/charts'
 import { mapState, mapActions } from 'vuex'
 
 export default {

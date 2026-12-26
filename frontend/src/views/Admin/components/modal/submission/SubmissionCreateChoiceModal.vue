@@ -88,8 +88,7 @@
                     {{ $i18n.locale === 'en' ? 'Need a template?' : 'ต้องการเทมเพลตหรือไม่?' }}
                     <a href="javascript:void(0)" class="font-weight-bold text-blue" @click="$emit('download-template')">
                         {{ $i18n.locale === 'en' ? 'Submission template' : 'เทมเพลตสร้าง Submission' }}
-                    </a>
-                    <span class="mx-2">|</span>
+                    </a> <span class="mx-2">|</span>
                     <a href="javascript:void(0)" class="font-weight-bold text-blue" @click="$emit('download-artwork-template')">{{ $i18n.locale === 'en' ? 'Cohort 6 artwork template' : 'แบบฟอร์มผลงาน รุ่นที่ 6' }}</a>
                 </span>
             </div>
@@ -100,6 +99,7 @@
 <script>
 export default {
     name: 'SubmissionCreateChoiceModal',
+    emits: ['update:show', 'confirm-import', 'manual', 'artwork-import', 'download-template', 'download-artwork-template', 'import'],
     props: {
         show: {
             type: Boolean,
@@ -213,18 +213,18 @@ export default {
     transition: color 0.2s;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
     border-radius: 24px;
     border: none;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
     border-bottom: 1px solid #f1f5f9;
     padding: 1.5rem 2.5rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
     border-top: 1px solid #f1f5f9;
     padding: 1.25rem;
     background: #f8fafc;

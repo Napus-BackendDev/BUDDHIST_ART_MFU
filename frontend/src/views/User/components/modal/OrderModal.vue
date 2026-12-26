@@ -1,6 +1,6 @@
 <template>
   <CModal
-    :show.sync="localShow"
+    v-model:show="localShow"
     size="lg"
     :centered="true"
     class="order-detail-modal admin-modal"
@@ -30,8 +30,7 @@
       </div>
       <!-- Time left alert if pending -->
       <div v-if="timeLeftDisplay" class="alert alert-warning text-center mb-3 border-0 shadow-sm rounded-pill py-2">
-        <CIcon name="cil-clock" class="mr-2"/>
-        <span class="font-weight-bold">
+        <CIcon name="cil-clock" class="mr-2"/> <span class="font-weight-bold">
           {{ $i18n.locale === 'en' ? 'Payment Deadline:' : 'หมดเวลาชำระเงินใน:' }}
           <span :class="timeLeftDisplay === 'Expired' || timeLeftDisplay === 'หมดเวลา' ? 'text-danger' : 'text-primary'" class="font-family-mono ml-1">
             {{ timeLeftDisplay }}
@@ -121,7 +120,7 @@
                 >
                   <div class="art-thumb-wrapper mr-3 rounded-lg overflow-hidden flex-shrink-0">
                     <img 
-                      :src="art.image || `https://via.placeholder.com/60/eee/888?text=Art`" 
+                      :src="art.image || '/img/artwork-placeholder.svg'" 
                       class="w-100 h-100 object-fit-cover" 
                       :alt="getName($i18n.locale, art)"
                     />
@@ -160,7 +159,7 @@
             <div class="file-upload-container">
               <div class="preview-container">
                 <img 
-                  :src="primaryArtworkImage || `https://via.placeholder.com/600/e2e8f0/808080?text=Order`" 
+                  :src="primaryArtworkImage || '/img/artwork-placeholder.svg'" 
                   class="upload-preview" 
                   :alt="displayOrderId"
                 />
@@ -177,8 +176,7 @@
                   <label class="form-label">{{ $i18n.locale === 'en' ? 'Order Status' : 'สถานะคำสั่งซื้อ' }}</label>
                   <div class="custom-display-box bg-white">
                     <div class="d-flex align-items-center">
-                      <CIcon :name="orderStatusBadge.icon" class="mr-2" :class="getStatusTextColor(order.status)" />
-                      <span class="font-weight-500" :class="getStatusTextColor(order.status)">
+                      <CIcon :name="orderStatusBadge.icon" class="mr-2" :class="getStatusTextColor(order.status)" /> <span class="font-weight-500" :class="getStatusTextColor(order.status)">
                         {{ getName($i18n.locale, order.status) || '-' }}
                       </span>
                     </div>
@@ -264,7 +262,7 @@
                 <CIcon v-else name="cil-cloud-upload" class="mr-2" />
                 {{ isUploading ? ($i18n.locale === 'en' ? 'Uploading...' : 'กำลังอัปโหลด...') : ($i18n.locale === 'en' ? 'Upload Payment Slip' : 'อัปโหลดหลักฐานการโอนเงิน') }}
               </button>
-              <input type="file" ref="fileInput" class="d-none" @change="handleFileUpload" accept="image/*" />
+              <input type="file" ref="fileInput" class="d-none" @change="handleFileUpload" accept="image/jpeg,image/png,image/gif,image/webp,.jfif" />
             </div>
             <p v-if="slipError" role="alert" class="text-danger small mt-2 mb-0">{{ slipErrorMessage }}</p>
 
@@ -305,6 +303,7 @@
 </template>
 
 <script>
+import { openSafeExternalUrl } from '@/utils/externalUrl';
 import { orderAmounts, orderLinePrice } from '@/utils/orderAmounts'
 import { statusBadgeMixin } from '@/mixins/statusBadgeMixin';
 import Service from '@/service/api';
@@ -312,6 +311,7 @@ import { canUploadPaymentSlip, paymentSlipIssue, paymentSlipMessage } from '@/ut
 
 export default {
   name: 'OrderModal',
+  emits: ['update:show'],
   mixins: [statusBadgeMixin],
   props: {
     show: {
@@ -425,7 +425,7 @@ export default {
       return s.includes('delivered') || s.includes('เสร็จสิ้น') || s.includes('approved') || s.includes('success');
     }
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.stopTimer();
   },
   watch: {
@@ -495,7 +495,7 @@ export default {
     downloadReceipt() {
       const receiptUrl = this.order?.image || this.order?.slip;
       if (receiptUrl) {
-        window.open(receiptUrl, '_blank');
+        openSafeExternalUrl(receiptUrl);
       }
     },
     downloadInvoice() {
@@ -577,14 +577,14 @@ export default {
 
 <style scoped>
 /* Modal Structure & Layout */
-::v-deep .modal-dialog {
+:deep(.modal-dialog) {
   width: calc(100% - 2rem);
   max-width: 1100px;
   min-height: calc(100% - 2rem);
   margin: 1rem auto;
 }
 
-::v-deep .modal-content {
+:deep(.modal-content) {
   max-height: calc(100vh - 2rem);
   display: flex;
   border-radius: 20px;
@@ -592,12 +592,12 @@ export default {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
 }
 
-::v-deep .modal-header {
+:deep(.modal-header) {
   border-bottom: 1px solid #f1f5f9;
   padding: 1.5rem 2rem;
 }
 
-::v-deep .modal-body {
+:deep(.modal-body) {
   flex: 1;
   min-height: 0;
   max-height: none;
@@ -607,7 +607,7 @@ export default {
   padding: 1rem 2rem;
 }
 
-::v-deep .modal-footer {
+:deep(.modal-footer) {
   border-top: 1px solid #f1f5f9;
   padding: 1.25rem 2rem;
 }
@@ -848,12 +848,12 @@ export default {
   border-top: 1px solid #e8edf5;
 }
 
-.sale-settings-under-image ::v-deep .row {
+.sale-settings-under-image :deep(.row) {
   display: block;
   margin: 0;
 }
 
-.sale-settings-under-image ::v-deep [class*="col-"] {
+.sale-settings-under-image :deep([class*="col-"]) {
   width: 100%;
   max-width: 100%;
   flex: 0 0 100%;
@@ -998,13 +998,13 @@ export default {
 
 /* Responsive Rules */
 @media (max-width: 767px) {
-  ::v-deep .modal-dialog {
+  :deep(.modal-dialog) {
     width: calc(100% - 1rem);
     min-height: calc(100% - 1rem);
     margin: 0.5rem auto;
   }
 
-  ::v-deep .modal-body {
+  :deep(.modal-body) {
     padding: 0.75rem 1rem;
   }
 

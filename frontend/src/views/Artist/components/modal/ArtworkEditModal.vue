@@ -15,6 +15,7 @@ import ArtworkCreateModal from './ArtworkCreateModal.vue';
 
 export default {
     name: 'ArtworkEditModal',
+    emits: ['update:show', 'save'],
     components: {
         ArtworkCreateModal
     },

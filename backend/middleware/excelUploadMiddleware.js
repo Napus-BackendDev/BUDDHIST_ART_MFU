@@ -4,7 +4,7 @@ const path = require('path');
 const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-        fileSize: 160 * 1024 * 1024,
+        fileSize: 50 * 1024 * 1024,
         files: 1
     },
     fileFilter: (req, file, cb) => {

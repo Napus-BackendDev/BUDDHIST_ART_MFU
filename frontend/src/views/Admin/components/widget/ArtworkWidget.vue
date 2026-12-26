@@ -1,8 +1,8 @@
 <template>
     <CRow class="mb-4">
         <!-- Total Artworks -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'All Status')" style="cursor: pointer;">
-            <CCard :class="['widget-card', { 'active-widget': value === 'All Status' }]">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'All Status')" style="cursor: pointer;">
+            <CCard :class="['widget-card', { 'active-widget': modelValue === 'All Status' }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
                         <div class="widget-title">{{ $i18n.locale === 'en' ? 'Total Artwork' : 'ผลงานทั้งหมด' }}</div>
@@ -16,8 +16,8 @@
         </CCol>
 
         <!-- Approved -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'Approved')" style="cursor: pointer;">
-            <CCard :class="['widget-card', { 'active-widget': value === 'Approved' }]">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'Approved')" style="cursor: pointer;">
+            <CCard :class="['widget-card', { 'active-widget': modelValue === 'Approved' }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
                         <div class="widget-title">{{ $i18n.locale === 'en' ? 'Approved' : 'อนุมัติแล้ว' }}</div>
@@ -31,8 +31,8 @@
         </CCol>
 
         <!-- Pending -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'Pending')" style="cursor: pointer;">
-            <CCard :class="['widget-card', { 'active-widget': value === 'Pending' }]">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'Pending')" style="cursor: pointer;">
+            <CCard :class="['widget-card', { 'active-widget': modelValue === 'Pending' }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
                         <div class="widget-title">{{ $i18n.locale === 'en' ? 'Pending' : 'รอดำเนินการ' }}</div>
@@ -46,8 +46,8 @@
         </CCol>
 
         <!-- Rejected -->
-        <CCol sm="6" lg="3" @click="$emit('input', 'Rejected')" style="cursor: pointer;">
-            <CCard :class="['widget-card', { 'active-widget': value === 'Rejected' }]">
+        <CCol sm="6" lg="3" @click="$emit('update:modelValue', 'Rejected')" style="cursor: pointer;">
+            <CCard :class="['widget-card', { 'active-widget': modelValue === 'Rejected' }]">
                 <CCardBody class="d-flex justify-content-between align-items-center p-4">
                     <div>
                         <div class="widget-title">{{ $i18n.locale === 'en' ? 'Rejected' : 'ปฏิเสธ' }}</div>
@@ -66,8 +66,9 @@
 <script>
 export default {
     name: 'ArtworkWidget',
+    emits: ['update:modelValue'],
     props: {
-        value: {
+        modelValue: {
             type: String,
             default: 'All Status'
         },

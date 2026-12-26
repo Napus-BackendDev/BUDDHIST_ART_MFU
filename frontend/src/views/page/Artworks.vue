@@ -89,10 +89,9 @@
                                         <span class="item-title">{{ $i18n.locale === 'en' ? 'All Styles' : 'ทั้งหมด' }}</span>
                                         <span class="item-count">({{ approvedArtworks.length }})</span>
                                     </button>
+                                    <template v-for="cat in categories" :key="cat._id">
                                     <button type="button"
-                                        v-for="cat in categories" 
                                         v-if="getCategoryCount(getName($i18n.locale, cat)) > 0" 
-                                        :key="cat._id"
                                         class="filter-list-item"
                                         :class="{ 'active': isCategorySelected(cat) }"
                                         @click="toggleCategory(getName($i18n.locale, cat))"
@@ -100,6 +99,7 @@
                                         <span class="item-title">{{ getName($i18n.locale, cat) }}</span>
                                         <span class="item-count">({{ getCategoryCount(getName($i18n.locale, cat)) }})</span>
                                     </button>
+                                    </template>
                                 </div>
                             </div>
                         </div>
@@ -427,7 +427,7 @@ export default {
         window.addEventListener('scroll', this.handleScroll);
         window.addEventListener('resize', this.onWindowResize);
     },
-    beforeDestroy() {
+    beforeUnmount() {
         clearTimeout(this.retryTimer);
         if (this.polling) {
             clearInterval(this.polling);

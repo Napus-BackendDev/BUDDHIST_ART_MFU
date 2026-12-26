@@ -19,7 +19,7 @@
           <input
             ref="coverInput"
             type="file"
-            accept=".png,.jpg,.jpeg,.jfif,.webp,image/*"
+            accept="image/jpeg,image/png,image/gif,image/webp,.jfif"
             class="d-none"
             @change="onCoverFileChange"
           />
@@ -164,12 +164,12 @@
     </div>
 
     <div v-if="!isPublic && shortBioUrl" ref="bioQrContainer" class="qr-offscreen-renderer" aria-hidden="true">
-      <qr-code :text="shortBioUrl" :size="320" error-level="M" />
+      <qr-code :value="shortBioUrl" :size="320" level="M" />
     </div>
 
     <CModal
       v-if="!isPublic"
-      :show.sync="showBioQrModal"
+      v-model:show="showBioQrModal"
       centered
       size="sm"
       class="qr-download-modal"
@@ -205,6 +205,7 @@ import { readArtworkImage } from '@/utils/artworkImage';
 
 export default {
   name: 'ArtistProfileHeader',
+  emits: ['edit', 'navigate', 'upload-cover'],
   mixins: [statusBadgeMixin],
   props: {
     user: {
@@ -228,7 +229,7 @@ export default {
       qrDownloadTimer: null
     };
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (this.qrDownloadTimer) {
       clearTimeout(this.qrDownloadTimer);
     }
@@ -824,13 +825,13 @@ export default {
   pointer-events: none;
 }
 
-.qr-download-modal ::v-deep .modal-dialog {
+.qr-download-modal :deep(.modal-dialog) {
   max-width: 310px !important;
   width: calc(100% - 2rem) !important;
   margin: 0.75rem auto !important;
 }
 
-.qr-download-modal ::v-deep .modal-content {
+.qr-download-modal :deep(.modal-content) {
   border: 1px solid rgba(226, 232, 240, 0.95);
   border-radius: 20px;
   background: #ffffff;
@@ -838,7 +839,7 @@ export default {
   overflow: hidden;
 }
 
-.qr-download-modal ::v-deep .modal-body {
+.qr-download-modal :deep(.modal-body) {
   padding: 0;
 }
 

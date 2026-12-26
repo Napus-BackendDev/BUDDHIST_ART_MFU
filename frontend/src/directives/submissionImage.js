@@ -30,9 +30,9 @@ async function update(el, { value, oldValue }) {
 }
 
 export default {
-  bind: update,
-  update,
-  unbind(el) {
+  beforeMount: update,
+  updated: update,
+  unmounted(el) {
     release(pending.get(el))
     pending.delete(el)
   }

@@ -29,7 +29,7 @@
     <CRenderFunction flat :contentToRender="navs" />
     <!--    <CSidebarMinimizer-->
     <!--        class="c-d-md-down-none"-->
-    <!--        @click.native="$store.commit('toggle', 'sidebarMinimize')"-->
+    <!--        @click="$store.commit('toggle', 'sidebarMinimize')"-->
     <!--    />-->
   </CSidebar>
 </template>
@@ -309,9 +309,7 @@ export default {
   },
   methods: {
     logout() {
-      localStorage.removeItem('objs');
-      this.$store.commit('auth/showSignInModal', false);
-      window.location.href = '/';
+      this.$store.dispatch('auth/logout');
     }
   }
 }

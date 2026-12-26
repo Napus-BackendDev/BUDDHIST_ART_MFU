@@ -1,7 +1,7 @@
 import Creator from '@/views/Admin/components/modal/artwork/ArtworkCreateModal.vue'
 import Editor from '@/views/Admin/components/modal/artwork/ArtworkEditModal.vue'
-import { createLocalVue, mount } from '@vue/test-utils'
-import Coreui from '@coreui/vue-pro'
+import { createLocalVue, mount } from '../mount'
+import Coreui from '@/coreui'
 
 const context = () => ({ form: { title: { th: 'งานทดสอบ', en: 'QA Artwork' }, artist: 'qa-owner', category: 'qa-category',
   width: '40', height: '60', depth: '20', price: '900', storageDetail: 'QA room' }, is3D: true,
@@ -35,12 +35,12 @@ test('editing saved artwork keeps dimensions reactive through the real CoreUI in
   const wrapper = mount({ ...Editor, created() {} }, { localVue, propsData: { show: true, artwork },
     computed: { is3D: () => true }, mocks: { $i18n: { locale: 'en' }, $store: { getters: {} } },
     stubs: { CIcon: true, CModal: { template: '<div><slot/><slot name="footer"/></div>' } } })
-  await wrapper.findAll('button').wrappers.find(button => button.text().includes('Continue')).trigger('click')
-  const save = () => wrapper.findAll('button').wrappers.find(button => button.text().includes('Save Changes'))
+  await wrapper.findAll('button').find(button => button.text().includes('Continue')).trigger('click')
+  const save = () => wrapper.findAll('button').find(button => button.text().includes('Save Changes'))
   expect(save().element.disabled).toBe(false)
   await wrapper.find('input[placeholder="Width"]').setValue('-1')
   expect(save().element.disabled).toBe(true)
-  wrapper.destroy()
+  wrapper.unmount()
 })
 
 test('edit price parser preserves zero', () => {

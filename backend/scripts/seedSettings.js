@@ -23,12 +23,7 @@ async function seedAll() {
         }
 
         console.log('Connecting to MongoDB...');
-        await mongoose.connect(mongoURI, {
-            useNewUrlParser: true,
-            useUnifiedTopology: true,
-            useFindAndModify: false,
-            useCreateIndex: true
-        });
+        await mongoose.connect(mongoURI);
         console.log('Connected successfully.');
 
         // 1. Clear existing data
@@ -85,7 +80,7 @@ async function seedAll() {
         // Sale Statuses
         const saleStatuses = [
             {
-                _id: mongoose.Types.ObjectId("69678075e5f76f7a8c42dc12"),
+                _id: new mongoose.Types.ObjectId("69678075e5f76f7a8c42dc12"),
                 code: 'AVAILABLE',
                 title: [{ key: 'en', value: 'Available' }, { key: 'th', value: 'พร้อมขาย' }],
                 group: saleGroup._id
@@ -105,7 +100,7 @@ async function seedAll() {
         // Show Statuses
         const showStatuses = [
             {
-                _id: mongoose.Types.ObjectId("69677d4de5f76f7a8c42dbf6"),
+                _id: new mongoose.Types.ObjectId("69677d4de5f76f7a8c42dbf6"),
                 code: 'PENDING',
                 title: [{ key: 'en', value: 'Pending' }, { key: 'th', value: 'รอตรวจสอบ' }],
                 group: showGroup._id
@@ -251,7 +246,7 @@ async function seedAll() {
                 ]
             },
             {
-                _id: mongoose.Types.ObjectId("69b917247aa08919285fb7ee"),
+                _id: new mongoose.Types.ObjectId("69b917247aa08919285fb7ee"),
                 code: 'OTHERS',
                 title: [
                     { key: 'en', value: 'Others' },
